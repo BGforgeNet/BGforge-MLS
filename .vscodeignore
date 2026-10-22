@@ -49,6 +49,17 @@ test/
 tmp/
 transpilers/
 
+# Rust workspace: sources, its config and its build output. A built wasm module that ships is copied into an
+# output directory at build time, as the grammar wasm is.
+crates/
+target/
+Cargo.toml
+Cargo.lock
+clippy.toml
+rustfmt.toml
+rust-toolchain.toml
+deny.toml
+
 # Bundled library workspaces: esbuild inlines their src/data into client/out and
 # server/out at build time, so nothing under them is read from disk at runtime.
 # (binary/binary-editor/format each had per-subdir excludes before; the wholesale

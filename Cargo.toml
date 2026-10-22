@@ -1,0 +1,61 @@
+[workspace]
+members = ["crates/*"]
+resolver = "3"
+
+[workspace.package]
+edition = "2024"
+# The pinned toolchain (rust-toolchain.toml); no older compiler has been tried.
+rust-version = "1.99"
+publish = false
+
+[workspace.lints.rust]
+# An `unsafe` operation inside an `unsafe fn` still needs its own `unsafe` block, so each one is marked and
+# greppable rather than blanket-authorized by the signature.
+unsafe_op_in_unsafe_fn = "deny"
+# Public types are inspectable.
+missing_debug_implementations = "warn"
+
+[workspace.lints.clippy]
+# A fallible value is propagated or matched, not unwrapped. `expect` is warn rather than deny because it is
+# acceptable on an invariant that genuinely cannot fail, with the message stating why.
+unwrap_used = "deny"
+expect_used = "warn"
+# Every `unsafe` block carries a `// SAFETY:` comment and holds one unsafe operation.
+undocumented_unsafe_blocks = "deny"
+multiple_unsafe_ops_per_block = "deny"
+# Skips a destructor; `ManuallyDrop` states that intent instead.
+mem_forget = "deny"
+# Suppress with `#[expect(lint, reason = "...")]`: `#[allow]` outlives the finding it hid.
+allow_attributes = "warn"
+allow_attributes_without_reason = "warn"
+# Scaffolding that must not ship.
+dbg_macro = "warn"
+todo = "warn"
+unimplemented = "warn"
+# Async: a guard or borrow held across `.await`, a future dropped unpolled, `Arc` around a non-`Send` type.
+await_holding_lock = "deny"
+await_holding_refcell_ref = "deny"
+let_underscore_future = "deny"
+arc_with_non_send_sync = "deny"
+large_futures = "warn"
+unused_async = "warn"
+# `&String`/`&Vec<T>` in a signature where `&str`/`&[T]` accepts strictly more callers.
+ptr_arg = "warn"
+needless_range_loop = "warn"
+# A new variant breaks the match instead of being silently absorbed by `_`.
+wildcard_enum_match_arm = "warn"
+from_over_into = "warn"
+derive_partial_eq_without_eq = "warn"
+
+[profile.release]
+lto = true
+codegen-units = 1
+strip = true
+opt-level = 3
+# No `panic = "abort"`: the Node-API addon catches panics at its exported functions, which needs unwinding.
+
+# The wasm module: smallest size; it has no host that could catch an unwinding panic.
+[profile.wasm-size]
+inherits = "release"
+opt-level = "z"
+panic = "abort"

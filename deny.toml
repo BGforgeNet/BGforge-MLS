@@ -1,0 +1,24 @@
+# cargo-deny policy. Only the settings this project sets are kept; everything else stays at cargo-deny's own
+# defaults (https://embarkstudios.github.io/cargo-deny/checks/index.html).
+
+[licenses]
+# "allow" while the dependency set is still forming: "deny" fails on every listed license no crate uses yet.
+unused-allowed-license = "allow"
+# The workspace crates carry no license field and are never published, so the license check skips them.
+private = { ignore = true }
+allow = [
+    "GPL-3.0-only",
+    "LGPL-3.0-only",
+    "MIT",
+    "Apache-2.0",
+    "Unlicense",
+    "0BSD",
+    "Zlib",
+    "Unicode-3.0",
+]
+
+[bans]
+# "warn" until the dependency set settles; a duplicate is reported, not yet refused.
+multiple-versions = "warn"
+# Highlight both the lowest-versioned and the shortest path to a duplicate.
+highlight = "all"

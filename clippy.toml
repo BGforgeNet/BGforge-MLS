@@ -1,0 +1,4 @@
+# In test functions and `#[cfg(test)]` code a panic is the test failure, so the unwrap/expect/dbg lints stand down.
+allow-unwrap-in-tests = true
+allow-expect-in-tests = true
+allow-dbg-in-tests = true
