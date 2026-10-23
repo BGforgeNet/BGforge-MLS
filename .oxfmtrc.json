@@ -27,6 +27,7 @@
         "binary/src/eff/specs/body.ts",
         "crates/formats-ie/spec/itm.json",
         "crates/archive-ie/spec/resource-types.json",
+        "crates/core-node/ts/generated.ts",
         "server/src/*/tree-sitter.d.ts",
         "server/src/weidu-baf/strref-params.ts",
         "grammars/*/src/tree-sitter.d.ts",

@@ -63,5 +63,6 @@ grammars/*/src/*
 # The runtime SyntaxType enum in shared/syntax-types/ stays tracked; these .d.ts do not.
 server/src/*/tree-sitter.d.ts
 
-# Rust build output (cargo workspace at the root).
+# Rust build output (cargo workspace at the root), and the Node-API addon copied out of it.
 /target
+/crates/core-node/core-node.node

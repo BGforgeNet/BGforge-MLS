@@ -30,6 +30,7 @@ export default defineConfig({
             "compilers/ssl/vitest.config.ts",
             "compilers/tssl/vitest.config.ts",
             "scripts/vitest.cli.config.ts",
+            "crates/core-node/vitest.config.ts",
         ],
     },
 });

@@ -44,6 +44,9 @@ const config: KnipConfig = {
                 "scripts/utils/src/extract-engine-proc-docs.ts",
                 "scripts/utils/src/generate-editor-queries.ts",
                 "scripts/utils/src/update-ssl-engine-arity.ts",
+                // The Node-API addon's TypeScript side, run by scripts/core-gate.sh.
+                "crates/core-node/test/*.test.ts",
+                "crates/core-node/vitest.config.ts",
             ],
             // Run only as `pnpm vsce package` inside scripts/package.sh, and knip does not read shell scripts.
             ignoreDependencies: ["@vscode/vsce"],

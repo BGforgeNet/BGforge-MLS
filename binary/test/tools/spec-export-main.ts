@@ -1,6 +1,8 @@
-// Writes the spec exports the Rust core builds from. Run with `pnpm spec-export` after a spec change.
+// Writes the spec exports the Rust core builds from, and the typed ITM API generated from the ITM export. Run with
+// `pnpm spec-export` after a spec change.
 import fs from "node:fs";
 import path from "node:path";
+import { ITEM_API_PATH, renderItemApi } from "./item-api";
 import {
     ITM_EXPORT_PATH,
     RESOURCE_TYPES_EXPORT_PATH,
@@ -9,11 +11,14 @@ import {
     resourceTypesExport,
 } from "./spec-export";
 
-for (const [file, body] of [
-    [ITM_EXPORT_PATH, itmExport()],
-    [RESOURCE_TYPES_EXPORT_PATH, resourceTypesExport()],
+const itmText = renderExport(itmExport());
+const topologyText = fs.readFileSync(path.join(path.dirname(ITM_EXPORT_PATH), "itm.topology.json"), "utf8");
+for (const [file, text] of [
+    [ITM_EXPORT_PATH, itmText],
+    [RESOURCE_TYPES_EXPORT_PATH, renderExport(resourceTypesExport())],
+    [ITEM_API_PATH, renderItemApi(itmText, topologyText)],
 ] as const) {
     fs.mkdirSync(path.dirname(file), { recursive: true });
-    fs.writeFileSync(file, renderExport(body));
+    fs.writeFileSync(file, text);
     console.log(file);
 }

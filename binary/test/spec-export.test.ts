@@ -10,6 +10,7 @@ import path from "node:path";
 import { u8 } from "typed-binary";
 import { describe, expect, it } from "vitest";
 import { arraySpec } from "../src/spec/types";
+import { ITEM_API_PATH, renderItemApi } from "./tools/item-api";
 import {
     ITM_EXPORT_PATH,
     RESOURCE_TYPES_EXPORT_PATH,
@@ -119,6 +120,24 @@ describe("ITM topology", () => {
         expect(sources).toEqual(["abilities", "abilities", "effects"]);
         const sections = new Set(topology.sections.map((s) => s.name));
         expect(sources?.filter((name) => !sections.has(name))).toEqual([]);
+    });
+});
+
+describe("generated ITM API", () => {
+    const topologyText = fs.readFileSync(path.join(path.dirname(ITM_EXPORT_PATH), "itm.topology.json"), "utf8");
+
+    it("is what the generator renders from the committed export (run `pnpm spec-export` after a change)", () => {
+        expect(fs.readFileSync(ITEM_API_PATH, "utf8")).toBe(renderItemApi(committed, topologyText));
+    });
+
+    it("offers a setter for a data field and none for a derived, reserved or identity one", () => {
+        const api = renderItemApi(committed, topologyText);
+        expect(api).toContain("set price(value: number)");
+        expect(api).toContain("set attackType(value: AbilityAttackType)");
+        for (const name of ["extendedHeadersOffset", "featureBlocksIndex", "signature"]) {
+            expect(api).toContain(`get ${name}()`);
+            expect(api).not.toContain(`set ${name}(`);
+        }
     });
 });
 

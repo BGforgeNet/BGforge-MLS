@@ -1,0 +1,27 @@
+[package]
+name = "core-node"
+version = "0.0.0"
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+# A Node-API addon: Node loads the shared library, so its test harness cannot link outside Node. `cargo test`
+# excludes it by name; its tests are the vitest project under `test/`.
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+archive-ie = { path = "../archive-ie" }
+formats-ie = { path = "../formats-ie" }
+fs-std = { path = "../fs-std" }
+install = { path = "../install" }
+# One release set (2026-10-06). napi-derive accepts any napi-derive-backend 6.1.x, whose 6.1.6 emits calls only
+# napi 3.15 has; Cargo.lock holds the backend at 6.1.5, so move all three together.
+napi = "=3.14.2"
+napi-derive = "=3.6.12"
+
+[build-dependencies]
+napi-build = "=2.6.0"
+
+[lints]
+workspace = true
