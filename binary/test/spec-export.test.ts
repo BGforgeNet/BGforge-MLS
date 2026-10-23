@@ -10,7 +10,15 @@ import path from "node:path";
 import { u8 } from "typed-binary";
 import { describe, expect, it } from "vitest";
 import { arraySpec } from "../src/spec/types";
-import { ITM_EXPORT_PATH, exportStruct, itmExport, renderExport } from "./tools/spec-export";
+import {
+    ITM_EXPORT_PATH,
+    RESOURCE_TYPES_EXPORT_PATH,
+    type ResourceTypesExport,
+    exportStruct,
+    itmExport,
+    renderExport,
+    resourceTypesExport,
+} from "./tools/spec-export";
 
 const committed = fs.readFileSync(ITM_EXPORT_PATH, "utf8");
 
@@ -111,6 +119,20 @@ describe("ITM topology", () => {
         expect(sources).toEqual(["abilities", "abilities", "effects"]);
         const sections = new Set(topology.sections.map((s) => s.name));
         expect(sources?.filter((name) => !sections.has(name))).toEqual([]);
+    });
+});
+
+describe("resource-type export", () => {
+    const committedTypes = fs.readFileSync(RESOURCE_TYPES_EXPORT_PATH, "utf8");
+
+    it("is what the exporter produces from the current table (run `pnpm spec-export` after a change)", () => {
+        expect(committedTypes).toBe(renderExport(resourceTypesExport()));
+    });
+
+    it("carries IESDP's codes for the formats the core reads", () => {
+        const { types } = JSON.parse(committedTypes) as ResourceTypesExport;
+        const code = (ext: string) => types.find((t) => t.ext === ext)?.code;
+        expect([code("itm"), code("cre"), code("tis"), code("2da")]).toEqual([0x3ed, 0x3f1, 0x3eb, 0x3f4]);
     });
 });
 

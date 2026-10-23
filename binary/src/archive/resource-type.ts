@@ -58,6 +58,13 @@ const EXT_TO_CODE: Readonly<Record<string, number>> = Object.fromEntries(
     Object.entries(CODE_TO_EXT).map(([code, ext]) => [ext, Number(code)]),
 );
 
+/** Every known (resType, extension) pair, in resType order. */
+export function resourceTypeEntries(): readonly (readonly [number, string])[] {
+    return Object.entries(CODE_TO_EXT)
+        .map(([code, ext]) => [Number(code), ext] as const)
+        .sort(([a], [b]) => a - b);
+}
+
 /** Lowercase extension for a resType, or undefined if the code is unknown. */
 export function resourceTypeExt(code: number): string | undefined {
     return CODE_TO_EXT[code];

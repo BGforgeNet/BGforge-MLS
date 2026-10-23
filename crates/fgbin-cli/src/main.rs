@@ -14,6 +14,8 @@
 //! `fgbin itm decode-encode <dir>`: decodes and encodes every `.itm` under `<dir>` with no report, for timing against
 //! a TypeScript parse plus serialize. `fgbin itm decode-json <dir>`: decodes and renders every document as JSON,
 //! reading every field. The timing commands read all files first and print the codec's own time as `inProcessMs`.
+//!
+//! `fgbin archive list|hash`: the install's resource namespace; see the `archive` module.
 
 use std::{
     fs,
@@ -21,6 +23,8 @@ use std::{
     process::ExitCode,
     time::Instant,
 };
+
+mod archive;
 
 use formats_ie::diagnostic::Severity;
 use formats_ie::itm::decode;
@@ -36,8 +40,11 @@ fn main() -> ExitCode {
         ["itm", "decode-encode", dir] => decode_encode(Path::new(dir)),
         ["itm", "decode-json", dir] => decode_json(Path::new(dir)),
         ["itm", "validate", dir, report] => validate(Path::new(dir), Path::new(report)),
+        ["archive", "list", game, out] => archive::list(Path::new(game), Path::new(out)),
+        ["archive", "hash", game, ext, out] => archive::hash(Path::new(game), ext, Path::new(out)),
         _ => Err(
-            "usage: fgbin itm roundtrip <dir> <report.json> | fgbin itm decode-only <dir> | fgbin itm decode <file>"
+            "usage: fgbin itm roundtrip <dir> <report.json> | fgbin itm decode-only <dir> | fgbin itm decode <file> \
+             | fgbin archive list <game> <out.tsv> | fgbin archive hash <game> <ext> <out.tsv>"
                 .to_owned(),
         ),
     };

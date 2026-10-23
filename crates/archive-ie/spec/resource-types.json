@@ -1,0 +1,182 @@
+{
+    "hash": "4b2211ea9ac52c4a04593ef16c5d0e7a6c646338942dc465671ccb983d264791",
+    "format": "resource-types",
+    "types": [
+        {
+            "code": 1,
+            "ext": "bmp"
+        },
+        {
+            "code": 2,
+            "ext": "mve"
+        },
+        {
+            "code": 4,
+            "ext": "wav"
+        },
+        {
+            "code": 5,
+            "ext": "wfx"
+        },
+        {
+            "code": 6,
+            "ext": "plt"
+        },
+        {
+            "code": 1000,
+            "ext": "bam"
+        },
+        {
+            "code": 1001,
+            "ext": "wed"
+        },
+        {
+            "code": 1002,
+            "ext": "chu"
+        },
+        {
+            "code": 1003,
+            "ext": "tis"
+        },
+        {
+            "code": 1004,
+            "ext": "mos"
+        },
+        {
+            "code": 1005,
+            "ext": "itm"
+        },
+        {
+            "code": 1006,
+            "ext": "spl"
+        },
+        {
+            "code": 1007,
+            "ext": "bcs"
+        },
+        {
+            "code": 1008,
+            "ext": "ids"
+        },
+        {
+            "code": 1009,
+            "ext": "cre"
+        },
+        {
+            "code": 1010,
+            "ext": "are"
+        },
+        {
+            "code": 1011,
+            "ext": "dlg"
+        },
+        {
+            "code": 1012,
+            "ext": "2da"
+        },
+        {
+            "code": 1013,
+            "ext": "gam"
+        },
+        {
+            "code": 1014,
+            "ext": "sto"
+        },
+        {
+            "code": 1015,
+            "ext": "wmp"
+        },
+        {
+            "code": 1016,
+            "ext": "eff"
+        },
+        {
+            "code": 1017,
+            "ext": "bs"
+        },
+        {
+            "code": 1018,
+            "ext": "chr"
+        },
+        {
+            "code": 1019,
+            "ext": "vvc"
+        },
+        {
+            "code": 1020,
+            "ext": "vef"
+        },
+        {
+            "code": 1021,
+            "ext": "pro"
+        },
+        {
+            "code": 1022,
+            "ext": "bio"
+        },
+        {
+            "code": 1023,
+            "ext": "wbm"
+        },
+        {
+            "code": 1024,
+            "ext": "fnt"
+        },
+        {
+            "code": 1026,
+            "ext": "gui"
+        },
+        {
+            "code": 1027,
+            "ext": "sql"
+        },
+        {
+            "code": 1028,
+            "ext": "pvrz"
+        },
+        {
+            "code": 1029,
+            "ext": "glsl"
+        },
+        {
+            "code": 1030,
+            "ext": "tot"
+        },
+        {
+            "code": 1031,
+            "ext": "toh"
+        },
+        {
+            "code": 1032,
+            "ext": "menu"
+        },
+        {
+            "code": 1033,
+            "ext": "lua"
+        },
+        {
+            "code": 1034,
+            "ext": "ttf"
+        },
+        {
+            "code": 1035,
+            "ext": "png"
+        },
+        {
+            "code": 1100,
+            "ext": "bah"
+        },
+        {
+            "code": 2050,
+            "ext": "ini"
+        },
+        {
+            "code": 2051,
+            "ext": "src"
+        },
+        {
+            "code": 2052,
+            "ext": "maze"
+        }
+    ]
+}

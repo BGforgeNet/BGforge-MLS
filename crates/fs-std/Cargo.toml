@@ -1,0 +1,12 @@
+[package]
+name = "fs-std"
+version = "0.0.0"
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+archive-ie = { path = "../archive-ie" }
+
+[lints]
+workspace = true

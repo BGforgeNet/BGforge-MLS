@@ -1,7 +1,8 @@
 /**
  * Exports a binary format's wire spec as JSON for the Rust core under `crates/`, whose build script turns it into
  * static field tables. The TypeScript spec stays the one authoring home; the JSON is its generated projection, and
- * `test/spec-export.test.ts` fails when the committed file differs from a fresh export.
+ * `test/spec-export.test.ts` fails when the committed file differs from a fresh export. The resource-type table the
+ * archive index reads goes out the same way.
  *
  * What the export carries per field: its name, the byte offset and size computed from declaration order and codec
  * widths, the codec by name, and the declaration keys that are data (role, derivedFrom, domain, enum and flag
@@ -12,6 +13,7 @@
 
 import { createHash } from "node:crypto";
 import path from "node:path";
+import { resourceTypeEntries } from "../../src/archive/resource-type";
 import { effectSpecAnnotated } from "../../src/ie-common/specs/effect.overrides";
 import { itmAbilitySpecAnnotated } from "../../src/itm/specs/ability.overrides";
 import { itmHeaderSpecAnnotated } from "../../src/itm/specs/header.overrides";
@@ -20,6 +22,10 @@ import { codecByteLength, codecNumericTypeName } from "../../src/spec/codec-meta
 import type { FieldSpec, ScalarFieldSpec } from "../../src/spec/types";
 
 export const ITM_EXPORT_PATH = path.resolve(import.meta.dirname, "../../../crates/formats-ie/spec/itm.json");
+export const RESOURCE_TYPES_EXPORT_PATH = path.resolve(
+    import.meta.dirname,
+    "../../../crates/archive-ie/spec/resource-types.json",
+);
 
 type JsonValue = string | number | boolean | null | readonly JsonValue[] | { readonly [key: string]: JsonValue };
 
@@ -152,7 +158,7 @@ export function exportStruct(structName: string, spec: Readonly<Record<string, F
  * Serializes an export with its content hash: the sha256 of the JSON text without the hash, which sits alone on
  * the second line so a reader recovers the hashed text by deleting exactly that line.
  */
-export function renderExport(body: FormatExport): string {
+export function renderExport(body: FormatExport | ResourceTypesExport): string {
     const text = `${JSON.stringify(body, null, 4)}\n`;
     const hash = createHash("sha256").update(text).digest("hex");
     return text.replace(/^\{\n/, `{\n    "hash": "${hash}",\n`);
@@ -170,5 +176,18 @@ export function itmExport(): FormatExport {
             ability: exportStruct("ability", itmAbilitySpecAnnotated),
             effect: exportStruct("effect", effectSpecAnnotated),
         },
+    };
+}
+
+export interface ResourceTypesExport {
+    readonly format: "resource-types";
+    readonly types: readonly { readonly code: number; readonly ext: string }[];
+}
+
+/** The resType-to-extension table the archive index names override files and resources by. */
+export function resourceTypesExport(): ResourceTypesExport {
+    return {
+        format: "resource-types",
+        types: resourceTypeEntries().map(([code, ext]) => ({ code, ext })),
     };
 }

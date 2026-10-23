@@ -3,6 +3,20 @@
 version = 4
 
 [[package]]
+name = "adler2"
+version = "2.0.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "320119579fcad9c21884f5c4861d16174d0e06250625266f50fe6898340abefa"
+
+[[package]]
+name = "archive-ie"
+version = "0.0.0"
+dependencies = [
+ "miniz_oxide",
+ "serde_json",
+]
+
+[[package]]
 name = "block-buffer"
 version = "0.12.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -56,7 +70,9 @@ dependencies = [
 name = "fgbin-cli"
 version = "0.0.0"
 dependencies = [
+ "archive-ie",
  "formats-ie",
+ "fs-std",
  "serde_json",
  "sha2",
 ]
@@ -74,6 +90,13 @@ name = "formats-ie-wasm"
 version = "0.0.0"
 dependencies = [
  "formats-ie",
+]
+
+[[package]]
+name = "fs-std"
+version = "0.0.0"
+dependencies = [
+ "archive-ie",
 ]
 
 [[package]]
@@ -102,6 +125,15 @@ name = "memchr"
 version = "2.8.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "cf8baf1c55e62ffcace7a9f06f4bd9cd3f0c4beb022d3b367256b91b87513d98"
+
+[[package]]
+name = "miniz_oxide"
+version = "0.9.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "b63fbc4a50860e98e7b2aa7804ded1db5cbc3aff9193adaff57a6931bf7c4b4c"
+dependencies = [
+ "adler2",
+]
 
 [[package]]
 name = "proc-macro2"
