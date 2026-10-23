@@ -46,7 +46,8 @@ const config: KnipConfig = {
                 "scripts/utils/src/update-ssl-engine-arity.ts",
                 // The Node-API addon's TypeScript side, run by scripts/core-gate.sh.
                 "crates/core-node/test/*.test.ts",
-                "crates/core-node/vitest.config.ts",
+                // The install comparer, run by hand and by the proof flows.
+                "scripts/parity/install-compare.ts",
                 // The runner imports a mod by the path it is given.
                 "mods/run-mod.ts",
                 "mods/*/main.ts",

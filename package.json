@@ -135,6 +135,7 @@
         "typescript": "catalog:",
         "vite": "^8.3.4",
         "vitest": "catalog:",
+        "web-tree-sitter": "catalog:",
         "yaml": "catalog:"
     },
     "contributes": {

@@ -175,6 +175,13 @@ pnpm test:cli                              # Exit codes and diff output
 
 See [docs/data-pipeline.md](../docs/data-pipeline.md) for the full diagram of how engine data moves from external sources to runtime JSON and TextMate grammars.
 
+## Install comparison
+
+- `scripts/parity/install-compare.ts`
+  Compares two installs' states resource by resource (`pnpm exec tsx scripts/parity/install-compare.ts <gameA>
+<gameB>`): byte identity first, then each side decoded and compared after the normalizations listed, with their
+  rationale, in `scripts/parity/normalize.ts`. Typechecked by `scripts/parity/tsconfig.json` in `core-gate.sh`.
+
 ## Script utilities
 
 - `scripts/utils/src/sort-yaml-stanzas-and-items.ts`
