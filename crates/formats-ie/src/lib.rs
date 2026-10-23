@@ -5,3 +5,7 @@
     clippy::missing_panics_doc
 )]
 //! Infinity Engine file formats: decode, encode and validate, with field tables generated from the format specs.
+
+pub mod diagnostic;
+pub mod itm;
+pub mod table;

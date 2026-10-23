@@ -29,6 +29,8 @@ interface Exported {
 
 interface Topology {
     readonly header: string;
+    readonly signatureField: string;
+    readonly versionField: string;
     readonly sections: readonly {
         readonly name: string;
         readonly struct: string;
@@ -79,6 +81,17 @@ describe("ITM spec export", () => {
 });
 
 describe("ITM topology", () => {
+    it("names the header fields holding the signature and the version, at the file's first eight bytes", () => {
+        const preamble = [
+            field(topology.header, topology.signatureField),
+            field(topology.header, topology.versionField),
+        ];
+        expect(preamble.map((f) => [f.offset, f.size])).toEqual([
+            [0, 4],
+            [4, 4],
+        ]);
+    });
+
     it("binds every section's offset and count to an unsigned header field", () => {
         const bound = topology.sections.flatMap((s) => [s.offsetField, ...(s.countField ? [s.countField] : [])]);
         expect(bound.map((name) => field(topology.header, name).codec)).toEqual(["uint32", "uint16", "uint32"]);

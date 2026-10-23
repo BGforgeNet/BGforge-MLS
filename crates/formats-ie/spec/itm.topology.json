@@ -1,6 +1,8 @@
 {
     "format": "itm",
     "header": "header",
+    "signatureField": "signature",
+    "versionField": "version",
     "sections": [
         {
             "name": "abilities",
