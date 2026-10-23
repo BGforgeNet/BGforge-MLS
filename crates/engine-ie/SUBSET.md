@@ -9,7 +9,14 @@ What the engine compiles: the constructs `mods/bench2/main.ts`, `mods/ua/main.ts
 
 Types come from declarations: every parameter, field and return of a script-defined function or class member is
 annotated; a local takes its initializer's type. Numbers are 64-bit integers: the mods do integer arithmetic only,
-and every codec the API reads is an integer codec.
+and every codec the API reads is an integer codec, so `/` is an error.
+
+Two run-time semantics differ from JavaScript's, and a mod relying on either needs a rewrite:
+
+- A `let` or `const` in a loop body is one binding per function call, not one per iteration: a closure created in an
+  iteration and called after it sees the binding's latest value.
+- `for`-`of` iterates a snapshot taken when the loop starts: an element added during the loop is not visited, and
+  one removed is.
 
 ## Statements
 
@@ -31,7 +38,7 @@ and every codec the API reads is an integer codec.
 | ------------------------------------------------------------------------------------------------------------------ | ------- | ------------------------------------------------------------------------------------------------------ |
 | Number, string, boolean literals; template literals; array and object literals; spread of an array, `Map` or `Set` | in      |                                                                                                        |
 | `+` `-` `<` `<=` `>` `>=` `===` `!==` `>>>`, unary `!` `-`, `++` `--`, `=` `+=` `??=`, `&&` `\|\|` `??`, `?:`      | in      | `+` on strings concatenates                                                                            |
-| Member access, computed access (an array index, a `Record` key), optional chaining `?.`                            | in      |                                                                                                        |
+| Member access, computed access (an array index, a `Record` key), optional chaining `?.`                            | in      | `?.` before a member name only; an optional call or element access, or a link after `?.` in the same chain, is an error |
 | `new` of a script class, `Map`, `Set`, `Error`                                                                     | in      |                                                                                                        |
 | `RegExpLiteral`                                                                                                    | rewrite | the literal-resref check in `quotedAlternatives` became a character loop                               |
 | `DataView`, `getUint32`, `Buffer#subarray`, `Buffer#toString`                                                      | rewrite | `creValid` reads the creature's header fields (`signature`, `version`, the section offsets and counts) |

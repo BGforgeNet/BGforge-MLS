@@ -6,6 +6,8 @@ rust-version.workspace = true
 publish.workspace = true
 
 [dependencies]
+# Insertion-ordered maps and sets: JavaScript's Map and Set iterate in insertion order.
+indexmap = "=2.14.2"
 # The TypeScript front end; 0.151 is a release line already proven on this repo's TypeScript.
 oxc_allocator = "=0.151.0"
 oxc_ast = "=0.151.0"

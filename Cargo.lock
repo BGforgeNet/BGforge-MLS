@@ -183,6 +183,7 @@ checksum = "fd8e701084c37e7ef62d3f9e453b618130cbc0ef3573847785952a3ac3f746bf"
 name = "engine-ie"
 version = "0.0.0"
 dependencies = [
+ "indexmap",
  "oxc_allocator",
  "oxc_ast",
  "oxc_ast_visit",
@@ -213,6 +214,18 @@ dependencies = [
  "scripts-ie",
  "serde_json",
  "sha2",
+]
+
+[[package]]
+name = "fginstall"
+version = "0.0.0"
+dependencies = [
+ "engine-ie",
+ "indexmap",
+ "regex",
+ "scripts-ie",
+ "serde_json",
+ "session-ie",
 ]
 
 [[package]]
