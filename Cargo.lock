@@ -53,6 +53,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "fgbin-cli"
+version = "0.0.0"
+dependencies = [
+ "formats-ie",
+ "serde_json",
+ "sha2",
+]
+
+[[package]]
 name = "formats-ie"
 version = "0.0.0"
 dependencies = [
