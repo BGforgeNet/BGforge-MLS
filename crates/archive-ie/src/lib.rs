@@ -14,6 +14,7 @@ mod fs;
 pub mod game;
 pub mod key;
 pub mod resource_type;
+pub mod tlk;
 
 pub use error::Error;
 pub use fs::FileSystem;

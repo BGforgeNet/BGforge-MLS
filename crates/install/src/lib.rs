@@ -59,10 +59,12 @@ pub struct Staged {
 }
 
 /// The writes a component intends, keyed by (upper-cased resref, type); a later stage of the same key replaces
-/// the earlier one, so a resource is written once whatever the mod did to it.
+/// the earlier one, so a resource is written once whatever the mod did to it. Files that are not resources
+/// (`dialog.tlk`, `chitin.key`) are staged by their target path the same way.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Staging {
     entries: BTreeMap<(String, u16), Staged>,
+    files: BTreeMap<String, Vec<u8>>,
 }
 
 /// The host's per-format check of one staged document (type, bytes): the message of the first structural error.
@@ -93,16 +95,33 @@ impl Staging {
             .map(|((resref, _), staged)| (resref.as_str(), staged))
     }
 
-    /// How many resources are staged.
+    /// Stages a whole file that is not a resource at `target`, replacing an earlier stage of it.
+    pub fn stage_file(&mut self, target: String, bytes: Vec<u8>) {
+        self.files.insert(target, bytes);
+    }
+
+    /// Every staged write as (target, bytes): the resources in key order, then the files in target order.
+    pub fn targets(&self) -> impl Iterator<Item = (&str, &[u8])> {
+        self.entries
+            .values()
+            .map(|staged| (staged.target.as_str(), staged.bytes.as_slice()))
+            .chain(
+                self.files
+                    .iter()
+                    .map(|(target, bytes)| (target.as_str(), bytes.as_slice())),
+            )
+    }
+
+    /// How many resources and files are staged.
     #[must_use]
     pub fn len(&self) -> usize {
-        self.entries.len()
+        self.entries.len() + self.files.len()
     }
 
     /// Whether nothing is staged.
     #[must_use]
     pub fn is_empty(&self) -> bool {
-        self.entries.is_empty()
+        self.entries.is_empty() && self.files.is_empty()
     }
 
     /// Mutable access to one staged write, for a host's test-only corruption of staged bytes.
@@ -254,31 +273,28 @@ pub fn place(
         .collect();
 
     let mut placed = 0;
-    for (_, staged) in staging.iter() {
+    for (target, bytes) in staging.targets() {
         if fail_after == Some(placed) {
             return Err(PlaceError::Simulated { placed });
         }
-        let target_abs = game_dir.join(&staged.target);
-        if recorded.insert(staged.target.replace('\\', "/").to_uppercase()) {
-            fs.append(&uninstall, format!("{}\n", staged.target).as_bytes())
+        let target_abs = game_dir.join(target);
+        if recorded.insert(target.replace('\\', "/").to_uppercase()) {
+            fs.append(&uninstall, format!("{target}\n").as_bytes())
                 .map_err(io_error(format!("appending to {}", uninstall.display())))?;
             if fs.exists(&target_abs) {
-                let backup = backup_name(fs, &backup_abs, &component.backup_dir, &staged.target);
-                fs.append(
-                    &mappings,
-                    format!("{}{MAPPINGS_SEPARATOR}{backup}\n", staged.target).as_bytes(),
-                )
-                .map_err(io_error(format!("appending to {}", mappings.display())))?;
+                let backup = backup_name(fs, &backup_abs, &component.backup_dir, target);
+                fs.append(&mappings, format!("{target}{MAPPINGS_SEPARATOR}{backup}\n").as_bytes())
+                    .map_err(io_error(format!("appending to {}", mappings.display())))?;
                 fs.copy(&target_abs, &game_dir.join(&backup))
-                    .map_err(io_error(format!("backing up {}", staged.target)))?;
+                    .map_err(io_error(format!("backing up {target}")))?;
             }
         }
         if let Some(parent) = target_abs.parent() {
             fs.create_dir_all(parent)
                 .map_err(io_error(format!("creating {}", parent.display())))?;
         }
-        fs.write(&target_abs, &staged.bytes)
-            .map_err(io_error(format!("writing {}", staged.target)))?;
+        fs.write(&target_abs, bytes)
+            .map_err(io_error(format!("writing {target}")))?;
         placed += 1;
     }
     Ok(placed)

@@ -15,6 +15,8 @@ pub struct BifEntry {
     pub file_length: u32,
     /// Which install locations hold it (the engine's CD flags).
     pub location_flags: u16,
+    /// The name's bytes as stored, terminator and separators included, which an encode writes back.
+    pub raw_name: Vec<u8>,
 }
 
 /// One resource entry.
@@ -30,11 +32,15 @@ pub struct KeyResource {
     pub tileset_index: u32,
     /// Index in the BIF's file table.
     pub file_index: u32,
+    /// The 14-byte entry as stored, which an encode writes back.
+    pub raw: [u8; RES_ENTRY],
 }
 
 /// A parsed `chitin.key`.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Key {
+    /// The signature and version as stored.
+    pub preamble: [u8; 8],
     /// The BIF table, in file order.
     pub bifs: Vec<BifEntry>,
     /// The resource table, in file order. Where one (resref, type) appears more than once, the last entry wins, as
@@ -91,12 +97,13 @@ pub fn parse(bytes: &[u8]) -> Result<Key, Error> {
         let name_offset = u32_at(bytes, at + 4) as usize;
         let name_length = usize::from(u16_at(bytes, at + 8));
         region(bytes.len(), name_offset, name_length, &format!("BIF {i} name"))?;
-        let raw = &bytes[name_offset..name_offset + name_length];
-        let raw = raw.iter().position(|&b| b == 0).map_or(raw, |nul| &raw[..nul]);
+        let stored = &bytes[name_offset..name_offset + name_length];
+        let raw = stored.iter().position(|&b| b == 0).map_or(stored, |nul| &stored[..nul]);
         bifs.push(BifEntry {
             name: latin1(raw).replace('\\', "/"),
             file_length: u32_at(bytes, at),
             location_flags: u16_at(bytes, at + 10),
+            raw_name: stored.to_vec(),
         });
     }
 
@@ -109,16 +116,71 @@ pub fn parse(bytes: &[u8]) -> Result<Key, Error> {
     let mut resources = Vec::with_capacity(res_count);
     for i in 0..res_count {
         let at = res_offset + i * RES_ENTRY;
-        let raw = &bytes[at..at + 8];
-        let raw = raw.iter().position(|&b| b == 0).map_or(raw, |nul| &raw[..nul]);
+        let name = &bytes[at..at + 8];
+        let name = name.iter().position(|&b| b == 0).map_or(name, |nul| &name[..nul]);
         let locator = u32_at(bytes, at + 10);
+        let mut raw = [0; RES_ENTRY];
+        raw.copy_from_slice(&bytes[at..at + RES_ENTRY]);
         resources.push(KeyResource {
-            resref: latin1(raw).to_uppercase(),
+            resref: latin1(name).to_uppercase(),
             ty: u16_at(bytes, at + 8),
             bif_index: ((locator >> 20) & 0xfff) as usize,
             tileset_index: (locator >> 14) & 0x3f,
             file_index: locator & 0x3fff,
+            raw,
         });
     }
-    Ok(Key { bifs, resources })
+    let mut preamble = [0; 8];
+    preamble.copy_from_slice(&bytes[..8]);
+    Ok(Key {
+        preamble,
+        bifs,
+        resources,
+    })
+}
+
+impl Key {
+    /// Removes every resource entry named `resref` (case-insensitively) of type `ty`; returns how many went.
+    pub fn remove(&mut self, resref: &str, ty: u16) -> usize {
+        let wanted = resref.to_uppercase();
+        let before = self.resources.len();
+        self.resources.retain(|r| !(r.ty == ty && r.resref == wanted));
+        before - self.resources.len()
+    }
+
+    /// Encodes the KEY packed, as WeiDU writes one: the header, the BIF entries, every BIF name as stored right
+    /// after them, then the resource table with no padding before it.
+    ///
+    /// # Errors
+    /// [`Error::Key`] when a count, offset or name length no longer fits its field.
+    pub fn encode(&self) -> Result<Vec<u8>, Error> {
+        let too_large = |what: &str| Error::Key {
+            reason: format!("{what} does not fit its field"),
+        };
+        let u32_of = |n: usize, what: &str| u32::try_from(n).map_err(|_| too_large(what));
+        let names_at = HEADER + self.bifs.len() * BIF_ENTRY;
+        let names_len: usize = self.bifs.iter().map(|b| b.raw_name.len()).sum();
+        let res_at = names_at + names_len;
+        let mut out = Vec::with_capacity(res_at + self.resources.len() * RES_ENTRY);
+        out.extend_from_slice(&self.preamble);
+        for n in [self.bifs.len(), self.resources.len(), HEADER, res_at] {
+            out.extend(u32_of(n, "a header count or offset")?.to_le_bytes());
+        }
+        let mut name_at = names_at;
+        for bif in &self.bifs {
+            out.extend(bif.file_length.to_le_bytes());
+            out.extend(u32_of(name_at, "a BIF name offset")?.to_le_bytes());
+            let len = u16::try_from(bif.raw_name.len()).map_err(|_| too_large("a BIF name length"))?;
+            out.extend(len.to_le_bytes());
+            out.extend(bif.location_flags.to_le_bytes());
+            name_at += bif.raw_name.len();
+        }
+        for bif in &self.bifs {
+            out.extend_from_slice(&bif.raw_name);
+        }
+        for resource in &self.resources {
+            out.extend_from_slice(&resource.raw);
+        }
+        Ok(out)
+    }
 }

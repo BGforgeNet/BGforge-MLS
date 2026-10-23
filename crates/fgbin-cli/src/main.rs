@@ -49,6 +49,11 @@ fn main() -> ExitCode {
         ["itm", "validate", dir, report] => validate(Path::new(dir), Path::new(report)),
         ["archive", "list", game, out] => archive::list(Path::new(game), Path::new(out)),
         ["archive", "hash", game, ext, out] => archive::hash(Path::new(game), ext, Path::new(out)),
+        ["key", "encode", input, out] => archive::key_encode(Path::new(input), Path::new(out)),
+        ["tlk", "append", input, out, texts @ ..] => {
+            let texts: Vec<String> = texts.iter().map(|t| (*t).to_owned()).collect();
+            archive::tlk_append(Path::new(input), Path::new(out), &texts)
+        }
         _ => Err(
             "usage: fgbin itm roundtrip <dir> <report.json> | fgbin itm decode-only <dir> | fgbin itm decode <file> \
              | fgbin archive list <game> <out.tsv> | fgbin archive hash <game> <ext> <out.tsv>"

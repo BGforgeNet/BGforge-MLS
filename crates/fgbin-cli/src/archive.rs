@@ -57,6 +57,24 @@ pub(crate) fn list(dir: &Path, out: &Path) -> Result<(), String> {
     write_sorted(out, lines)
 }
 
+/// Writes a KEY back in the packed layout, for comparing it with WeiDU's.
+pub(crate) fn key_encode(input: &Path, out: &Path) -> Result<(), String> {
+    let bytes = fs::read(input).map_err(|e| format!("{}: {e}", input.display()))?;
+    let key = archive_ie::key::parse(&bytes).map_err(|e| e.to_string())?;
+    fs::write(out, key.encode().map_err(|e| e.to_string())?).map_err(|e| format!("{}: {e}", out.display()))
+}
+
+/// Appends each text file's bytes to a TLK in order and writes the result, printing the strrefs.
+pub(crate) fn tlk_append(input: &Path, out: &Path, texts: &[String]) -> Result<(), String> {
+    let bytes = fs::read(input).map_err(|e| format!("{}: {e}", input.display()))?;
+    let mut tlk = archive_ie::tlk::Tlk::parse(bytes).map_err(|e| e.to_string())?;
+    for text in texts {
+        let content = fs::read(text).map_err(|e| format!("{text}: {e}"))?;
+        println!("{text}: strref {}", tlk.append(&content).map_err(|e| e.to_string())?);
+    }
+    fs::write(out, tlk.bytes()).map_err(|e| format!("{}: {e}", out.display()))
+}
+
 pub(crate) fn hash(dir: &Path, ext: &str, out: &Path) -> Result<(), String> {
     let ty = resource_type::type_of(ext).ok_or_else(|| format!("unknown resource extension {ext:?}"))?;
     let game = open(dir)?;

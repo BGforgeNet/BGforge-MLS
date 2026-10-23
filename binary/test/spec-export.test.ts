@@ -10,7 +10,7 @@ import path from "node:path";
 import { u8 } from "typed-binary";
 import { describe, expect, it } from "vitest";
 import { arraySpec } from "../src/spec/types";
-import { ITEM_API_PATH, renderItemApi } from "./tools/item-api";
+import { CORE_API_PATH, renderCoreApi } from "./tools/core-api";
 import {
     ARE_EXPORT_PATH,
     CRE_EXPORT_PATH,
@@ -188,18 +188,29 @@ describe("ARE and STO spec exports", () => {
     });
 });
 
-describe("generated ITM API", () => {
-    const topologyText = fs.readFileSync(path.join(path.dirname(ITM_EXPORT_PATH), "itm.topology.json"), "utf8");
+describe("generated core API", () => {
+    const specDir = path.dirname(ITM_EXPORT_PATH);
+    const source = (format: string) => ({
+        exportText: fs.readFileSync(path.join(specDir, `${format}.json`), "utf8"),
+        topologyText: fs.readFileSync(path.join(specDir, `${format}.topology.json`), "utf8"),
+    });
+    const api = renderCoreApi({ itm: source("itm"), cre: source("cre"), are: source("are"), sto: source("sto") });
 
-    it("is what the generator renders from the committed export (run `pnpm spec-export` after a change)", () => {
-        expect(fs.readFileSync(ITEM_API_PATH, "utf8")).toBe(renderItemApi(committed, topologyText));
+    it("is what the generator renders from the committed exports (run `pnpm spec-export` after a change)", () => {
+        expect(fs.readFileSync(CORE_API_PATH, "utf8")).toBe(api);
     });
 
     it("offers a setter for a data field and none for a derived, reserved or identity one", () => {
-        const api = renderItemApi(committed, topologyText);
         expect(api).toContain("set price(value: number)");
         expect(api).toContain("set attackType(value: AbilityAttackType)");
-        for (const name of ["extendedHeadersOffset", "featureBlocksIndex", "signature"]) {
+        expect(api).toContain("set item(value: Resref)");
+        for (const name of [
+            "extendedHeadersOffset",
+            "featureBlocksIndex",
+            "signature",
+            "itemsCount",
+            "firstItemIndex",
+        ]) {
             expect(api).toContain(`get ${name}()`);
             expect(api).not.toContain(`set ${name}(`);
         }

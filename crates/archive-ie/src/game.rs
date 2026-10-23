@@ -72,6 +72,7 @@ pub struct Game<F: FileSystem> {
     fs: F,
     dir: PathBuf,
     key: Key,
+    key_file: String,
     entries: HashMap<(String, u16), Entry>,
     bif_roots: Vec<String>,
     bif_paths: Vec<OnceCell<Option<PathBuf>>>,
@@ -259,10 +260,14 @@ impl<F: FileSystem> Game<F> {
 
         let bif_roots = bif_search_roots(&fs, game_dir);
         let bif_count = key.bifs.len();
+        let key_file = key_path
+            .file_name()
+            .map_or_else(|| "chitin.key".to_owned(), |name| name.to_string_lossy().into_owned());
         Ok(Self {
             fs,
             dir: game_dir.to_path_buf(),
             key,
+            key_file,
             entries,
             bif_roots,
             bif_paths: (0..bif_count).map(|_| OnceCell::new()).collect(),
@@ -286,6 +291,42 @@ impl<F: FileSystem> Game<F> {
     #[must_use]
     pub fn fs(&self) -> &F {
         &self.fs
+    }
+
+    /// The KEY's file name as the install spells it (`chitin.key` in some case), relative to the game directory.
+    #[must_use]
+    pub fn key_file(&self) -> &str {
+        &self.key_file
+    }
+
+    /// The install's `dialog.tlk`, relative to the game directory with `/` separators, resolved as WeiDU and the
+    /// TypeScript `openGame` resolve it: under `lang/<dir>/` for the `lang_dir` `weidu.conf` names, else the first
+    /// `lang/<dir>` in name order that holds one, else at the game root.
+    #[must_use]
+    pub fn tlk_path(&self) -> Option<String> {
+        let has_tlk = |lang: &str| resolve_game_path(&self.fs, &self.dir, &format!("lang/{lang}/dialog.tlk"));
+        let configured = resolve_ci(&self.fs, &self.dir, "weidu.conf")
+            .and_then(|conf| self.fs.read(&conf).ok())
+            .and_then(|text| {
+                String::from_utf8_lossy(&text).lines().find_map(|line| {
+                    let (key, value) = line.split_once('=')?;
+                    (key.trim().eq_ignore_ascii_case("lang_dir")).then(|| value.trim().to_owned())
+                })
+            });
+        let mut langs: Vec<String> = resolve_game_path(&self.fs, &self.dir, "lang")
+            .and_then(|dir| self.fs.list_dir(&dir).ok())
+            .unwrap_or_default()
+            .into_iter()
+            .map(|name| name.to_string_lossy().into_owned())
+            .collect();
+        langs.sort();
+        let found = configured
+            .into_iter()
+            .chain(langs)
+            .find_map(|lang| has_tlk(&lang))
+            .or_else(|| resolve_game_path(&self.fs, &self.dir, "dialog.tlk"))?;
+        let relative = found.strip_prefix(&self.dir).ok()?;
+        Some(relative.to_string_lossy().replace('\\', "/"))
     }
 
     /// Every resolvable resource, winner per (resref, type), in no particular order.

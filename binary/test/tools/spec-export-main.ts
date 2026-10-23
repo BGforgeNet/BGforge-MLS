@@ -1,8 +1,8 @@
-// Writes the spec exports the Rust core builds from, and the typed ITM API generated from the ITM export. Run with
+// Writes the spec exports the Rust core builds from, and the typed API generated from them. Run with
 // `pnpm spec-export` after a spec change.
 import fs from "node:fs";
 import path from "node:path";
-import { ITEM_API_PATH, renderItemApi } from "./item-api";
+import { CORE_API_PATH, renderCoreApi } from "./core-api";
 import {
     ARE_EXPORT_PATH,
     CRE_EXPORT_PATH,
@@ -11,21 +11,27 @@ import {
     STO_EXPORT_PATH,
     areExport,
     creExport,
-    stoExport,
     itmExport,
     renderExport,
     resourceTypesExport,
+    stoExport,
 } from "./spec-export";
 
-const itmText = renderExport(itmExport());
-const topologyText = fs.readFileSync(path.join(path.dirname(ITM_EXPORT_PATH), "itm.topology.json"), "utf8");
+const exports = {
+    itm: [ITM_EXPORT_PATH, renderExport(itmExport())],
+    cre: [CRE_EXPORT_PATH, renderExport(creExport())],
+    are: [ARE_EXPORT_PATH, renderExport(areExport())],
+    sto: [STO_EXPORT_PATH, renderExport(stoExport())],
+} as const;
+const source = (format: keyof typeof exports) => ({
+    exportText: exports[format][1],
+    topologyText: fs.readFileSync(path.join(path.dirname(exports[format][0]), `${format}.topology.json`), "utf8"),
+});
+
 for (const [file, text] of [
-    [ITM_EXPORT_PATH, itmText],
-    [CRE_EXPORT_PATH, renderExport(creExport())],
-    [ARE_EXPORT_PATH, renderExport(areExport())],
-    [STO_EXPORT_PATH, renderExport(stoExport())],
+    ...Object.values(exports),
     [RESOURCE_TYPES_EXPORT_PATH, renderExport(resourceTypesExport())],
-    [ITEM_API_PATH, renderItemApi(itmText, topologyText)],
+    [CORE_API_PATH, renderCoreApi({ itm: source("itm"), cre: source("cre"), are: source("are"), sto: source("sto") })],
 ] as const) {
     fs.mkdirSync(path.dirname(file), { recursive: true });
     fs.writeFileSync(file, text);
