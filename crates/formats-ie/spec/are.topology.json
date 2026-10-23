@@ -1,0 +1,16 @@
+{
+    "format": "are",
+    "header": "header",
+    "signatureField": "signature",
+    "versionField": "version",
+    "sections": [
+        {
+            "name": "containers",
+            "struct": "container",
+            "offsetField": "containersOffset",
+            "countField": "containersCount"
+        },
+        { "name": "items", "struct": "item", "offsetField": "itemsOffset", "countField": "itemsCount" }
+    ],
+    "containerItems": { "indexField": "firstItemIndex", "countField": "itemCount" }
+}

@@ -14,6 +14,15 @@
 import { createHash } from "node:crypto";
 import path from "node:path";
 import { resourceTypeEntries } from "../../src/archive/resource-type";
+import { areContainerSpec } from "../../src/are/specs/container";
+import { areHeaderSpec } from "../../src/are/specs/header";
+import { areItemSpec } from "../../src/are/specs/item";
+import { stoDrinkSpec } from "../../src/sto/specs/drink";
+import {
+    stoCureSpecAnnotated,
+    stoHeaderSpecAnnotated,
+    stoItemSpecAnnotated,
+} from "../../src/sto/specs/header.overrides";
 import { creHeaderSpecAnnotated } from "../../src/cre/specs/header.overrides";
 import { creItemSpecAnnotated } from "../../src/cre/specs/item.overrides";
 import { creKnownSpellSpecAnnotated } from "../../src/cre/specs/known-spell.overrides";
@@ -36,6 +45,8 @@ import type { FieldSpec, ScalarFieldSpec } from "../../src/spec/types";
 
 export const ITM_EXPORT_PATH = path.resolve(import.meta.dirname, "../../../crates/formats-ie/spec/itm.json");
 export const CRE_EXPORT_PATH = path.resolve(import.meta.dirname, "../../../crates/formats-ie/spec/cre.json");
+export const ARE_EXPORT_PATH = path.resolve(import.meta.dirname, "../../../crates/formats-ie/spec/are.json");
+export const STO_EXPORT_PATH = path.resolve(import.meta.dirname, "../../../crates/formats-ie/spec/sto.json");
 export const RESOURCE_TYPES_EXPORT_PATH = path.resolve(
     import.meta.dirname,
     "../../../crates/archive-ie/spec/resource-types.json",
@@ -259,6 +270,33 @@ export function creExport(): CreExport {
             item: exportStruct("item", creItemSpecAnnotated),
         },
         itemSlots: { count: CRE_ITEM_SLOT_COUNT, refCount: CRE_ITEM_REF_SLOT_COUNT, labels: [...CRE_ITEM_SLOT_LABELS] },
+    };
+}
+
+export function areExport(): FormatExport {
+    return {
+        format: "are",
+        signature: "AREA",
+        version: "V1.0",
+        structs: {
+            header: exportStruct("header", areHeaderSpec),
+            container: exportStruct("container", areContainerSpec),
+            item: exportStruct("item", areItemSpec),
+        },
+    };
+}
+
+export function stoExport(): FormatExport {
+    return {
+        format: "sto",
+        signature: "STOR",
+        version: "V1.0",
+        structs: {
+            header: exportStruct("header", stoHeaderSpecAnnotated),
+            item: exportStruct("item", stoItemSpecAnnotated),
+            drink: exportStruct("drink", stoDrinkSpec),
+            cure: exportStruct("cure", stoCureSpecAnnotated),
+        },
     };
 }
 

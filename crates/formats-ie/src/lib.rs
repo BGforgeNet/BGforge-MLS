@@ -6,9 +6,12 @@
 )]
 //! Infinity Engine file formats: decode, encode and validate, with field tables generated from the format specs.
 
+pub mod are;
 pub mod cre;
 pub mod diagnostic;
+mod inplace;
 pub mod itm;
 mod json;
 pub mod record;
+pub mod sto;
 pub mod table;

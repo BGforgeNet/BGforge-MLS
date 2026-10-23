@@ -12,11 +12,15 @@ import { describe, expect, it } from "vitest";
 import { arraySpec } from "../src/spec/types";
 import { ITEM_API_PATH, renderItemApi } from "./tools/item-api";
 import {
+    ARE_EXPORT_PATH,
     CRE_EXPORT_PATH,
     ITM_EXPORT_PATH,
     RESOURCE_TYPES_EXPORT_PATH,
+    STO_EXPORT_PATH,
     type ResourceTypesExport,
+    areExport,
     creExport,
+    stoExport,
     exportStruct,
     itmExport,
     renderExport,
@@ -161,6 +165,26 @@ describe("CRE spec export", () => {
 
     it("carries the item-slot block's size, item-index slots and labels", () => {
         expect([cre.itemSlots.count, cre.itemSlots.refCount, cre.itemSlots.labels[9]]).toEqual([40, 38, "Weapon 1"]);
+    });
+});
+
+describe("ARE and STO spec exports", () => {
+    const sizes = (text: string) =>
+        Object.fromEntries(Object.entries((JSON.parse(text) as Exported).structs).map(([name, s]) => [name, s.size]));
+
+    it("are what the exporter produces from the current specs (run `pnpm spec-export` after a spec change)", () => {
+        expect(fs.readFileSync(ARE_EXPORT_PATH, "utf8")).toBe(renderExport(areExport()));
+        expect(fs.readFileSync(STO_EXPORT_PATH, "utf8")).toBe(renderExport(stoExport()));
+    });
+
+    it("have IESDP's record sizes", () => {
+        expect(sizes(fs.readFileSync(ARE_EXPORT_PATH, "utf8"))).toEqual({ header: 0x11c, container: 0xc0, item: 0x14 });
+        expect(sizes(fs.readFileSync(STO_EXPORT_PATH, "utf8"))).toEqual({
+            header: 0x9c,
+            item: 0x1c,
+            drink: 0x14,
+            cure: 0x0c,
+        });
     });
 });
 

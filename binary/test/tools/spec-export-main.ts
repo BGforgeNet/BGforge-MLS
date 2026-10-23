@@ -4,10 +4,14 @@ import fs from "node:fs";
 import path from "node:path";
 import { ITEM_API_PATH, renderItemApi } from "./item-api";
 import {
+    ARE_EXPORT_PATH,
     CRE_EXPORT_PATH,
     ITM_EXPORT_PATH,
     RESOURCE_TYPES_EXPORT_PATH,
+    STO_EXPORT_PATH,
+    areExport,
     creExport,
+    stoExport,
     itmExport,
     renderExport,
     resourceTypesExport,
@@ -18,6 +22,8 @@ const topologyText = fs.readFileSync(path.join(path.dirname(ITM_EXPORT_PATH), "i
 for (const [file, text] of [
     [ITM_EXPORT_PATH, itmText],
     [CRE_EXPORT_PATH, renderExport(creExport())],
+    [ARE_EXPORT_PATH, renderExport(areExport())],
+    [STO_EXPORT_PATH, renderExport(stoExport())],
     [RESOURCE_TYPES_EXPORT_PATH, renderExport(resourceTypesExport())],
     [ITEM_API_PATH, renderItemApi(itmText, topologyText)],
 ] as const) {

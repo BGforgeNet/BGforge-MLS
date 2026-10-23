@@ -14,7 +14,75 @@ fn main() -> BuildResult<()> {
     let out_dir = env::var("OUT_DIR")?;
     fs::write(Path::new(&out_dir).join("itm_tables.rs"), itm(&spec_dir)?)?;
     fs::write(Path::new(&out_dir).join("cre_tables.rs"), cre(&spec_dir)?)?;
+    fs::write(Path::new(&out_dir).join("are_tables.rs"), are(&spec_dir)?)?;
+    fs::write(Path::new(&out_dir).join("sto_tables.rs"), sto(&spec_dir)?)?;
     Ok(())
+}
+
+/// The record sections a format's topology names, checked against the expected names, as (offset, count) field
+/// names in order.
+fn record_sections<'a>(topology: &'a Value, format: &str, expected: &[&str]) -> BuildResult<Vec<(&'a str, &'a str)>> {
+    let sections = array(topology, "sections")?;
+    if sections.len() != expected.len() {
+        return Err(format!("{format}.topology.json: expected the sections {expected:?}").into());
+    }
+    sections
+        .iter()
+        .zip(expected)
+        .map(|(section, name)| {
+            expect_eq(section, "name", name)?;
+            Ok((text(section, "offsetField")?, text(section, "countField")?))
+        })
+        .collect()
+}
+
+fn are(spec_dir: &Path) -> BuildResult<String> {
+    let (export, topology, mut out) = load(spec_dir, "are")?;
+    let identity = [text(&topology, "signatureField")?, text(&topology, "versionField")?];
+    let header = emit_struct(&mut out, "HEADER", &export, text(&topology, "header")?, &identity)?;
+    let container = emit_struct(&mut out, "CONTAINER", &export, "container", &[])?;
+    emit_struct(&mut out, "ITEM", &export, "item", &[])?;
+    // Item removal reads containers and items by record and relinks each container's range of the item table.
+    let [(containers_offset, containers_count), (items_offset, items_count)] =
+        record_sections(&topology, "are", &["containers", "items"])?[..]
+    else {
+        return Err("are.topology.json: expected the containers and items sections".into());
+    };
+    let range = topology
+        .get("containerItems")
+        .ok_or("are.topology.json: no containerItems")?;
+    let [signature_field, version_field] = identity;
+    let bindings = [
+        ("SIGNATURE_FIELD", &header, signature_field),
+        ("VERSION_FIELD", &header, version_field),
+        ("CONTAINERS_OFFSET", &header, containers_offset),
+        ("CONTAINERS_COUNT", &header, containers_count),
+        ("ITEMS_OFFSET", &header, items_offset),
+        ("ITEMS_COUNT", &header, items_count),
+        ("CONTAINER_FIRST_ITEM", &container, text(range, "indexField")?),
+        ("CONTAINER_ITEM_COUNT", &container, text(range, "countField")?),
+    ];
+    emit_bindings(&mut out, &bindings, "are")?;
+    Ok(out)
+}
+
+fn sto(spec_dir: &Path) -> BuildResult<String> {
+    let (export, topology, mut out) = load(spec_dir, "sto")?;
+    let identity = [text(&topology, "signatureField")?, text(&topology, "versionField")?];
+    let header = emit_struct(&mut out, "HEADER", &export, text(&topology, "header")?, &identity)?;
+    emit_struct(&mut out, "ITEM", &export, "item", &[])?;
+    let [(items_offset, items_count)] = record_sections(&topology, "sto", &["items"])?[..] else {
+        return Err("sto.topology.json: expected the items section".into());
+    };
+    let [signature_field, version_field] = identity;
+    let bindings = [
+        ("SIGNATURE_FIELD", &header, signature_field),
+        ("VERSION_FIELD", &header, version_field),
+        ("ITEMS_OFFSET", &header, items_offset),
+        ("ITEMS_COUNT", &header, items_count),
+    ];
+    emit_bindings(&mut out, &bindings, "sto")?;
+    Ok(out)
 }
 
 /// An export and its topology, read and watched, with the preamble every table file starts with: the two hashes,

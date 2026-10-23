@@ -20,6 +20,8 @@ pub enum Code {
     EffectsMisaligned,
     /// An effect range of the header or an ability points past the effect list.
     EffectRangeOutsideList,
+    /// An area container's range of the item table runs past its end.
+    ItemRangeOutsideTable,
     /// The record has no field of that name.
     UnknownField,
     /// The record index is past the section's count.
@@ -55,6 +57,7 @@ impl Code {
             Self::SectionOutsideFile => "section-outside-file",
             Self::EffectsMisaligned => "effects-misaligned",
             Self::EffectRangeOutsideList => "effect-range-outside-list",
+            Self::ItemRangeOutsideTable => "item-range-outside-table",
             Self::UnknownField => "unknown-field",
             Self::IndexOutOfRange => "index-out-of-range",
             Self::SectionUnreadable => "section-unreadable",
@@ -90,6 +93,8 @@ pub enum SectionId {
     Items,
     /// A creature's item-slot block.
     ItemSlots,
+    /// An area's containers.
+    Containers,
 }
 
 /// Where a diagnostic applies: a section, optionally one record of it, optionally one field.
@@ -148,6 +153,7 @@ impl fmt::Display for Path {
             SectionId::MemorizedSpells => "memorizedSpells",
             SectionId::Items => "items",
             SectionId::ItemSlots => "itemSlots",
+            SectionId::Containers => "containers",
         };
         f.write_str(section)?;
         if let Some(index) = self.index {

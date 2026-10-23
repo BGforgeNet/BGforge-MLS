@@ -26,9 +26,9 @@ use std::{
 
 mod archive;
 
-use formats_ie::cre;
 use formats_ie::diagnostic::Severity;
 use formats_ie::itm::decode;
+use formats_ie::{are, cre, sto};
 use serde_json::{Map, Value, json};
 use sha2::{Digest, Sha256};
 
@@ -38,6 +38,10 @@ fn main() -> ExitCode {
         ["itm", "roundtrip", dir, report] => roundtrip(Path::new(dir), Path::new(report), "itm", itm_coded),
         ["cre", "roundtrip", dir, report] => roundtrip(Path::new(dir), Path::new(report), "cre", cre_coded),
         ["cre", "encode", input, output] => cre_encode(Path::new(input), Path::new(output)),
+        ["are", "roundtrip", dir, report] => roundtrip(Path::new(dir), Path::new(report), "are", are_coded),
+        ["sto", "roundtrip", dir, report] => roundtrip(Path::new(dir), Path::new(report), "sto", sto_coded),
+        ["are", "remove-matching", dir, resref, out] => remove_matching(Path::new(dir), resref, Path::new(out), "are"),
+        ["sto", "remove-matching", dir, resref, out] => remove_matching(Path::new(dir), resref, Path::new(out), "sto"),
         ["itm", "decode-only", dir] => decode_only(Path::new(dir)),
         ["itm", "decode", file] => decode_to_json(Path::new(file)),
         ["itm", "decode-encode", dir] => decode_encode(Path::new(dir)),
@@ -116,6 +120,73 @@ fn cre_coded(input: &[u8]) -> Coded {
     let (doc, diagnostics) = cre::decode(input).map_err(|refused| refused.to_string())?;
     let codes = diagnostics.iter().map(|d| d.code.as_str()).collect();
     Ok((codes, doc.encode().map_err(|d| d.to_string())))
+}
+
+fn are_coded(input: &[u8]) -> Coded {
+    let (doc, diagnostics) = are::decode(input).map_err(|refused| refused.to_string())?;
+    let codes = diagnostics.iter().map(|d| d.code.as_str()).collect();
+    Ok((codes, Ok(doc.encode())))
+}
+
+fn sto_coded(input: &[u8]) -> Coded {
+    let (doc, diagnostics) = sto::decode(input).map_err(|refused| refused.to_string())?;
+    let codes = diagnostics.iter().map(|d| d.code.as_str()).collect();
+    Ok((codes, Ok(doc.encode())))
+}
+
+/// The item resref of record `index`, upper-cased, from a field read.
+fn resref_of(value: Result<are::Value, formats_ie::diagnostic::Diagnostic>) -> Result<String, String> {
+    match value.map_err(|d| d.to_string())? {
+        are::Value::Chars(bytes) => Ok(String::from_utf8_lossy(&bytes).to_uppercase()),
+        other @ (are::Value::Int(_) | are::Value::Ints(_)) => Err(format!("an item resref read as {other:?}")),
+    }
+}
+
+/// Removes every item named `resref` the way WeiDU's removal macros select them (an area: the items its containers
+/// hold; a store: its items for sale) from each file under `dir`, writing the files that changed to `out`.
+fn remove_matching(dir: &Path, resref: &str, out: &Path, ext: &str) -> Result<(), String> {
+    let wanted = resref.to_uppercase();
+    fs::create_dir_all(out).map_err(|e| format!("{}: {e}", out.display()))?;
+    let mut written = 0;
+    for file in files(dir, ext)? {
+        let input = fs::read(&file).map_err(|e| format!("{}: {e}", file.display()))?;
+        let output = match ext {
+            "are" => {
+                let (mut doc, _) = are::decode(&input).map_err(|r| format!("{}: {r}", file.display()))?;
+                let mut matched = Vec::new();
+                for c in 0..doc.container_count().unwrap_or(0) {
+                    let (first, count) = doc.container_items(c).map_err(|d| d.to_string())?;
+                    for i in first..first + count {
+                        if resref_of(doc.get(are::Place::Item(i), "item"))? == wanted {
+                            matched.push(i);
+                        }
+                    }
+                }
+                matched.sort_unstable();
+                matched.dedup();
+                for i in matched.into_iter().rev() {
+                    doc.remove_item(i).map_err(|d| d.to_string())?;
+                }
+                doc.encode()
+            }
+            _ => {
+                let (mut doc, _) = sto::decode(&input).map_err(|r| format!("{}: {r}", file.display()))?;
+                for i in (0..doc.item_count().unwrap_or(0)).rev() {
+                    if resref_of(doc.get(sto::Place::Item(i), "name"))? == wanted {
+                        doc.remove_item(i).map_err(|d| d.to_string())?;
+                    }
+                }
+                doc.encode()
+            }
+        };
+        if output != input {
+            let name = file.file_name().ok_or("a file without a name")?;
+            fs::write(out.join(name), output).map_err(|e| format!("{}: {e}", out.display()))?;
+            written += 1;
+        }
+    }
+    println!("{written} files changed");
+    Ok(())
 }
 
 /// Decodes one creature and writes its canonical encoding, for a byte-level look at one file.

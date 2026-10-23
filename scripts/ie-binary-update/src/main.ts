@@ -75,6 +75,34 @@ const TARGETS: readonly FormatTarget[] = [
         dataType: "EffBodyData",
         docPage: "eff_v2.htm",
     },
+    {
+        iesdpRelPath: "_data/file_formats/sto_v1/header.yml",
+        outputRelPath: "binary/src/sto/specs/header.ts",
+        specConst: "stoHeaderSpec",
+        dataType: "StoHeaderData",
+        docPage: "sto_v1.htm",
+    },
+    {
+        iesdpRelPath: "_data/file_formats/sto_v1/item.yml",
+        outputRelPath: "binary/src/sto/specs/item.ts",
+        specConst: "stoItemSpec",
+        dataType: "StoItemData",
+        docPage: "sto_v1.htm",
+    },
+    {
+        iesdpRelPath: "_data/file_formats/sto_v1/drink.yml",
+        outputRelPath: "binary/src/sto/specs/drink.ts",
+        specConst: "stoDrinkSpec",
+        dataType: "StoDrinkData",
+        docPage: "sto_v1.htm",
+    },
+    {
+        iesdpRelPath: "_data/file_formats/sto_v1/cure.yml",
+        outputRelPath: "binary/src/sto/specs/cure.ts",
+        specConst: "stoCureSpec",
+        dataType: "StoCureData",
+        docPage: "sto_v1.htm",
+    },
 ];
 
 function main(): void {
