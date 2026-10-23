@@ -58,6 +58,32 @@ pub extern "C" fn out_len() -> usize {
     OUT.with(|out| out.borrow().len())
 }
 
+/// Decodes the ITM in `p..p + n` and reports only whether it decoded (1) or was refused (0), leaving the output
+/// untouched; the decode alone, for timing against a native decode.
+///
+/// # Safety
+///
+/// `p..p + n` must be memory the host wrote through [`alloc`] and has not freed.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn itm_decode_only(p: *const u8, n: usize) -> i32 {
+    // SAFETY: forwarded contract.
+    let bytes = unsafe { input(p, n) };
+    i32::from(decode(bytes).is_ok())
+}
+
+/// `p..p + n` as a slice; empty for `n == 0`, whatever `p` is.
+///
+/// # Safety
+///
+/// `p..p + n` must be memory the host wrote through [`alloc`] and has not freed.
+unsafe fn input<'a>(p: *const u8, n: usize) -> &'a [u8] {
+    if n == 0 {
+        return &[];
+    }
+    // SAFETY: per this function's contract, `p` points at `n` initialized bytes the host owns for this call.
+    unsafe { std::slice::from_raw_parts(p, n) }
+}
+
 /// Decodes the ITM in `p..p + n`. Returns 1 with the document as JSON in the output, the text `fgbin itm decode`
 /// prints, or 0 with the reason the file was refused.
 ///
@@ -66,12 +92,8 @@ pub extern "C" fn out_len() -> usize {
 /// `p..p + n` must be memory the host wrote through [`alloc`] and has not freed.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn itm_decode(p: *const u8, n: usize) -> i32 {
-    let bytes = if n == 0 {
-        &[][..]
-    } else {
-        // SAFETY: per this function's contract, `p` points at `n` initialized bytes the host owns for this call.
-        unsafe { std::slice::from_raw_parts(p, n) }
-    };
+    // SAFETY: forwarded contract.
+    let bytes = unsafe { input(p, n) };
     let (status, output) = match decode(bytes) {
         Ok((doc, diagnostics)) => (1, doc.to_json(&diagnostics).into_bytes()),
         Err(refused) => (0, refused.to_string().into_bytes()),

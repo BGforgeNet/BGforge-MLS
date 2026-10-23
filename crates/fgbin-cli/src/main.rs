@@ -7,11 +7,16 @@
 //! `fgbin itm decode-only <dir>`: decodes every `.itm` under `<dir>` and prints how many decoded, for timing.
 //!
 //! `fgbin itm decode <file>`: prints the decoded document as JSON, the same text the wasm module returns.
+//!
+//! `fgbin itm decode-encode <dir>`: decodes and encodes every `.itm` under `<dir>` with no report, for timing against
+//! a TypeScript parse plus serialize. `fgbin itm decode-json <dir>`: decodes and renders every document as JSON,
+//! reading every field. The timing commands read all files first and print the codec's own time as `inProcessMs`.
 
 use std::{
     fs,
     path::{Path, PathBuf},
     process::ExitCode,
+    time::Instant,
 };
 
 use formats_ie::itm::decode;
@@ -24,6 +29,8 @@ fn main() -> ExitCode {
         ["itm", "roundtrip", dir, report] => roundtrip(Path::new(dir), Path::new(report)),
         ["itm", "decode-only", dir] => decode_only(Path::new(dir)),
         ["itm", "decode", file] => decode_to_json(Path::new(file)),
+        ["itm", "decode-encode", dir] => decode_encode(Path::new(dir)),
+        ["itm", "decode-json", dir] => decode_json(Path::new(dir)),
         _ => Err(
             "usage: fgbin itm roundtrip <dir> <report.json> | fgbin itm decode-only <dir> | fgbin itm decode <file>"
                 .to_owned(),
@@ -90,17 +97,65 @@ fn roundtrip_one(input: &[u8]) -> Value {
     }
 }
 
+/// Every file's bytes, read before any timing starts: the in-process figure is the codec's alone.
+fn read_all(dir: &Path) -> Result<Vec<Vec<u8>>, String> {
+    itm_files(dir)?
+        .iter()
+        .map(|file| fs::read(file).map_err(|error| format!("{}: {error}", file.display())))
+        .collect()
+}
+
 fn decode_only(dir: &Path) -> Result<(), String> {
-    let (mut decoded, mut refused) = (0_usize, 0_usize);
-    for file in itm_files(dir)? {
-        let input = fs::read(&file).map_err(|error| format!("{}: {error}", file.display()))?;
-        if decode(&input).is_ok() {
+    let inputs = read_all(dir)?;
+    let start = Instant::now();
+    let decoded = inputs.iter().filter(|input| decode(input).is_ok()).count();
+    let elapsed = start.elapsed();
+    println!(
+        "{decoded} decoded, {} refused, inProcessMs={:.1}",
+        inputs.len() - decoded,
+        elapsed.as_secs_f64() * 1000.0
+    );
+    Ok(())
+}
+
+/// Decode plus reading every field into JSON text: the work a parse that materializes every value does, which a bare
+/// decode (layout only, fields read on access) does not.
+fn decode_json(dir: &Path) -> Result<(), String> {
+    let inputs = read_all(dir)?;
+    let start = Instant::now();
+    let (mut decoded, mut chars) = (0_usize, 0_usize);
+    for input in &inputs {
+        if let Ok((doc, diagnostics)) = decode(input) {
             decoded += 1;
-        } else {
-            refused += 1;
+            chars += doc.to_json(&diagnostics).len();
         }
     }
-    println!("{decoded} decoded, {refused} refused");
+    let elapsed = start.elapsed();
+    println!(
+        "{decoded} decoded ({chars} JSON characters), {} refused, inProcessMs={:.1}",
+        inputs.len() - decoded,
+        elapsed.as_secs_f64() * 1000.0
+    );
+    Ok(())
+}
+
+fn decode_encode(dir: &Path) -> Result<(), String> {
+    let inputs = read_all(dir)?;
+    let start = Instant::now();
+    let (mut encoded, mut bytes) = (0_usize, 0_usize);
+    for input in &inputs {
+        if let Ok(Ok(output)) = decode(input).map(|(doc, _)| doc.encode()) {
+            encoded += 1;
+            bytes += output.len();
+        }
+    }
+    let elapsed = start.elapsed();
+    // The byte total keeps the encoder's output observable, so no build can drop the work being timed.
+    println!(
+        "{encoded} encoded ({bytes} bytes), {} refused or unencodable, inProcessMs={:.1}",
+        inputs.len() - encoded,
+        elapsed.as_secs_f64() * 1000.0
+    );
     Ok(())
 }
 
