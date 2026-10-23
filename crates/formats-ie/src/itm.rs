@@ -100,6 +100,15 @@ pub enum Place {
     Effect(usize),
 }
 
+/// The owner of a range of the flat effect list.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Owner {
+    /// The header's equipping effects, which apply while the item is equipped.
+    Equipping,
+    /// Ability `n`.
+    Ability(usize),
+}
+
 /// A field's value.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Value {
@@ -358,6 +367,161 @@ impl Doc {
         }
     }
 
+    /// Encodes the document in canonical layout: header, abilities, effects, with the abilities offset and count
+    /// and the effects offset recomputed. Every other byte is copied as decoded or set, which is what the
+    /// TypeScript writer produces by re-emitting every field it read.
+    ///
+    /// # Errors
+    ///
+    /// A diagnostic when a section is unreadable, or the abilities do not fit their count field.
+    pub fn encode(&self) -> Result<Vec<u8>, Diagnostic> {
+        self.parts()?.assemble()
+    }
+
+    /// Removes ability `index` and the effects it owns, then re-derives every ability's effect range as a running
+    /// offset after the equipping effects. The document is re-laid out canonically.
+    ///
+    /// # Errors
+    ///
+    /// A diagnostic when a section is unreadable, the ability does not exist, or the effect ranges left would not
+    /// tile the effect list; the document is then unchanged.
+    pub fn remove_ability(&mut self, index: usize) -> Result<(), Diagnostic> {
+        self.edit(|parts| {
+            let mut ranges = parts.ranges()?;
+            if index >= ranges.abilities.len() {
+                return Err(no_record(SectionId::Abilities, index, ranges.abilities.len()));
+            }
+            let (start, count) = ranges.abilities.remove(index);
+            // Out-of-list bounds clamp, as the TypeScript slice does; the partition check below refuses the result.
+            let effects = parts.effect_count();
+            let (from, to) = (
+                clamp(start, effects),
+                clamp(start + count, effects).max(clamp(start, effects)),
+            );
+            parts.effects.drain(from * EFFECT.size..to * EFFECT.size);
+            parts.abilities.drain(index * ABILITY.size..(index + 1) * ABILITY.size);
+            let mut running = ranges.equipping.1;
+            ranges.equipping.0 = 0;
+            for ability in &mut ranges.abilities {
+                ability.0 = running;
+                running += ability.1;
+            }
+            parts.store(&ranges)
+        })
+    }
+
+    /// Removes effect `index` of the flat list from the range that owns it: the owner's count drops by one and every
+    /// other range starting at or after it moves down by one. The document is re-laid out canonically.
+    ///
+    /// # Errors
+    ///
+    /// A diagnostic when a section is unreadable, the effect does not exist or no range owns it, or the ranges left
+    /// would not tile the effect list; the document is then unchanged.
+    pub fn remove_effect(&mut self, index: usize) -> Result<(), Diagnostic> {
+        self.edit(|parts| {
+            let effects = parts.effect_count();
+            if index >= effects {
+                return Err(no_record(SectionId::Effects, index, effects));
+            }
+            let mut ranges = parts.ranges()?;
+            let owner = ranges
+                .owner_of(index)
+                .ok_or_else(|| partition_error(format!("effect {index} is owned by no range")))?;
+            parts.effects.drain(index * EFFECT.size..(index + 1) * EFFECT.size);
+            ranges.shift(owner, as_i64(index), -1, effects - 1);
+            parts.store(&ranges)
+        })
+    }
+
+    /// Appends a zeroed effect to the end of `owner`'s range: the owner's count grows by one and every other range
+    /// starting at or after it moves up by one. Returns the new effect's index in the flat list. The document is
+    /// re-laid out canonically.
+    ///
+    /// # Errors
+    ///
+    /// A diagnostic when a section is unreadable, the owner does not exist, or the ranges would not tile the effect
+    /// list; the document is then unchanged.
+    pub fn add_effect(&mut self, owner: Owner) -> Result<usize, Diagnostic> {
+        self.edit(|parts| {
+            let mut ranges = parts.ranges()?;
+            let (start, count) = match owner {
+                Owner::Equipping => ranges.equipping,
+                Owner::Ability(i) => *ranges
+                    .abilities
+                    .get(i)
+                    .ok_or_else(|| no_record(SectionId::Abilities, i, ranges.abilities.len()))?,
+            };
+            let effects = parts.effect_count();
+            let at = start + count;
+            // Past the list, the zeroed effect lands at its end, as the TypeScript splice puts it.
+            let splice = clamp(at, effects) * EFFECT.size;
+            parts
+                .effects
+                .splice(splice..splice, std::iter::repeat_n(0, EFFECT.size));
+            ranges.shift(owner, at, 1, effects + 1);
+            parts.store(&ranges)?;
+            Ok(clamp(at, effects))
+        })
+    }
+
+    /// Runs a structure operation on the canonical parts and keeps its result only when it succeeds.
+    fn edit<T>(&mut self, op: impl FnOnce(&mut Parts) -> Result<T, Diagnostic>) -> Result<T, Diagnostic> {
+        let mut parts = self.parts()?;
+        let result = op(&mut parts)?;
+        let bytes = parts.assemble()?;
+        let (abilities, effects) = (parts.ability_count(), parts.effect_count());
+        self.bytes = bytes;
+        self.abilities = SectionState::Readable {
+            offset: HEADER.size,
+            count: abilities,
+        };
+        self.effects = SectionState::Readable {
+            offset: HEADER.size + abilities * ABILITY.size,
+            count: effects,
+        };
+        Ok(result)
+    }
+
+    /// The header, ability and effect records, copied out of the file.
+    fn parts(&self) -> Result<Parts, Diagnostic> {
+        let unreadable = |section| {
+            Diagnostic::error(
+                Code::SectionUnreadable,
+                Some(section_path(section)),
+                format!("{section:?} could not be read, so the file cannot be re-laid out"),
+            )
+        };
+        let SectionState::Readable {
+            offset: abilities_at,
+            count: abilities,
+        } = self.abilities
+        else {
+            return Err(unreadable(SectionId::Abilities));
+        };
+        let SectionState::Readable {
+            offset: effects_at,
+            count: effects,
+        } = self.effects
+        else {
+            return Err(unreadable(SectionId::Effects));
+        };
+        // An empty section has no bytes wherever its stored offset points, past the end of the file included.
+        let slice = |from: usize, len: usize, section| {
+            if len == 0 {
+                return Ok(Vec::new());
+            }
+            self.bytes
+                .get(from..from + len)
+                .map(<[u8]>::to_vec)
+                .ok_or_else(|| outside(section_path(section)))
+        };
+        Ok(Parts {
+            header: slice(0, HEADER.size, SectionId::Header)?,
+            abilities: slice(abilities_at, abilities * ABILITY.size, SectionId::Abilities)?,
+            effects: slice(effects_at, effects * EFFECT.size, SectionId::Effects)?,
+        })
+    }
+
     /// The byte offset of a record and the path naming `field` in it.
     fn record(&self, place: Place, field: &'static str) -> Result<(usize, Path), Diagnostic> {
         let (section, state, record, index) = match place {
@@ -410,6 +574,205 @@ impl Doc {
         let (base, path) = self.record(place, field.name)?;
         Ok((base, field, path))
     }
+}
+
+/// The records of a readable document, in canonical order.
+#[derive(Debug)]
+struct Parts {
+    header: Vec<u8>,
+    abilities: Vec<u8>,
+    effects: Vec<u8>,
+}
+
+impl Parts {
+    fn ability_count(&self) -> usize {
+        self.abilities.len() / ABILITY.size
+    }
+
+    fn effect_count(&self) -> usize {
+        self.effects.len() / EFFECT.size
+    }
+
+    /// The effect ranges as signed numbers, so an edit's arithmetic can be checked before it is stored.
+    fn ranges(&self) -> Result<Ranges, Diagnostic> {
+        let read =
+            |record: &[u8], field: &Field, path: Path| uint(record, 0, field).map(as_i64).ok_or_else(|| outside(path));
+        let header = section_path(SectionId::Header);
+        let equipping = (
+            read(&self.header, &HEADER_EFFECTS_INDEX, header)?,
+            read(&self.header, &HEADER_EFFECTS_COUNT, header)?,
+        );
+        let abilities = self
+            .abilities
+            .chunks_exact(ABILITY.size)
+            .enumerate()
+            .map(|(i, record)| {
+                let path = Path {
+                    section: SectionId::Abilities,
+                    index: Some(i),
+                    field: None,
+                };
+                Ok((
+                    read(record, &ABILITY_EFFECTS_INDEX, path)?,
+                    read(record, &ABILITY_EFFECTS_COUNT, path)?,
+                ))
+            })
+            .collect::<Result<_, Diagnostic>>()?;
+        Ok(Ranges { equipping, abilities })
+    }
+
+    /// Checks the ranges tile the effect list, then writes them into the header and ability records.
+    fn store(&mut self, ranges: &Ranges) -> Result<(), Diagnostic> {
+        ranges.check(self.effect_count())?;
+        put(&mut self.header, &HEADER_EFFECTS_INDEX, ranges.equipping.0)?;
+        put(&mut self.header, &HEADER_EFFECTS_COUNT, ranges.equipping.1)?;
+        for (record, &(start, count)) in self.abilities.chunks_exact_mut(ABILITY.size).zip(&ranges.abilities) {
+            put(record, &ABILITY_EFFECTS_INDEX, start)?;
+            put(record, &ABILITY_EFFECTS_COUNT, count)?;
+        }
+        Ok(())
+    }
+
+    /// The file: header, abilities, effects, with the abilities offset and count and the effects offset recomputed.
+    fn assemble(&self) -> Result<Vec<u8>, Diagnostic> {
+        let mut bytes = [self.header.as_slice(), &self.abilities, &self.effects].concat();
+        put(&mut bytes, &ABILITIES_OFFSET, as_i64(HEADER.size))?;
+        put(&mut bytes, &ABILITIES_COUNT, as_i64(self.ability_count()))?;
+        put(&mut bytes, &EFFECTS_OFFSET, as_i64(HEADER.size + self.abilities.len()))?;
+        Ok(bytes)
+    }
+}
+
+/// The effect ranges, `(start, count)` each: the equipping range, then one per ability.
+#[derive(Debug)]
+struct Ranges {
+    equipping: (i64, i64),
+    abilities: Vec<(i64, i64)>,
+}
+
+impl Ranges {
+    fn all(&self) -> impl Iterator<Item = (Owner, (i64, i64))> + '_ {
+        std::iter::once((Owner::Equipping, self.equipping)).chain(
+            self.abilities
+                .iter()
+                .enumerate()
+                .map(|(i, &range)| (Owner::Ability(i), range)),
+        )
+    }
+
+    /// The first range, equipping before abilities, that owns effect `index`.
+    fn owner_of(&self, index: usize) -> Option<Owner> {
+        let index = as_i64(index);
+        self.all()
+            .find(|&(_, (start, count))| count > 0 && (start..start + count).contains(&index))
+            .map(|(owner, _)| owner)
+    }
+
+    /// Records `delta` effects inserted or removed at `at` in `owner`'s range: the owner's count absorbs the change,
+    /// and every other range starting at or after `at` moves by `delta`. An empty range owns no effect, so its start
+    /// is kept inside the new list rather than driven past either end.
+    fn shift(&mut self, owner: Owner, at: i64, delta: i64, effects: usize) {
+        let effects = as_i64(effects);
+        let move_range = |range: &mut (i64, i64), is_owner: bool| {
+            if is_owner {
+                range.1 += delta;
+                return;
+            }
+            let shifted = if range.0 >= at { range.0 + delta } else { range.0 };
+            range.0 = if range.1 > 0 {
+                shifted
+            } else {
+                shifted.clamp(0, effects)
+            };
+        };
+        move_range(&mut self.equipping, owner == Owner::Equipping);
+        for (i, range) in self.abilities.iter_mut().enumerate() {
+            move_range(range, owner == Owner::Ability(i));
+        }
+    }
+
+    /// Every effect owned by exactly one range, the populated ranges tiling the list in owner order.
+    fn check(&self, effects: usize) -> Result<(), Diagnostic> {
+        let n = as_i64(effects);
+        let mut issues = Vec::new();
+        let mut owners = vec![0_u32; effects];
+        let mut expected_start = 0;
+        for (owner, (start, count)) in self.all() {
+            if start < 0 || count < 0 {
+                issues.push(format!("{owner:?} has start {start} and count {count}"));
+                continue;
+            }
+            if count == 0 {
+                continue;
+            }
+            if start + count > n {
+                issues.push(format!(
+                    "{owner:?} effects {start}..{} run past the {n} effects",
+                    start + count
+                ));
+            }
+            for k in start..(start + count).min(n) {
+                if let Some(slot) = usize::try_from(k).ok().and_then(|k| owners.get_mut(k)) {
+                    *slot += 1;
+                }
+            }
+            if start != expected_start {
+                issues.push(format!(
+                    "{owner:?} starts at {start}, the previous range ends at {expected_start}"
+                ));
+            }
+            expected_start = start + count;
+        }
+        for (k, &claims) in owners.iter().enumerate() {
+            match claims {
+                1 => {}
+                0 => issues.push(format!("effect {k} is owned by no range")),
+                _ => issues.push(format!("effect {k} is owned by {claims} ranges")),
+            }
+        }
+        if issues.is_empty() {
+            Ok(())
+        } else {
+            Err(partition_error(issues.join("; ")))
+        }
+    }
+}
+
+fn partition_error(message: String) -> Diagnostic {
+    Diagnostic::error(Code::EffectPartition, None, message)
+}
+
+fn no_record(section: SectionId, index: usize, count: usize) -> Diagnostic {
+    Diagnostic::error(
+        Code::IndexOutOfRange,
+        Some(Path {
+            section,
+            index: Some(index),
+            field: None,
+        }),
+        format!("{section:?} has {count} records, no record {index}"),
+    )
+}
+
+/// Writes an integer field of a record, refusing a value its codec cannot hold.
+fn put(record: &mut [u8], field: &Field, value: i64) -> Result<(), Diagnostic> {
+    let too_large = |message: String| Diagnostic::error(Code::TooLarge, None, format!("{}: {message}", field.name));
+    let Kind::Int(int) = field.kind else {
+        return Err(too_large("not an integer field".to_owned()));
+    };
+    check_range(int, value).map_err(too_large)?;
+    int.write(record, field.offset, value)
+        .ok_or_else(|| too_large("past the end of the record".to_owned()))
+}
+
+/// A list index as a signed number. Lists here hold far fewer than `i64::MAX` records, as each record has bytes.
+fn as_i64(index: usize) -> i64 {
+    i64::try_from(index).unwrap_or(i64::MAX)
+}
+
+/// A signed range bound held to `0..=len`, as a JavaScript `slice` holds its arguments.
+fn clamp(at: i64, len: usize) -> usize {
+    usize::try_from(at.max(0)).map_or(len, |at| at.min(len))
 }
 
 fn section_path(section: SectionId) -> Path {

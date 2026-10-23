@@ -34,6 +34,11 @@ pub enum Code {
     OutOfRange,
     /// The bytes are not a valid string for the field: longer than it, or not printable ASCII.
     Charset,
+    /// A structure operation would leave the effect ranges overlapping, out of order, or with an effect no range
+    /// owns; the operation is refused.
+    EffectPartition,
+    /// The file would grow past what its count and offset fields can store.
+    TooLarge,
 }
 
 impl Code {
@@ -51,6 +56,8 @@ impl Code {
             Self::WrongKind => "wrong-kind",
             Self::OutOfRange => "out-of-range",
             Self::Charset => "charset",
+            Self::EffectPartition => "effect-partition",
+            Self::TooLarge => "too-large",
         }
     }
 }
