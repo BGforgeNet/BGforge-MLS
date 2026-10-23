@@ -97,6 +97,7 @@ name = "fs-std"
 version = "0.0.0"
 dependencies = [
  "archive-ie",
+ "install",
 ]
 
 [[package]]
@@ -106,6 +107,13 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "27f864f10dfb56725ce5ce5472bc52252c8f93a4ab86327122cebf62c5f59a17"
 dependencies = [
  "typenum",
+]
+
+[[package]]
+name = "install"
+version = "0.0.0"
+dependencies = [
+ "archive-ie",
 ]
 
 [[package]]

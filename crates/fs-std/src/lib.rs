@@ -8,12 +8,13 @@
 
 use std::{
     ffi::OsString,
-    fs::{self, File},
-    io::{self, Read, Seek, SeekFrom},
+    fs::{self, File, OpenOptions},
+    io::{self, Read, Seek, SeekFrom, Write},
     path::Path,
 };
 
 use archive_ie::FileSystem;
+use install::FileSystemWrite;
 
 /// The real filesystem.
 #[derive(Debug, Clone, Copy, Default)]
@@ -38,5 +39,28 @@ impl FileSystem for StdFs {
 
     fn exists(&self, path: &Path) -> bool {
         path.exists()
+    }
+}
+
+impl FileSystemWrite for StdFs {
+    fn write(&self, path: &Path, bytes: &[u8]) -> io::Result<()> {
+        fs::write(path, bytes)
+    }
+
+    fn append(&self, path: &Path, bytes: &[u8]) -> io::Result<()> {
+        // `File` has no user-space buffer: once `write_all` returns, the bytes are the kernel's.
+        OpenOptions::new()
+            .append(true)
+            .create(true)
+            .open(path)?
+            .write_all(bytes)
+    }
+
+    fn copy(&self, from: &Path, to: &Path) -> io::Result<()> {
+        fs::copy(from, to).map(drop)
+    }
+
+    fn create_dir_all(&self, path: &Path) -> io::Result<()> {
+        fs::create_dir_all(path)
     }
 }
