@@ -1,7 +1,8 @@
 #!/bin/bash
 
 # Gate for the Rust workspace under crates/: format, lints (native and wasm), tests, docs, dependency policy,
-# unused dependencies, then the TypeScript guards that pin the generated spec exports.
+# unused dependencies, the guard that pins the spec exports under crates/*/spec/ to the TypeScript specs, then the
+# repo-wide script guards.
 set -eu -o pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
@@ -19,4 +20,5 @@ cargo test --workspace --exclude core-node --locked
 RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps --locked
 cargo deny check
 cargo machete
+pnpm test:project binary-lib spec-export
 pnpm test:scripts

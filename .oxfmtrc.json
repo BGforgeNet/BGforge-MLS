@@ -25,6 +25,7 @@
         "binary/src/spl/specs/ability.ts",
         "binary/src/eff/specs/header.ts",
         "binary/src/eff/specs/body.ts",
+        "crates/formats-ie/spec/itm.json",
         "server/src/*/tree-sitter.d.ts",
         "server/src/weidu-baf/strref-params.ts",
         "grammars/*/src/tree-sitter.d.ts",

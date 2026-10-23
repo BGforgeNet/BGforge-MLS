@@ -1,0 +1,124 @@
+/**
+ * The committed ITM spec export (`crates/formats-ie/spec/itm.json`) is what the exporter produces from the current
+ * spec, its hash covers its body, and its layout matches IESDP's ITM v1 offsets. The hand-written topology beside it
+ * names only fields the export has, so a renamed spec field fails here rather than in the Rust build.
+ */
+
+import { createHash } from "node:crypto";
+import fs from "node:fs";
+import path from "node:path";
+import { u8 } from "typed-binary";
+import { describe, expect, it } from "vitest";
+import { arraySpec } from "../src/spec/types";
+import { ITM_EXPORT_PATH, exportStruct, itmExport, renderExport } from "./tools/spec-export";
+
+const committed = fs.readFileSync(ITM_EXPORT_PATH, "utf8");
+
+interface ExportedField {
+    readonly name: string;
+    readonly offset: number;
+    readonly size: number;
+    readonly codec?: string;
+    readonly derivedFrom?: Readonly<Record<string, string>>;
+}
+
+interface Exported {
+    readonly hash: string;
+    readonly structs: Readonly<Record<string, { readonly size: number; readonly fields: readonly ExportedField[] }>>;
+}
+
+interface Topology {
+    readonly header: string;
+    readonly sections: readonly {
+        readonly name: string;
+        readonly struct: string;
+        readonly offsetField: string;
+        readonly countField?: string;
+        readonly extent?: string;
+    }[];
+    readonly effectRanges: readonly {
+        readonly owner: string;
+        readonly indexField: string;
+        readonly countField: string;
+    }[];
+}
+
+const exported = JSON.parse(committed) as Exported;
+const topology = JSON.parse(
+    fs.readFileSync(path.join(path.dirname(ITM_EXPORT_PATH), "itm.topology.json"), "utf8"),
+) as Topology;
+
+function field(struct: string, name: string): ExportedField {
+    const found = exported.structs[struct]?.fields.find((f) => f.name === name);
+    if (!found) throw new Error(`${struct}.${name} is not in the export`);
+    return found;
+}
+
+describe("ITM spec export", () => {
+    it("is what the exporter produces from the current spec (run `pnpm spec-export` after a spec change)", () => {
+        expect(committed).toBe(renderExport(itmExport()));
+    });
+
+    it("carries the sha256 of its text without the hash line", () => {
+        const lines = committed.split("\n");
+        const body = [lines[0], ...lines.slice(2)].join("\n");
+        expect(lines[1]).toBe(`    "hash": "${exported.hash}",`);
+        expect(createHash("sha256").update(body).digest("hex")).toBe(exported.hash);
+    });
+
+    it("lays the structs out at IESDP's ITM v1 offsets", () => {
+        expect(field("header", "price").offset).toBe(0x34);
+        expect(field("header", "enchantment").offset).toBe(0x60);
+        expect(field("header", "extendedHeadersOffset").offset).toBe(0x64);
+        expect(field("header", "extendedHeadersCount").offset).toBe(0x68);
+        expect(field("header", "featureBlocksOffset").offset).toBe(0x6a);
+        expect(exported.structs["header"]?.size).toBe(0x72);
+        expect(exported.structs["ability"]?.size).toBe(0x38);
+        expect(exported.structs["effect"]?.size).toBe(0x30);
+    });
+});
+
+describe("ITM topology", () => {
+    it("binds every section's offset and count to an unsigned header field", () => {
+        const bound = topology.sections.flatMap((s) => [s.offsetField, ...(s.countField ? [s.countField] : [])]);
+        expect(bound.map((name) => field(topology.header, name).codec)).toEqual(["uint32", "uint16", "uint32"]);
+    });
+
+    it("names a struct the export has for every section and effect-range owner", () => {
+        const names = [...topology.sections.map((s) => s.struct), ...topology.effectRanges.map((r) => r.owner)];
+        expect(names.filter((name) => !exported.structs[name])).toEqual([]);
+        for (const range of topology.effectRanges) {
+            expect(field(range.owner, range.indexField).codec).toBe("uint16");
+            expect(field(range.owner, range.countField).codec).toBe("uint16");
+        }
+    });
+
+    it("has a section for every section or array a derived header field is computed from", () => {
+        const sources = exported.structs[topology.header]?.fields.flatMap((f) => Object.values(f.derivedFrom ?? {}));
+        expect(sources).toEqual(["abilities", "abilities", "effects"]);
+        const sections = new Set(topology.sections.map((s) => s.name));
+        expect(sources?.filter((name) => !sections.has(name))).toEqual([]);
+    });
+});
+
+describe("spec export refuses what it cannot carry", () => {
+    it("refuses a count computed by a function", () => {
+        const spec = { values: arraySpec({ element: { codec: u8 }, count: { fromCtx: () => 3 } }) };
+        expect(() => exportStruct("s", spec)).toThrow("s.values: only fixed array counts can be exported, got fromCtx");
+    });
+
+    it("refuses a function value inside a data key", () => {
+        // The cast plants what the enum type forbids: a value only a spec built at runtime could carry.
+        const spec = { kind: { codec: u8, enum: { 0: "none", 1: (() => "x") as unknown as string } } };
+        expect(() => exportStruct("s", spec)).toThrow(
+            "s.kind.enum.1: a function value is not data and cannot be exported",
+        );
+    });
+
+    it("refuses a declaration key it has not classified", () => {
+        const spec = { part: { codec: u8, packedAs: "slot", bitRange: [0, 4] as const } };
+        expect(() => exportStruct("s", spec)).toThrow(
+            's.part: declaration key "packedAs" is not classified by the spec export (data or display-only)',
+        );
+    });
+});

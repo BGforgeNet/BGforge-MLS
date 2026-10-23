@@ -1,0 +1,30 @@
+{
+    "format": "itm",
+    "header": "header",
+    "sections": [
+        {
+            "name": "abilities",
+            "struct": "ability",
+            "offsetField": "extendedHeadersOffset",
+            "countField": "extendedHeadersCount"
+        },
+        {
+            "name": "effects",
+            "struct": "effect",
+            "offsetField": "featureBlocksOffset",
+            "extent": "to-eof"
+        }
+    ],
+    "effectRanges": [
+        {
+            "owner": "header",
+            "indexField": "featureBlocksIndex",
+            "countField": "featureBlocksCount"
+        },
+        {
+            "owner": "ability",
+            "indexField": "featureBlockIndex",
+            "countField": "featureBlockCount"
+        }
+    ]
+}

@@ -62,6 +62,7 @@
         "bench:thumbnails": "tsx --tsconfig client/tsconfig.json scripts/bench-thumbnails.mts",
         "lsp-probe": "tsx server/scripts/lsp-probe.mts",
         "anim-probe": "tsx animation/test/tools/anim-probe.ts",
+        "spec-export": "tsx binary/test/tools/spec-export-main.ts",
         "regenerate-expected": "./scripts/regenerate-expected.sh",
         "regen:td-blocklist": "tsx scripts/utils/src/generate-td-lib-blocklist.ts",
         "test:cli": "vitest run --config scripts/vitest.cli.config.ts",

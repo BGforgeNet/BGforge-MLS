@@ -174,7 +174,8 @@ const config: KnipConfig = {
             // knip's Stryker plugin resolves runner/checker package names but not vitest configFile
             // paths, so list it explicitly - same treatment the server's copy had while the mutation
             // scope lived there.
-            entry: ["vitest.mutation.config.ts", "test/**/*.test.ts"],
+            // test/tools/ holds the spec exporter, run through the root `spec-export` script.
+            entry: ["vitest.mutation.config.ts", "test/**/*.test.ts", "test/tools/*.ts"],
             ignoreDependencies: sharedCliDependencies,
         },
         image: {
