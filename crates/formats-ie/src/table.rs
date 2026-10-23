@@ -128,6 +128,8 @@ pub struct Field {
     pub closed_enum: Option<&'static [i64]>,
     /// The inclusive bounds the spec declares, narrower than the codec's; a closed enum takes precedence.
     pub domain: Option<(i64, i64)>,
+    /// For a slot holding packed parts, the bits the parts cover; the canonical encoding writes the rest as zero.
+    pub packed_mask: Option<i64>,
 }
 
 /// A fixed-size record: the header, one ability, one effect.

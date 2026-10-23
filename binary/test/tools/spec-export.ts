@@ -14,6 +14,19 @@
 import { createHash } from "node:crypto";
 import path from "node:path";
 import { resourceTypeEntries } from "../../src/archive/resource-type";
+import { creHeaderSpecAnnotated } from "../../src/cre/specs/header.overrides";
+import { creItemSpecAnnotated } from "../../src/cre/specs/item.overrides";
+import { creKnownSpellSpecAnnotated } from "../../src/cre/specs/known-spell.overrides";
+import { creMemorizedSpellSpecAnnotated } from "../../src/cre/specs/memorized-spell.overrides";
+import { creSpellMemInfoSpecAnnotated } from "../../src/cre/specs/spell-mem-info.overrides";
+import {
+    CRE_ITEM_REF_SLOT_COUNT,
+    CRE_ITEM_SLOT_COUNT,
+    CRE_ITEM_SLOT_LABELS,
+    CRE_SIGNATURE,
+    CRE_VERSION_V1,
+} from "../../src/cre/types";
+import { effBodySpecAnnotated } from "../../src/eff/specs/body.overrides";
 import { effectSpecAnnotated } from "../../src/ie-common/specs/effect.overrides";
 import { itmAbilitySpecAnnotated } from "../../src/itm/specs/ability.overrides";
 import { itmHeaderSpecAnnotated } from "../../src/itm/specs/header.overrides";
@@ -22,6 +35,7 @@ import { codecByteLength, codecNumericTypeName } from "../../src/spec/codec-meta
 import type { FieldSpec, ScalarFieldSpec } from "../../src/spec/types";
 
 export const ITM_EXPORT_PATH = path.resolve(import.meta.dirname, "../../../crates/formats-ie/spec/itm.json");
+export const CRE_EXPORT_PATH = path.resolve(import.meta.dirname, "../../../crates/formats-ie/spec/cre.json");
 export const RESOURCE_TYPES_EXPORT_PATH = path.resolve(
     import.meta.dirname,
     "../../../crates/archive-ie/spec/resource-types.json",
@@ -142,12 +156,58 @@ function exportField(name: string, spec: FieldSpec, offset: number, at: string):
     return { name, offset, size: codecByteLength(spec.codec), kind: "scalar", ...exportScalar(spec, at) };
 }
 
-/** Lays a struct's fields out in declaration order, each starting where the previous one ends. */
+/** The wire slot a scalar part is packed into, or undefined for a field that owns its bytes. */
+function packedSlot(field: FieldSpec): string | undefined {
+    return field.kind === undefined ? field.packedAs : undefined;
+}
+
+/**
+ * One wire field for a run of consecutive parts packed into one slot (`packedAs`): the slot's offset, width and
+ * codec once, and each part's name, bit range and data keys under `parts`.
+ */
+function exportPacked(
+    slot: string,
+    parts: readonly [string, ScalarFieldSpec][],
+    offset: number,
+    at: string,
+): FieldExport {
+    const [first] = parts;
+    if (first === undefined) throw new Error(`${at}: a packed slot with no parts`);
+    const codec = codecNumericTypeName(first[1].codec);
+    const exportedParts = parts.map(([name, part]) => {
+        if (codecNumericTypeName(part.codec) !== codec) throw new Error(`${at}.${name}: codec differs from its slot's`);
+        if (part.bitRange === undefined) throw new Error(`${at}.${name}: a packed part needs a bitRange`);
+        const { packedAs: _slot, bitRange, ...rest } = part;
+        const { codec: _codec, ...data } = exportScalar(rest, `${at}.${name}`);
+        return { name, bitRange: plainData(bitRange, `${at}.${name}.bitRange`), ...data };
+    });
+    return { name: slot, offset, size: codecByteLength(first[1].codec), kind: "scalar", codec, parts: exportedParts };
+}
+
+/**
+ * Lays a struct's fields out in declaration order, each starting where the previous one ends; parts packed into
+ * one slot (`packedAs`, consecutive by the spec's own rule) take that slot's bytes once.
+ */
 export function exportStruct(structName: string, spec: Readonly<Record<string, FieldSpec>>): StructExport {
     const fields: FieldExport[] = [];
     let offset = 0;
-    for (const [name, field] of Object.entries(spec)) {
-        const exported = exportField(name, field, offset, `${structName}.${name}`);
+    const entries = Object.entries(spec);
+    for (let i = 0; i < entries.length;) {
+        const [name, field] = entries[i]!;
+        const slot = packedSlot(field);
+        let exported: FieldExport;
+        if (slot === undefined) {
+            exported = exportField(name, field, offset, `${structName}.${name}`);
+            i++;
+        } else {
+            const parts: [string, ScalarFieldSpec][] = [];
+            for (; i < entries.length; i++) {
+                const [partName, part] = entries[i]!;
+                if (part.kind !== undefined || part.packedAs !== slot) break;
+                parts.push([partName, part]);
+            }
+            exported = exportPacked(slot, parts, offset, `${structName}.${slot}`);
+        }
         fields.push(exported);
         offset += exported.size;
     }
@@ -176,6 +236,29 @@ export function itmExport(): FormatExport {
             ability: exportStruct("ability", itmAbilitySpecAnnotated),
             effect: exportStruct("effect", effectSpecAnnotated),
         },
+    };
+}
+
+export interface CreExport extends FormatExport {
+    /** The item-slot block: `count` 16-bit entries, the first `refCount` holding item-table indices. */
+    readonly itemSlots: { readonly count: number; readonly refCount: number; readonly labels: readonly string[] };
+}
+
+export function creExport(): CreExport {
+    return {
+        format: "cre",
+        signature: ascii(CRE_SIGNATURE),
+        version: ascii(CRE_VERSION_V1),
+        structs: {
+            header: exportStruct("header", creHeaderSpecAnnotated),
+            knownSpell: exportStruct("knownSpell", creKnownSpellSpecAnnotated),
+            spellMemInfo: exportStruct("spellMemInfo", creSpellMemInfoSpecAnnotated),
+            memorizedSpell: exportStruct("memorizedSpell", creMemorizedSpellSpecAnnotated),
+            effectV1: exportStruct("effectV1", effectSpecAnnotated),
+            effectV2: exportStruct("effectV2", effBodySpecAnnotated),
+            item: exportStruct("item", creItemSpecAnnotated),
+        },
+        itemSlots: { count: CRE_ITEM_SLOT_COUNT, refCount: CRE_ITEM_REF_SLOT_COUNT, labels: [...CRE_ITEM_SLOT_LABELS] },
     };
 }
 

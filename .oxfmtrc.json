@@ -26,6 +26,7 @@
         "binary/src/eff/specs/header.ts",
         "binary/src/eff/specs/body.ts",
         "crates/formats-ie/spec/itm.json",
+        "crates/formats-ie/spec/cre.json",
         "crates/archive-ie/spec/resource-types.json",
         "crates/core-node/ts/generated.ts",
         "server/src/*/tree-sitter.d.ts",

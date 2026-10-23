@@ -26,6 +26,7 @@ use std::{
 
 mod archive;
 
+use formats_ie::cre;
 use formats_ie::diagnostic::Severity;
 use formats_ie::itm::decode;
 use serde_json::{Map, Value, json};
@@ -34,7 +35,9 @@ use sha2::{Digest, Sha256};
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let result = match args.iter().map(String::as_str).collect::<Vec<_>>().as_slice() {
-        ["itm", "roundtrip", dir, report] => roundtrip(Path::new(dir), Path::new(report)),
+        ["itm", "roundtrip", dir, report] => roundtrip(Path::new(dir), Path::new(report), "itm", itm_coded),
+        ["cre", "roundtrip", dir, report] => roundtrip(Path::new(dir), Path::new(report), "cre", cre_coded),
+        ["cre", "encode", input, output] => cre_encode(Path::new(input), Path::new(output)),
         ["itm", "decode-only", dir] => decode_only(Path::new(dir)),
         ["itm", "decode", file] => decode_to_json(Path::new(file)),
         ["itm", "decode-encode", dir] => decode_encode(Path::new(dir)),
@@ -100,16 +103,38 @@ fn validate(dir: &Path, report: &Path) -> Result<(), String> {
     Ok(())
 }
 
-fn roundtrip(dir: &Path, report: &Path) -> Result<(), String> {
+/// One file's decode and encode: the refusal, or the decode findings' codes and the encode result.
+type Coded = Result<(Vec<&'static str>, Result<Vec<u8>, String>), String>;
+
+fn itm_coded(input: &[u8]) -> Coded {
+    let (doc, diagnostics) = decode(input).map_err(|refused| refused.to_string())?;
+    let codes = diagnostics.iter().map(|d| d.code.as_str()).collect();
+    Ok((codes, doc.encode().map_err(|d| d.to_string())))
+}
+
+fn cre_coded(input: &[u8]) -> Coded {
+    let (doc, diagnostics) = cre::decode(input).map_err(|refused| refused.to_string())?;
+    let codes = diagnostics.iter().map(|d| d.code.as_str()).collect();
+    Ok((codes, doc.encode().map_err(|d| d.to_string())))
+}
+
+/// Decodes one creature and writes its canonical encoding, for a byte-level look at one file.
+fn cre_encode(input: &Path, output: &Path) -> Result<(), String> {
+    let bytes = fs::read(input).map_err(|error| format!("{}: {error}", input.display()))?;
+    let (_, encoded) = cre_coded(&bytes)?;
+    fs::write(output, encoded?).map_err(|error| format!("{}: {error}", output.display()))
+}
+
+fn roundtrip(dir: &Path, report: &Path, ext: &str, coded: fn(&[u8]) -> Coded) -> Result<(), String> {
     let mut entries = Map::new();
-    for file in itm_files(dir)? {
+    for file in files(dir, ext)? {
         let input = fs::read(&file).map_err(|error| format!("{}: {error}", file.display()))?;
         let key = file
             .strip_prefix(dir)
             .unwrap_or(&file)
             .to_string_lossy()
             .replace('\\', "/");
-        entries.insert(key, roundtrip_one(&input));
+        entries.insert(key, roundtrip_one(&input, coded(&input)));
     }
     let count = entries.len();
     let text = serde_json::to_string_pretty(&Value::Object(entries)).map_err(|error| error.to_string())?;
@@ -118,14 +143,13 @@ fn roundtrip(dir: &Path, report: &Path) -> Result<(), String> {
     Ok(())
 }
 
-fn roundtrip_one(input: &[u8]) -> Value {
-    let (doc, diagnostics) = match decode(input) {
+fn roundtrip_one(input: &[u8], coded: Coded) -> Value {
+    let (codes, encoded) = match coded {
         Ok(decoded) => decoded,
-        Err(refused) => return json!({ "verdict": "refused", "reason": refused.to_string() }),
+        Err(reason) => return json!({ "verdict": "refused", "reason": reason }),
     };
-    let codes: Vec<&str> = diagnostics.iter().map(|d| d.code.as_str()).collect();
-    match doc.encode() {
-        Err(diagnostic) => json!({ "verdict": "unencodable", "codes": codes, "reason": diagnostic.to_string() }),
+    match encoded {
+        Err(reason) => json!({ "verdict": "unencodable", "codes": codes, "reason": reason }),
         Ok(output) => {
             let sha256: String = Sha256::digest(&output)
                 .iter()
@@ -209,6 +233,11 @@ fn decode_encode(dir: &Path) -> Result<(), String> {
 
 /// Every `.itm` file under `dir`, any case, sorted so reports are stable.
 fn itm_files(dir: &Path) -> Result<Vec<PathBuf>, String> {
+    files(dir, "itm")
+}
+
+/// Every file with extension `ext` under `dir`, any case, sorted so reports are stable.
+fn files(dir: &Path, ext: &str) -> Result<Vec<PathBuf>, String> {
     let mut found = Vec::new();
     let mut pending = vec![dir.to_path_buf()];
     while let Some(current) = pending.pop() {
@@ -217,7 +246,7 @@ fn itm_files(dir: &Path) -> Result<Vec<PathBuf>, String> {
             let path = entry.map_err(|error| format!("{}: {error}", current.display()))?.path();
             if path.is_dir() {
                 pending.push(path);
-            } else if path.extension().is_some_and(|ext| ext.eq_ignore_ascii_case("itm")) {
+            } else if path.extension().is_some_and(|found| found.eq_ignore_ascii_case(ext)) {
                 found.push(path);
             }
         }

@@ -8,7 +8,10 @@ use std::fmt;
 
 use crate::diagnostic::{Code, Diagnostic, Path, SectionId};
 use crate::json;
-use crate::table::{Field, Int, Kind, Role, Struct};
+use crate::record::{self, as_i64, no_record, outside, put, section_path, uint};
+use crate::table::{Field, Struct};
+
+pub use crate::record::Value;
 
 mod tables {
     use crate::table::{Field, Int, Kind, Role, Struct};
@@ -108,17 +111,6 @@ pub enum Owner {
     Equipping,
     /// Ability `n`.
     Ability(usize),
-}
-
-/// A field's value.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum Value {
-    /// An integer field.
-    Int(i64),
-    /// A string field's bytes up to the first NUL; a resource reference is bytes, not text.
-    Chars(Vec<u8>),
-    /// An array field's elements.
-    Ints(Vec<i64>),
 }
 
 /// A decoded ITM: the file's bytes, with where each section lies.
@@ -297,19 +289,7 @@ impl Doc {
     /// A diagnostic when the record or the field does not exist, or the record's section is unreadable.
     pub fn get(&self, place: Place, name: &str) -> Result<Value, Diagnostic> {
         let (base, field, path) = self.locate(place, name)?;
-        let at = base + field.offset;
-        let value = match field.kind {
-            Kind::Int(int) => int.read(&self.bytes, at).map(Value::Int),
-            Kind::Chars(n) => self.bytes.get(at..at + n).map(|raw| {
-                let end = raw.iter().position(|&byte| byte == 0).unwrap_or(n);
-                Value::Chars(raw.iter().take(end).copied().collect())
-            }),
-            Kind::Array { element, count } => (0..count)
-                .map(|i| element.read(&self.bytes, at + i * element.size()))
-                .collect::<Option<_>>()
-                .map(Value::Ints),
-        };
-        value.ok_or_else(|| outside(path))
+        record::read(&self.bytes, base, field).ok_or_else(|| outside(path))
     }
 
     /// Writes a field of a record, after checking it may be set and the value fits; a refused value changes
@@ -321,51 +301,7 @@ impl Doc {
     /// A diagnostic when the field cannot be addressed, is structure or identity, or the value does not fit it.
     pub fn set(&mut self, place: Place, name: &str, value: &Value) -> Result<(), Diagnostic> {
         let (base, field, path) = self.locate(place, name)?;
-        let refuse = |code, message: String| Err(Diagnostic::error(code, Some(path), message));
-        if field.role != Role::Data {
-            return refuse(Code::ReadOnly, format!("{name} is {:?} and cannot be set", field.role));
-        }
-        let at = base + field.offset;
-        match (field.kind, value) {
-            (Kind::Int(int), &Value::Int(v)) => {
-                check_range(int, v).or_else(|message| refuse(Code::OutOfRange, format!("{name}: {message}")))?;
-                int.write(&mut self.bytes, at, v).ok_or_else(|| outside(path))
-            }
-            (Kind::Chars(n), Value::Chars(text)) => {
-                if text.len() > n || !text.iter().all(|byte| (0x21..=0x7e).contains(byte)) {
-                    return refuse(
-                        Code::Charset,
-                        format!(
-                            "{name} = {:?} is not up to {n} printable ASCII bytes",
-                            text.escape_ascii().to_string()
-                        ),
-                    );
-                }
-                let target = self.bytes.get_mut(at..at + n).ok_or_else(|| outside(path))?;
-                target.fill(0);
-                target.iter_mut().zip(text).for_each(|(slot, &byte)| *slot = byte);
-                Ok(())
-            }
-            (Kind::Array { element, count }, Value::Ints(values)) => {
-                if values.len() != count {
-                    return refuse(
-                        Code::WrongKind,
-                        format!("{name} has {count} elements, got {}", values.len()),
-                    );
-                }
-                for (i, &v) in values.iter().enumerate() {
-                    check_range(element, v)
-                        .or_else(|message| refuse(Code::OutOfRange, format!("{name}[{i}]: {message}")))?;
-                }
-                for (i, &v) in values.iter().enumerate() {
-                    element
-                        .write(&mut self.bytes, at + i * element.size(), v)
-                        .ok_or_else(|| outside(path))?;
-                }
-                Ok(())
-            }
-            (kind, value) => refuse(Code::WrongKind, format!("{name} is {kind:?}, got {value:?}")),
-        }
+        record::write(&mut self.bytes, base, field, value, path)
     }
 
     /// Encodes the document in canonical layout: header, abilities, effects, with the abilities offset and count
@@ -481,38 +417,15 @@ impl Doc {
         if let SectionState::Readable { count, .. } = self.effects {
             records.extend((0..count).map(|i| (Place::Effect(i), &EFFECT)));
         }
-        for (place, record) in records {
-            for field in record
-                .fields
-                .iter()
-                .filter(|f| f.closed_enum.is_some() || f.domain.is_some())
-            {
-                let Ok(Value::Int(value)) = self.get(place, field.name) else {
-                    continue;
-                };
-                let path = self.record(place, field.name).ok().map(|(_, path)| path);
-                if let Some(allowed) = field.closed_enum {
-                    if allowed.binary_search(&value).is_err() {
-                        found.push(Diagnostic::warning(
-                            Code::EnumUnknown,
-                            path,
-                            format!(
-                                "{} = {value} is none of the {} values its enum lists",
-                                field.name,
-                                allowed.len()
-                            ),
-                        ));
-                    }
-                } else if let Some((lo, hi)) = field.domain
-                    && !(lo..=hi).contains(&value)
-                {
-                    found.push(Diagnostic::warning(
-                        Code::Domain,
-                        path,
-                        format!("{} = {value} is outside its domain [{lo}, {hi}]", field.name),
-                    ));
-                }
-            }
+        for (place, layout) in records {
+            let Ok((base, at)) = self.record(place, "") else {
+                continue;
+            };
+            let path = |field| Path {
+                field: Some(field),
+                ..at
+            };
+            record::value_findings(&self.bytes, base, layout, path, &mut found);
         }
         found
     }
@@ -862,69 +775,9 @@ fn partition_error(message: String) -> Diagnostic {
     Diagnostic::error(Code::EffectPartition, None, message)
 }
 
-fn no_record(section: SectionId, index: usize, count: usize) -> Diagnostic {
-    Diagnostic::error(
-        Code::IndexOutOfRange,
-        Some(Path {
-            section,
-            index: Some(index),
-            field: None,
-        }),
-        format!("{section:?} has {count} records, no record {index}"),
-    )
-}
-
-/// Writes an integer field of a record, refusing a value its codec cannot hold.
-fn put(record: &mut [u8], field: &Field, value: i64) -> Result<(), Diagnostic> {
-    let too_large = |message: String| Diagnostic::error(Code::TooLarge, None, format!("{}: {message}", field.name));
-    let Kind::Int(int) = field.kind else {
-        return Err(too_large("not an integer field".to_owned()));
-    };
-    check_range(int, value).map_err(too_large)?;
-    int.write(record, field.offset, value)
-        .ok_or_else(|| too_large("past the end of the record".to_owned()))
-}
-
-/// A list index as a signed number. Lists here hold far fewer than `i64::MAX` records, as each record has bytes.
-fn as_i64(index: usize) -> i64 {
-    i64::try_from(index).unwrap_or(i64::MAX)
-}
-
 /// A signed range bound held to `0..=len`, as a JavaScript `slice` holds its arguments.
 fn clamp(at: i64, len: usize) -> usize {
     usize::try_from(at.max(0)).map_or(len, |at| at.min(len))
-}
-
-fn section_path(section: SectionId) -> Path {
-    Path {
-        section,
-        index: None,
-        field: None,
-    }
-}
-
-/// An unsigned field of the record at `base`, or `None` when it does not fit in `bytes`.
-fn uint(bytes: &[u8], base: usize, field: &Field) -> Option<usize> {
-    let Kind::Int(int) = field.kind else { return None };
-    usize::try_from(int.read(bytes, base + field.offset)?).ok()
-}
-
-fn check_range(int: Int, value: i64) -> Result<(), String> {
-    let (lo, hi) = int.range();
-    if (lo..=hi).contains(&value) {
-        Ok(())
-    } else {
-        Err(format!("{value} is outside {int:?} [{lo}, {hi}]"))
-    }
-}
-
-/// A read or write past the end of a section that decode found readable: the tables and the bytes disagree.
-fn outside(path: Path) -> Diagnostic {
-    Diagnostic::error(
-        Code::SectionOutsideFile,
-        Some(path),
-        "the field lies past the end of the file".to_owned(),
-    )
 }
 
 #[cfg(test)]

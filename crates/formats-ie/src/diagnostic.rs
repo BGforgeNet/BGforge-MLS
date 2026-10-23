@@ -80,6 +80,16 @@ pub enum SectionId {
     Abilities,
     /// The flat effect (feature block) list.
     Effects,
+    /// A creature's known spells.
+    KnownSpells,
+    /// A creature's spell-memorization records.
+    SpellMemInfo,
+    /// A creature's memorized spells.
+    MemorizedSpells,
+    /// A creature's item table.
+    Items,
+    /// A creature's item-slot block.
+    ItemSlots,
 }
 
 /// Where a diagnostic applies: a section, optionally one record of it, optionally one field.
@@ -133,6 +143,11 @@ impl fmt::Display for Path {
             SectionId::Header => "header",
             SectionId::Abilities => "abilities",
             SectionId::Effects => "effects",
+            SectionId::KnownSpells => "knownSpells",
+            SectionId::SpellMemInfo => "spellMemInfo",
+            SectionId::MemorizedSpells => "memorizedSpells",
+            SectionId::Items => "items",
+            SectionId::ItemSlots => "itemSlots",
         };
         f.write_str(section)?;
         if let Some(index) = self.index {

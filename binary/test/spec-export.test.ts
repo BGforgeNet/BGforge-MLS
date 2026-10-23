@@ -12,9 +12,11 @@ import { describe, expect, it } from "vitest";
 import { arraySpec } from "../src/spec/types";
 import { ITEM_API_PATH, renderItemApi } from "./tools/item-api";
 import {
+    CRE_EXPORT_PATH,
     ITM_EXPORT_PATH,
     RESOURCE_TYPES_EXPORT_PATH,
     type ResourceTypesExport,
+    creExport,
     exportStruct,
     itmExport,
     renderExport,
@@ -29,6 +31,7 @@ interface ExportedField {
     readonly size: number;
     readonly codec?: string;
     readonly derivedFrom?: Readonly<Record<string, string>>;
+    readonly parts?: readonly unknown[];
 }
 
 interface Exported {
@@ -123,6 +126,44 @@ describe("ITM topology", () => {
     });
 });
 
+describe("CRE spec export", () => {
+    const creText = fs.readFileSync(CRE_EXPORT_PATH, "utf8");
+    // Parsed JSON is `any`; the shape is the exporter's own, checked by the freshness test below.
+    const cre = JSON.parse(creText) as Exported & {
+        readonly itemSlots: { readonly count: number; readonly refCount: number; readonly labels: readonly string[] };
+    };
+    const creField = (struct: string, name: string) => {
+        const found = cre.structs[struct]?.fields.find((f) => f.name === name);
+        if (!found) throw new Error(`${struct}.${name} is not in the CRE export`);
+        return found;
+    };
+
+    it("is what the exporter produces from the current spec (run `pnpm spec-export` after a spec change)", () => {
+        expect(creText).toBe(renderExport(creExport()));
+    });
+
+    it("lays the structs out at IESDP's CRE v1.0 offsets", () => {
+        expect(creField("header", "effStructureVersion").offset).toBe(0x33);
+        expect(creField("header", "itemSlotsOffset").offset).toBe(0x2b8);
+        expect(creField("header", "itemsOffset").offset).toBe(0x2bc);
+        expect(creField("header", "itemsCount").offset).toBe(0x2c0);
+        expect(creField("header", "effectsOffset").offset).toBe(0x2c4);
+        expect(cre.structs["header"]?.size).toBe(0x2d4);
+        expect(cre.structs["effectV1"]?.size).toBe(0x30);
+        expect(cre.structs["effectV2"]?.size).toBe(0x108);
+        expect(cre.structs["item"]?.size).toBe(0x14);
+    });
+
+    it("exports a packed proficiency byte as one slot carrying its two parts", () => {
+        const slot = creField("header", "proficiency6");
+        expect([slot.offset, slot.size, slot.parts?.length]).toEqual([0x73, 1, 2]);
+    });
+
+    it("carries the item-slot block's size, item-index slots and labels", () => {
+        expect([cre.itemSlots.count, cre.itemSlots.refCount, cre.itemSlots.labels[9]]).toEqual([40, 38, "Weapon 1"]);
+    });
+});
+
 describe("generated ITM API", () => {
     const topologyText = fs.readFileSync(path.join(path.dirname(ITM_EXPORT_PATH), "itm.topology.json"), "utf8");
 
@@ -170,9 +211,10 @@ describe("spec export refuses what it cannot carry", () => {
     });
 
     it("refuses a declaration key it has not classified", () => {
-        const spec = { part: { codec: u8, packedAs: "slot", bitRange: [0, 4] as const } };
+        // A bit range belongs to a packed part; on a field that owns its bytes nothing reads it.
+        const spec = { part: { codec: u8, bitRange: [0, 4] as const } };
         expect(() => exportStruct("s", spec)).toThrow(
-            's.part: declaration key "packedAs" is not classified by the spec export (data or display-only)',
+            's.part: declaration key "bitRange" is not classified by the spec export (data or display-only)',
         );
     });
 });
