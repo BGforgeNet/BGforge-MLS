@@ -71,6 +71,7 @@ export interface NativeCore {
 export interface Addon {
     readonly Core: { open(gameDir: string, schemaHash: string): NativeCore };
     schemaHash(): string;
+    creCanonical(bytes: Uint8Array): Buffer;
     panicForTest(): void;
 }
 

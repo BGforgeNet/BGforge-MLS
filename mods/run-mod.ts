@@ -1,7 +1,7 @@
 /**
  * Runs a mod script over an install and places what it staged with WeiDU's bookkeeping, as the command of a WeiDU
- * component (`AT_NOW`, with the game directory as working directory). Every staged document is validated first; a
- * refusal places nothing.
+ * component (`AT_NOW`, with the game directory as working directory). The mod gets the core's generated API, the
+ * `--var` values and a `ModHost` (`host.ts`). Every staged document is validated first; a refusal places nothing.
  *
  * Usage: tsx mods/run-mod.ts <mod.ts> --game <dir> --backup <dir> --component <n> [--fail-after <k>]
  *        [--var <key>=<value> ...] [--corrupt-staged <resref>]
@@ -18,12 +18,15 @@ import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
 import { Game } from "../crates/core-node/ts/generated.ts";
+import { ModHost } from "./host.ts";
 
 export interface ModReport {
     readonly counts: Readonly<Record<string, number>>;
+    /** Per-phase times the mod measured itself, in milliseconds. */
+    readonly phases?: Readonly<Record<string, number>>;
 }
 
-type Mod = (game: Game, vars: ReadonlyMap<string, string>) => ModReport;
+type Mod = (game: Game, vars: ReadonlyMap<string, string>, host: ModHost) => ModReport;
 
 const ITM_EXPORT = path.resolve(import.meta.dirname, "../crates/formats-ie/spec/itm.json");
 
@@ -95,7 +98,9 @@ async function main(): Promise<number> {
     lap("loadMs");
     const game = Game.open(gameDir);
     lap("openMs");
-    const report = mod.default(game, vars);
+    const host = await ModHost.open(game, gameDir, component);
+    lap("hostMs");
+    const report = mod.default(game, vars, host);
     lap("runMs");
     if (values["corrupt-staged"] !== undefined) corrupt(game, values["corrupt-staged"]);
 
@@ -113,7 +118,7 @@ async function main(): Promise<number> {
     const placed = game.native.place(backup, component, failAfter);
     lap("placeMs");
     console.log(
-        `run-mod: ${JSON.stringify({ staged: game.native.stagedCount(), placed, phases, warnings, ...report })}`,
+        `run-mod: ${JSON.stringify({ staged: game.native.stagedCount(), placed, phases, warnings, counts: report.counts, modPhases: report.phases ?? {} })}`,
     );
     return 0;
 }

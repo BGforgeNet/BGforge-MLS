@@ -172,6 +172,15 @@ fn a_failure_after_n_files_leaves_bookkeeping_for_exactly_those() {
 }
 
 #[test]
+fn a_failure_after_every_file_comes_once_the_last_one_is_written() {
+    let fs = oracle_install();
+    let placed = place(&fs, &oracle_staging(), Path::new("/g"), &component(), Some(3));
+    assert!(matches!(placed, Err(PlaceError::Simulated { placed: 3 })), "{placed:?}");
+    assert_eq!(fs.text("/g/bkoracle/backup/0/UNINSTALL.0"), fixture("UNINSTALL.0"));
+    assert_eq!(fs.text("/g/override/zzoracle.itm"), "oracle payload C\n");
+}
+
+#[test]
 fn a_target_the_component_already_recorded_keeps_its_first_backup() {
     let fs = oracle_install();
     fs.put("/g/bkoracle/backup/0/UNINSTALL.0", b"override/ACIDBL.ITM\n");

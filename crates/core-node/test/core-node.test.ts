@@ -143,6 +143,25 @@ describe.skipIf(!fs.existsSync(GAME))("core-node binding over bg2ee", () => {
         expect(game.native.stagedCount()).toBe(1);
     });
 
+    it("serves a staged resource's bytes to later reads and opens, as WeiDU's override does", () => {
+        const game = Game.open(GAME);
+        const item = game.item("SW1H01");
+        item.price = item.price + 3;
+        expect(item.commit()).toBe(true);
+        item.close();
+        const staged = game.native.stagedBytes("SW1H01", "itm");
+        expect(Buffer.from(game.read("sw1h01", "itm")).equals(staged ?? Buffer.alloc(0))).toBe(true);
+        const again = game.item("SW1H01");
+        expect(again.price).toBe(Buffer.from(staged ?? []).readUInt32LE(PRICE_OFFSET));
+    });
+
+    it("re-encodes a creature the TypeScript parser refuses, the same bytes on a second pass", () => {
+        const addon = loadAddon();
+        const canonical = addon.creCanonical(Game.open(GAME).read("OHHGHST1", "cre"));
+        expect(addon.creCanonical(canonical).equals(canonical)).toBe(true);
+        expect(() => addon.creCanonical(Buffer.from("CRE V1.0"))).toThrow("creature:");
+    });
+
     it("stages chitin.key only when a removal finds an entry", () => {
         const game = Game.open(GAME);
         expect(game.keyDisable("xr2400", "are")).toBe(0);

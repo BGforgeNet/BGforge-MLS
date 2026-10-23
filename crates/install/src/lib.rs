@@ -124,6 +124,12 @@ impl Staging {
         self.entries.is_empty() && self.files.is_empty()
     }
 
+    /// One staged write, by (resref, type) in any case.
+    #[must_use]
+    pub fn get(&self, resref: &str, ty: u16) -> Option<&Staged> {
+        self.entries.get(&(resref.to_uppercase(), ty))
+    }
+
     /// Mutable access to one staged write, for a host's test-only corruption of staged bytes.
     pub fn get_mut(&mut self, resref: &str, ty: u16) -> Option<&mut Staged> {
         self.entries.get_mut(&(resref.to_uppercase(), ty))
@@ -296,6 +302,11 @@ pub fn place(
         fs.write(&target_abs, bytes)
             .map_err(io_error(format!("writing {target}")))?;
         placed += 1;
+    }
+    // Also after the last file, so a test can fail a component whose string table and KEY, placed last, are
+    // already written.
+    if fail_after == Some(placed) {
+        return Err(PlaceError::Simulated { placed });
     }
     Ok(placed)
 }

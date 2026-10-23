@@ -16,9 +16,11 @@ import { resourceTypeCode, resourceTypeExt } from "../../binary/src/archive/reso
 import {
     NORMALIZATIONS,
     type Plain,
+    creRustCanonical,
     normalizeBcs,
     normalizeCre,
     normalizeDlg,
+    normalizeInPlace,
     normalizeItm,
     normalizeKey,
     normalizeTlk,
@@ -112,7 +114,10 @@ async function main(): Promise<number> {
         bcs: (bytes) => normalizeBcs(bytes, ctx),
         cre: normalizeCre,
         itm: normalizeItm,
+        are: (bytes) => normalizeInPlace(bytes, "are"),
+        sto: (bytes) => normalizeInPlace(bytes, "sto"),
     };
+    const fallbacks: Readonly<Record<string, (bytes: Uint8Array) => Plain>> = { cre: creRustCanonical };
 
     const outcomes = new Map<string, Outcome[]>();
     const record = (format: string, outcome: Outcome) =>
@@ -139,16 +144,26 @@ async function main(): Promise<number> {
         }
         let na: Plain;
         let nb: Plain;
+        const message = (error: unknown) => (error instanceof Error ? error.message : String(error));
         try {
             na = normalize(a);
             nb = normalize(b);
         } catch (error) {
-            record(format, {
-                name,
-                verdict: "unreadable",
-                detail: error instanceof Error ? error.message : String(error),
-            });
-            return;
+            // A second reader for the format judges both files of the pair, so neither side's verdict depends on
+            // which reader accepted it.
+            const fallback = fallbacks[format];
+            if (fallback === undefined) {
+                record(format, { name, verdict: "unreadable", detail: message(error) });
+                return;
+            }
+            try {
+                na = fallback(a);
+                nb = fallback(b);
+            } catch (fallbackError) {
+                const detail = `${message(error)}; then ${message(fallbackError)}`;
+                record(format, { name, verdict: "unreadable", detail });
+                return;
+            }
         }
         const diff = firstDifference(na, nb);
         record(

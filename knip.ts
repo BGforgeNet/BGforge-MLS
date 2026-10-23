@@ -51,6 +51,7 @@ const config: KnipConfig = {
                 // The runner imports a mod by the path it is given.
                 "mods/run-mod.ts",
                 "mods/*/main.ts",
+                "mods/test/*.test.ts",
             ],
             // Run only as `pnpm vsce package` inside scripts/package.sh, and knip does not read shell scripts.
             ignoreDependencies: ["@vscode/vsce"],

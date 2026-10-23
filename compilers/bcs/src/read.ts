@@ -45,6 +45,9 @@ function tokenize(text: string): Token[] {
     if (lines[lines.length - 1] === "") lines.pop();
 
     for (const [index, line] of lines.entries()) {
+        // WeiDU's REPLACE_BCS_BLOCK cuts a block without its line end, so removing one leaves an empty line in
+        // the script; it holds no field and no marker.
+        if (line === "") continue;
         const match = MARKER_LINE.exec(line);
         if (!match) throw new Error(`Not a BCS line (line ${index + 1}): ${JSON.stringify(line.slice(0, 60))}`);
         const [, content, marker] = match;

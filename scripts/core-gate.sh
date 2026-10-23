@@ -27,4 +27,5 @@ pnpm exec tsc --project crates/core-node/tsconfig.json
 pnpm exec tsc --project mods/tsconfig.json
 pnpm exec tsc --project scripts/parity/tsconfig.json
 pnpm test:project core-node
+pnpm test:project mods
 pnpm test:scripts

@@ -31,6 +31,7 @@ import { getItmCanonicalDocument } from "../../binary/src/itm/canonical-reader";
 import { itmParser } from "../../binary/src/itm/index";
 import { itmHeaderSpecAnnotated } from "../../binary/src/itm/specs/header.overrides";
 import { itmAbilitySpecAnnotated } from "../../binary/src/itm/specs/ability.overrides";
+import { loadAddon } from "../../crates/core-node/ts/addon.ts";
 
 /** The normalization set, as the report prints it. */
 export const NORMALIZATIONS: readonly { readonly id: string; readonly rationale: string }[] = [
@@ -81,6 +82,19 @@ export const NORMALIZATIONS: readonly { readonly id: string; readonly rationale:
         rationale:
             "a CRE spell-memorization record with nothing memorizable and nothing memorized is dropped: WeiDU's " +
             "FJ_CRE_VALIDITY appends the innate record a creature lacks, and an empty record holds no spell.",
+    },
+    {
+        id: "cre-rust-canonical",
+        rationale:
+            "a CRE pair one file of which the TypeScript parser refuses compares as the core's canonical encodings: " +
+            "the core decodes tolerantly, and two files encoding the same decode to the same document.",
+    },
+    {
+        id: "in-place-layout",
+        rationale:
+            "ARE and STO compare as their header without section offsets, the sections the topology names record " +
+            "by record, and every other byte in file order: both sides edit in place, and a section offset is " +
+            "layout (WeiDU's DELETE_STORE_ITEM leaves the drinks offset stale).",
     },
     {
         id: "tlk-entry-list",
@@ -325,10 +339,118 @@ export function normalizeCre(bytes: Uint8Array): Plain {
     return foldResrefs({ ...doc, header, effects, spellMemInfo }, CRE_RESREFS);
 }
 
+/** The cre-rust-canonical rule, applied to both files of a pair when the TypeScript parser refuses either. */
+export function creRustCanonical(bytes: Uint8Array): Plain {
+    return { rustCanonical: loadAddon().creCanonical(bytes).toString("hex") };
+}
+
 export function normalizeItm(bytes: Uint8Array): Plain {
     const parsed = itmParser.parse(bytes);
     if (parsed.errors?.length) throw new Error(`ITM parse: ${parsed.errors.join("; ")}`);
     return foldResrefs(without(plain(getItmCanonicalDocument(parsed)), ITM_DERIVED), ITM_RESREFS);
+}
+
+interface ExportedField {
+    readonly name: string;
+    readonly offset: number;
+    readonly size: number;
+    readonly kind: string;
+    readonly codec?: string;
+    readonly role?: string;
+    readonly ref?: { readonly kind: string };
+}
+
+interface InPlaceSpec {
+    readonly structs: Readonly<Record<string, { readonly size: number; readonly fields: readonly ExportedField[] }>>;
+    readonly topology: {
+        readonly header: string;
+        readonly sections: readonly {
+            readonly name: string;
+            readonly struct: string;
+            readonly offsetField: string;
+            readonly countField: string;
+        }[];
+    };
+}
+
+const SPEC_DIR = path.resolve(import.meta.dirname, "../../crates/formats-ie/spec");
+const inPlaceSpecs = new Map<string, InPlaceSpec>();
+
+function inPlaceSpec(format: "are" | "sto"): InPlaceSpec {
+    let spec = inPlaceSpecs.get(format);
+    if (spec === undefined) {
+        // The export and topology files are the core's own generated and checked inputs (spec-export.test.ts).
+        const exported = JSON.parse(fs.readFileSync(path.join(SPEC_DIR, `${format}.json`), "utf8")) as Pick<
+            InPlaceSpec,
+            "structs"
+        >;
+        const topology = JSON.parse(
+            fs.readFileSync(path.join(SPEC_DIR, `${format}.topology.json`), "utf8"),
+        ) as InPlaceSpec["topology"];
+        spec = { structs: exported.structs, topology };
+        inPlaceSpecs.set(format, spec);
+    }
+    return spec;
+}
+
+/** An ARE or STO as the in-place-layout rule compares it. */
+export function normalizeInPlace(bytes: Uint8Array, format: "are" | "sto"): Plain {
+    const spec = inPlaceSpec(format);
+    const buf = Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    const struct = (name: string) => {
+        const found = spec.structs[name];
+        if (found === undefined) throw new Error(`${format} export has no struct ${name}`);
+        return found;
+    };
+    const field = (f: ExportedField, at: number): Plain => {
+        const o = at + f.offset;
+        if (o + f.size > buf.length) throw new Error(`${f.name} at ${o} runs past the file end ${buf.length}`);
+        if (f.kind === "scalar" && f.codec !== undefined) {
+            const signed = f.codec.startsWith("int");
+            if (f.size === 1) return signed ? buf.readInt8(o) : buf.readUInt8(o);
+            if (f.size === 2) return signed ? buf.readInt16LE(o) : buf.readUInt16LE(o);
+            if (f.size === 4) return signed ? buf.readInt32LE(o) : buf.readUInt32LE(o);
+        }
+        if (f.kind === "chars") {
+            const raw = buf.subarray(o, o + f.size);
+            const end = raw.indexOf(0);
+            const text = raw.subarray(0, end === -1 ? raw.length : end).toString("latin1");
+            return f.ref?.kind === "resource" ? text.toUpperCase() : text;
+        }
+        return buf.subarray(o, o + f.size).toString("hex");
+    };
+    const decode = (name: string, at: number, skip: (f: ExportedField) => boolean = () => false) =>
+        Object.fromEntries(
+            struct(name)
+                .fields.filter((f) => !skip(f))
+                .map((f) => [f.name, field(f, at)]),
+        );
+    const headerFields = struct(spec.topology.header).fields;
+    const raw = (name: string): number => {
+        const f = headerFields.find((h) => h.name === name);
+        if (f === undefined) throw new Error(`${format} header has no field ${name}`);
+        const value = field(f, 0);
+        if (typeof value !== "number") throw new Error(`${format} header field ${name} is not a number`);
+        return value;
+    };
+    const covered: [number, number][] = [[0, struct(spec.topology.header).size]];
+    const sections: Record<string, Plain> = {};
+    for (const s of spec.topology.sections) {
+        const size = struct(s.struct).size;
+        const offset = raw(s.offsetField);
+        const count = raw(s.countField);
+        sections[s.name] = Array.from({ length: count }, (_, i) => decode(s.struct, offset + i * size));
+        if (count > 0) covered.push([offset, offset + count * size]);
+    }
+    covered.sort((a, b) => a[0] - b[0]);
+    let rest = "";
+    let from = 0;
+    for (const [start, end] of covered) {
+        if (start > from) rest += buf.subarray(from, start).toString("hex");
+        from = Math.max(from, end);
+    }
+    rest += buf.subarray(from).toString("hex");
+    return { header: decode(spec.topology.header, 0, (f) => f.role === "derivedOffset"), sections, rest };
 }
 
 export function normalizeTlk(bytes: Uint8Array): Plain {

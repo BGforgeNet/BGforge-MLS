@@ -316,6 +316,13 @@ pub fn schema_hash() -> String {
     schema_hashes()
 }
 
+/// A CRE's canonical encoding (decoded, then encoded in the core's layout), so two files that decode to the same
+/// document compare equal; the install comparer's reader for creatures the TypeScript parser refuses.
+#[napi(catch_unwind)]
+pub fn cre_canonical(bytes: Buffer) -> Result<Buffer> {
+    Doc::decode(CRE, &bytes, "creature")?.encode().map(Buffer::from)
+}
+
 /// Panics inside the addon, for the test that a panic reaches JavaScript as an exception. `resume_unwind` unwinds
 /// as `panic!` does but skips the panic hook, so the passing test prints nothing.
 #[napi(catch_unwind)]
@@ -368,20 +375,26 @@ impl Core {
         Ok(self.game.can_read(&resref, type_of(&ext)?))
     }
 
-    /// A resource's winning bytes.
+    /// A resource's winning bytes: the staged ones once the mod staged it, as a WeiDU component's later
+    /// `COPY_EXISTING` reads what an earlier one wrote to `override`.
     #[napi(catch_unwind)]
     pub fn read(&self, resref: String, ext: String) -> Result<Buffer> {
-        self.game
-            .read(&resref, type_of(&ext)?)
-            .map(Buffer::from)
-            .map_err(|e| fail(e.to_string()))
+        self.current(&resref, type_of(&ext)?).map(Buffer::from)
     }
 
-    /// Opens an ITM, CRE, ARE or STO as a document; the handle stays valid until `close`.
+    fn current(&self, resref: &str, ty: u16) -> Result<Vec<u8>> {
+        match self.staging.get(resref, ty) {
+            Some(staged) => Ok(staged.bytes.clone()),
+            None => self.game.read(resref, ty).map_err(|e| fail(e.to_string())),
+        }
+    }
+
+    /// Opens an ITM, CRE, ARE or STO as a document, from its staged bytes when the mod staged it; the handle stays
+    /// valid until `close`.
     #[napi(catch_unwind)]
     pub fn open_doc(&mut self, resref: String, ext: String) -> Result<i64> {
         let ty = type_of(&ext)?;
-        let bytes = self.game.read(&resref, ty).map_err(|e| fail(e.to_string()))?;
+        let bytes = self.current(&resref, ty)?;
         let doc = Doc::decode(ty, &bytes, &resref)?;
         let baseline = doc.encode().unwrap_or(bytes);
         let open = OpenDoc {
