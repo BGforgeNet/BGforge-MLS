@@ -182,6 +182,12 @@ See [docs/data-pipeline.md](../docs/data-pipeline.md) for the full diagram of ho
 <gameB>`): byte identity first, then each side decoded and compared after the normalizations listed, with their
   rationale, in `scripts/parity/normalize.ts`. Typechecked by `scripts/parity/tsconfig.json` in `core-gate.sh`.
 
+- `scripts/parity/scripts-dump.ts`
+  Writes the TypeScript side of the DLG and BCS parity check against `crates/scripts-ie`
+  (`pnpm exec tsx scripts/parity/scripts-dump.ts <game> <out> [--baf <dir>]`): an install's dialogs and scripts
+  with what the TypeScript codecs make of them, its IDS tables, and a directory's BAF sources compiled.
+  `fgbin scripts parity <out>` recomputes each in Rust and compares.
+
 ## Script utilities
 
 - `scripts/utils/src/sort-yaml-stanzas-and-items.ts`

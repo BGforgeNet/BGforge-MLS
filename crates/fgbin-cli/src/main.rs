@@ -16,6 +16,11 @@
 //! reading every field. The timing commands read all files first and print the codec's own time as `inProcessMs`.
 //!
 //! `fgbin archive list|hash`: the install's resource namespace; see the `archive` module.
+//!
+//! `fgbin scripts parity <dir>`: DLG and BCS against the TypeScript codecs; see the `scripts` module.
+//! `fgbin scripts compile <ids dir> <in.baf> <out.bcs>`: one BAF through the Rust compiler.
+//!
+//! `fgbin script inventory <file>...`: the constructs mod scripts use; see the `script` module.
 
 use std::{
     fs,
@@ -25,6 +30,8 @@ use std::{
 };
 
 mod archive;
+mod script;
+mod scripts;
 
 use formats_ie::diagnostic::Severity;
 use formats_ie::itm::decode;
@@ -50,6 +57,11 @@ fn main() -> ExitCode {
         ["archive", "list", game, out] => archive::list(Path::new(game), Path::new(out)),
         ["archive", "hash", game, ext, out] => archive::hash(Path::new(game), ext, Path::new(out)),
         ["key", "encode", input, out] => archive::key_encode(Path::new(input), Path::new(out)),
+        ["script", "inventory", files @ ..] if !files.is_empty() => script::list(files),
+        ["scripts", "parity", dir] => scripts::parity(Path::new(dir)),
+        ["scripts", "compile", ids, input, output] => {
+            scripts::compile(Path::new(ids), Path::new(input), Path::new(output))
+        }
         ["tlk", "append", input, out, texts @ ..] => {
             let texts: Vec<String> = texts.iter().map(|t| (*t).to_owned()).collect();
             archive::tlk_append(Path::new(input), Path::new(out), &texts)

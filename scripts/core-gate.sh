@@ -8,9 +8,8 @@ set -eu -o pipefail
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 cd "$SCRIPT_DIR/.."
 
-# The BAF grammar's generated parser.c is gitignored; once a crate compiles it, build the grammar first:
-# pnpm build:grammar
-
+# The BAF grammar's generated parser.c is gitignored, and scripts-ie compiles it.
+pnpm build:grammar
 cargo fmt --all --check
 cargo clippy --workspace --all-targets --locked -- -D warnings
 cargo clippy -p formats-ie-wasm --target wasm32-unknown-unknown --locked -- -D warnings

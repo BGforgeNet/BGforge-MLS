@@ -63,8 +63,9 @@ class Array2 {
         return this.entries.get(`${a}\u0000${b}`)?.value;
     }
 
-    *[Symbol.iterator](): Generator<readonly [string, string, number]> {
-        for (const { a, b, value } of this.entries.values()) yield [a, b, value];
+    /** Every (a, b, value), in insertion order. */
+    list(): (readonly [string, string, number])[] {
+        return [...this.entries.values()].map((e) => [e.a, e.b, e.value] as const);
     }
 }
 
@@ -141,24 +142,25 @@ function itemsOfCreature(cre: Creature): string[] {
     return cre.items.map((i) => i.item);
 }
 
-/** `DELETE_CRE_ITEM` runs only on a creature `FJ_CRE_VALIDITY` passes. */
-function creValid(resref: string, bytes: Uint8Array): boolean {
-    if (lower(resref) === "charbase") return false;
-    if (bytes.length < 0x2d4) return false;
-    if (Buffer.from(bytes.subarray(0, 8)).toString("latin1").toUpperCase() !== "CRE V1.0") return false;
-    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-    // Each (offset, count) pair FJ_CRE_VALIDITY checks: a non-empty section may not start inside the header.
-    for (const [offset, count] of [
-        [0x2a0, 0x2a4],
-        [0x2a8, 0x2ac],
-        [0x2b0, 0x2b4],
-        [0x2b8, 0x2c0],
-        [0x2bc, 0x2c0],
-        [0x2c4, 0x2c8],
-    ] as const) {
-        if (view.getUint32(count, true) !== 0 && view.getUint32(offset, true) < 0x2d4) return false;
-    }
-    return true;
+/**
+ * `DELETE_CRE_ITEM` runs only on a creature `FJ_CRE_VALIDITY` passes: not `charbase`, a whole header, the
+ * `CRE V1.0` preamble, and no non-empty section starting inside the header. `size` is the file's length; the
+ * header fields read the bytes the check reads.
+ */
+function creValid(resref: string, size: number, cre: Creature): boolean {
+    const header = 0x2d4;
+    if (lower(resref) === "charbase" || size < header) return false;
+    if (`${cre.signature}${cre.version}`.toUpperCase() !== "CRE V1.0") return false;
+    // Each (offset, count) pair the macro checks; the item slots and the items share the items count.
+    const sections: [number, number][] = [
+        [cre.knownSpellsOffset, cre.knownSpellsCount],
+        [cre.spellMemInfoOffset, cre.spellMemInfoCount],
+        [cre.memorizedSpellsOffset, cre.memorizedSpellsCount],
+        [cre.itemSlotsOffset, cre.itemsCount],
+        [cre.itemsOffset, cre.itemsCount],
+        [cre.effectsOffset, cre.effectsCount],
+    ];
+    return !sections.some(([offset, count]) => count !== 0 && offset < header);
 }
 
 class Core {
@@ -437,14 +439,14 @@ class Core {
             this.readSources(`strict_${game}.md`, false);
             if (this.expanded) this.readSources(`expanded_${game}.md`, true);
         }
-        for (const [item, source, value] of this.itemSourceCompat) {
+        for (const [item, source, value] of this.itemSourceCompat.list()) {
             if (!this.isExpanded.has(item) || this.expanded) this.itemSource.set(item, source, value);
         }
         // cre_replacement.tpa: from row 1, as written (the table has no header row).
         for (const row of read2daEntriesNow(this.ua.modFile("items/replacement.2da"), 2).slice(1)) {
             this.replacement.set(row[0] as string, row[1] as string);
         }
-        for (const [item, source, shouldBePresent] of this.itemSource) {
+        for (const [item, source, shouldBePresent] of this.itemSource.list()) {
             if (shouldBePresent === 0) continue;
             if (this.itemPresent.get(item) === 0) continue;
             const present = this.isItemInResource(item, source);
@@ -649,7 +651,7 @@ class Core {
      */
     private deleteCreItem(cre: Creature, resref: string, pattern: string, names = itemsOfCreature(cre)): void {
         const doomed = names.flatMap((name, i) => (stringMatchesRegexp(name, pattern) ? [i] : []));
-        if (doomed.length === 0 || !creValid(resref, this.game.read(resref, "cre"))) return;
+        if (doomed.length === 0 || !creValid(resref, this.game.read(resref, "cre").length, cre)) return;
         for (const i of doomed.toReversed()) cre.removeItem(i);
         this.ua.count("creItemsRemoved", doomed.length);
     }
@@ -661,7 +663,9 @@ class Core {
  */
 function quotedAlternatives(sweep: Sweep): string[] {
     for (const a of sweep.alternatives) {
-        if (/[$^\\.*+?[\]]/.test(a)) throw new Error(`sweep alternative ${a} is not a literal resref`);
+        for (const special of ["$", "^", "\\", ".", "*", "+", "?", "[", "]"]) {
+            if (a.includes(special)) throw new Error(`sweep alternative ${a} is not a literal resref`);
+        }
     }
     return sweep.alternatives.length === 0 ? ['""'] : sweep.alternatives.map((a) => `"${a}"`);
 }

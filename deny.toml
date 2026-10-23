@@ -17,6 +17,8 @@ allow = [
     "Unicode-3.0",
     # libloading, under napi-sys: a permissive license of the MIT kind.
     "ISC",
+    # dragonbox_ecma, under oxc's parser (the script engine's front end): the Boost license, permissive.
+    "BSL-1.0",
 ]
 
 [bans]

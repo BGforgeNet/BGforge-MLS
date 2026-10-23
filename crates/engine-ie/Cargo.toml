@@ -1,0 +1,17 @@
+[package]
+name = "engine-ie"
+version = "0.0.0"
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+# The TypeScript front end; 0.151 is a release line already proven on this repo's TypeScript.
+oxc_allocator = "=0.151.0"
+oxc_ast = "=0.151.0"
+oxc_ast_visit = "=0.151.0"
+oxc_parser = "=0.151.0"
+oxc_span = "=0.151.0"
+
+[lints]
+workspace = true

@@ -11,8 +11,10 @@ path = "src/main.rs"
 
 [dependencies]
 archive-ie = { path = "../archive-ie" }
+engine-ie = { path = "../engine-ie" }
 formats-ie = { path = "../formats-ie" }
 fs-std = { path = "../fs-std" }
+scripts-ie = { path = "../scripts-ie" }
 serde_json = "=1.0.154"
 sha2 = "=0.11.1"
 

@@ -48,6 +48,7 @@ const config: KnipConfig = {
                 "crates/core-node/test/*.test.ts",
                 // The install comparer, run by hand and by the proof flows.
                 "scripts/parity/install-compare.ts",
+                "scripts/parity/scripts-dump.ts",
                 // The runner imports a mod by the path it is given.
                 "mods/run-mod.ts",
                 "mods/*/main.ts",
