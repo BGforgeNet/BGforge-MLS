@@ -7,6 +7,7 @@
 use std::fmt;
 
 use crate::diagnostic::{Code, Diagnostic, Path, SectionId};
+use crate::json;
 use crate::table::{Field, Int, Kind, Role, Struct};
 
 mod tables {
@@ -462,6 +463,73 @@ impl Doc {
             parts.store(&ranges)?;
             Ok(clamp(at, effects))
         })
+    }
+
+    /// The document as compact JSON: every record's fields by name in wire order (a string field as its bytes up to
+    /// the first NUL), an unreadable section as `null`, then `diagnostics`.
+    #[must_use]
+    pub fn to_json(&self, diagnostics: &[Diagnostic]) -> String {
+        let mut out = String::from("{\"header\":");
+        self.push_record(&mut out, Place::Header, &HEADER);
+        out.push_str(",\"abilities\":");
+        self.push_section(&mut out, self.abilities, &ABILITY, Place::Ability);
+        out.push_str(",\"effects\":");
+        self.push_section(&mut out, self.effects, &EFFECT, Place::Effect);
+        out.push_str(",\"diagnostics\":[");
+        for (i, diagnostic) in diagnostics.iter().enumerate() {
+            if i > 0 {
+                out.push(',');
+            }
+            let severity = match diagnostic.severity {
+                crate::diagnostic::Severity::Error => "error",
+                crate::diagnostic::Severity::Warning => "warning",
+            };
+            out.push_str(&format!(
+                "{{\"severity\":\"{severity}\",\"code\":\"{}\",\"message\":",
+                diagnostic.code.as_str()
+            ));
+            json::push_str(&mut out, &diagnostic.message);
+            out.push('}');
+        }
+        out.push_str("]}");
+        out
+    }
+
+    fn push_section(&self, out: &mut String, state: SectionState, record: &Struct, place: fn(usize) -> Place) {
+        let SectionState::Readable { count, .. } = state else {
+            out.push_str("null");
+            return;
+        };
+        out.push('[');
+        for i in 0..count {
+            if i > 0 {
+                out.push(',');
+            }
+            self.push_record(out, place(i), record);
+        }
+        out.push(']');
+    }
+
+    fn push_record(&self, out: &mut String, place: Place, record: &Struct) {
+        out.push('{');
+        for (i, field) in record.fields.iter().enumerate() {
+            if i > 0 {
+                out.push(',');
+            }
+            json::push_str(out, field.name);
+            out.push(':');
+            // The record lies inside a readable section, so every field reads; `null` would show a table mismatch.
+            match self.get(place, field.name) {
+                Ok(Value::Int(v)) => out.push_str(&v.to_string()),
+                Ok(Value::Chars(bytes)) => json::push_bytes_as_string(out, &bytes),
+                Ok(Value::Ints(values)) => {
+                    let joined: Vec<String> = values.iter().map(i64::to_string).collect();
+                    out.push_str(&format!("[{}]", joined.join(",")));
+                }
+                Err(_) => out.push_str("null"),
+            }
+        }
+        out.push('}');
     }
 
     /// Runs a structure operation on the canonical parts and keeps its result only when it succeeds.

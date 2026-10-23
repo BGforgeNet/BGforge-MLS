@@ -72,6 +72,9 @@ dependencies = [
 [[package]]
 name = "formats-ie-wasm"
 version = "0.0.0"
+dependencies = [
+ "formats-ie",
+]
 
 [[package]]
 name = "hybrid-array"

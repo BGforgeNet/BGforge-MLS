@@ -8,4 +8,5 @@
 
 pub mod diagnostic;
 pub mod itm;
+mod json;
 pub mod table;

@@ -5,6 +5,8 @@
 //! why it was refused, with the output's sha256 for comparison against another implementation.
 //!
 //! `fgbin itm decode-only <dir>`: decodes every `.itm` under `<dir>` and prints how many decoded, for timing.
+//!
+//! `fgbin itm decode <file>`: prints the decoded document as JSON, the same text the wasm module returns.
 
 use std::{
     fs,
@@ -21,7 +23,11 @@ fn main() -> ExitCode {
     let result = match args.iter().map(String::as_str).collect::<Vec<_>>().as_slice() {
         ["itm", "roundtrip", dir, report] => roundtrip(Path::new(dir), Path::new(report)),
         ["itm", "decode-only", dir] => decode_only(Path::new(dir)),
-        _ => Err("usage: fgbin itm roundtrip <dir> <report.json> | fgbin itm decode-only <dir>".to_owned()),
+        ["itm", "decode", file] => decode_to_json(Path::new(file)),
+        _ => Err(
+            "usage: fgbin itm roundtrip <dir> <report.json> | fgbin itm decode-only <dir> | fgbin itm decode <file>"
+                .to_owned(),
+        ),
     };
     match result {
         Ok(()) => ExitCode::SUCCESS,
@@ -30,6 +36,13 @@ fn main() -> ExitCode {
             ExitCode::FAILURE
         }
     }
+}
+
+fn decode_to_json(file: &Path) -> Result<(), String> {
+    let input = fs::read(file).map_err(|error| format!("{}: {error}", file.display()))?;
+    let (doc, diagnostics) = decode(&input).map_err(|refused| format!("{}: {refused}", file.display()))?;
+    println!("{}", doc.to_json(&diagnostics));
+    Ok(())
 }
 
 fn roundtrip(dir: &Path, report: &Path) -> Result<(), String> {
