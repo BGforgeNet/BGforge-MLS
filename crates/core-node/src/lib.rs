@@ -410,6 +410,18 @@ impl Core {
             .collect()
     }
 
+    /// Every staged ITM's findings, structural errors and value warnings, for counts by code. A document decode
+    /// refuses has none here; `validateStaged` reports it.
+    #[napi(catch_unwind)]
+    pub fn staged_findings(&self) -> Vec<Finding> {
+        self.staging
+            .iter()
+            .filter(|(_, staged)| staged.ty == ITM)
+            .filter_map(|(_, staged)| itm::decode(&staged.bytes).ok())
+            .flat_map(|(doc, _)| doc.validate().iter().map(Finding::from).collect::<Vec<_>>())
+            .collect()
+    }
+
     /// Places every staged write with WeiDU's bookkeeping into `<backupDir>` (relative to the game directory) for
     /// component `component`; `failAfter` stops after that many files, for the rollback test. Returns the count.
     #[napi(catch_unwind)]

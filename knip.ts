@@ -47,6 +47,9 @@ const config: KnipConfig = {
                 // The Node-API addon's TypeScript side, run by scripts/core-gate.sh.
                 "crates/core-node/test/*.test.ts",
                 "crates/core-node/vitest.config.ts",
+                // The runner imports a mod by the path it is given.
+                "mods/run-mod.ts",
+                "mods/*/main.ts",
             ],
             // Run only as `pnpm vsce package` inside scripts/package.sh, and knip does not read shell scripts.
             ignoreDependencies: ["@vscode/vsce"],

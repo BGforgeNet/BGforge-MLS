@@ -52,6 +52,7 @@ transpilers/
 # Rust workspace: sources, its config and its build output. A built wasm module that ships is copied into an
 # output directory at build time, as the grammar wasm is.
 crates/
+mods/
 target/
 Cargo.toml
 Cargo.lock

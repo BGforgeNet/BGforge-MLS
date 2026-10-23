@@ -32,6 +32,7 @@ describe.skipIf(!fs.existsSync(GAME))("core-node binding over bg2ee", () => {
         expect(staged?.equals(expected)).toBe(true);
         expect(game.native.stagedCount()).toBe(1);
         expect(game.native.validateStaged()).toEqual([]);
+        expect(game.native.stagedFindings()).toEqual([]);
     });
 
     it("stages nothing for an item whose bytes end as they started", () => {

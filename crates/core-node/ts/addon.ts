@@ -39,6 +39,7 @@ export interface NativeCore {
     stagedBytes(resref: string, ext: string): Buffer | null;
     stageRawForTest(resref: string, ext: string, bytes: Uint8Array): void;
     validateStaged(): Refusal[];
+    stagedFindings(): Finding[];
     place(backupDir: string, component: number, failAfter?: number): number;
 }
 

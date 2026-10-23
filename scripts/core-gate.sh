@@ -24,5 +24,6 @@ pnpm test:project binary-lib spec-export
 # The addon's TypeScript and its tests need the built addon.
 ./scripts/build-core-node.sh
 pnpm exec tsc --project crates/core-node/tsconfig.json
+pnpm exec tsc --project mods/tsconfig.json
 pnpm test:project core-node
 pnpm test:scripts

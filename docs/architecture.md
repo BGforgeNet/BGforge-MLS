@@ -122,6 +122,7 @@ modules.
 | `compilers/`                         | `ssl`, `tssl`, `bcs` - see [compilers/README.md](../compilers/README.md)                                                                   |
 | `transpilers/`                       | `@bgforge/transpile` + `fgtp`, over the private `tbaf`, `td` and `common` packages - see [transpilers/README.md](../transpilers/README.md) |
 | `crates/`                            | Rust workspace (root `Cargo.toml`), one crate per directory; gated by `scripts/core-gate.sh`                                               |
+| `mods/`                              | Mod scripts over the core's generated API, and `run-mod.ts`, which runs one as a WeiDU component's command                                 |
 | `shared/`                            | `@bgforge/shared` (private): parser management, the dialog model, protocol ids, syntax-type enums, CLI helpers                             |
 | `plugins/`                           | TypeScript Language Service plugins (`tssl-plugin`, `td-plugin`)                                                                           |
 | `grammars/`                          | Tree-sitter grammars - see [grammars/README.md](../grammars/README.md)                                                                     |
