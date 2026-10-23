@@ -8,6 +8,9 @@
 //!
 //! `fgbin itm decode <file>`: prints the decoded document as JSON, the same text the wasm module returns.
 //!
+//! `fgbin itm validate <dir> <report.json>`: writes every file's `validate` findings (severity, code, path), or why
+//! decode refused it.
+//!
 //! `fgbin itm decode-encode <dir>`: decodes and encodes every `.itm` under `<dir>` with no report, for timing against
 //! a TypeScript parse plus serialize. `fgbin itm decode-json <dir>`: decodes and renders every document as JSON,
 //! reading every field. The timing commands read all files first and print the codec's own time as `inProcessMs`.
@@ -19,6 +22,7 @@ use std::{
     time::Instant,
 };
 
+use formats_ie::diagnostic::Severity;
 use formats_ie::itm::decode;
 use serde_json::{Map, Value, json};
 use sha2::{Digest, Sha256};
@@ -31,6 +35,7 @@ fn main() -> ExitCode {
         ["itm", "decode", file] => decode_to_json(Path::new(file)),
         ["itm", "decode-encode", dir] => decode_encode(Path::new(dir)),
         ["itm", "decode-json", dir] => decode_json(Path::new(dir)),
+        ["itm", "validate", dir, report] => validate(Path::new(dir), Path::new(report)),
         _ => Err(
             "usage: fgbin itm roundtrip <dir> <report.json> | fgbin itm decode-only <dir> | fgbin itm decode <file>"
                 .to_owned(),
@@ -49,6 +54,42 @@ fn decode_to_json(file: &Path) -> Result<(), String> {
     let input = fs::read(file).map_err(|error| format!("{}: {error}", file.display()))?;
     let (doc, diagnostics) = decode(&input).map_err(|refused| format!("{}: {refused}", file.display()))?;
     println!("{}", doc.to_json(&diagnostics));
+    Ok(())
+}
+
+fn validate(dir: &Path, report: &Path) -> Result<(), String> {
+    let mut entries = Map::new();
+    for file in itm_files(dir)? {
+        let input = fs::read(&file).map_err(|error| format!("{}: {error}", file.display()))?;
+        let key = file
+            .strip_prefix(dir)
+            .unwrap_or(&file)
+            .to_string_lossy()
+            .replace('\\', "/");
+        let entry = match decode(&input) {
+            Err(refused) => json!({ "refused": refused.to_string() }),
+            Ok((doc, _)) => {
+                let findings: Vec<Value> = doc
+                    .validate()
+                    .iter()
+                    .map(|d| {
+                        let severity = match d.severity {
+                            Severity::Error => "error",
+                            Severity::Warning => "warning",
+                        };
+                        let path = d.path.map(|p| p.to_string());
+                        json!({ "severity": severity, "code": d.code.as_str(), "path": path })
+                    })
+                    .collect();
+                json!({ "findings": findings })
+            }
+        };
+        entries.insert(key, entry);
+    }
+    let count = entries.len();
+    let text = serde_json::to_string_pretty(&Value::Object(entries)).map_err(|error| error.to_string())?;
+    fs::write(report, text).map_err(|error| format!("{}: {error}", report.display()))?;
+    println!("{count} files, report {}", report.display());
     Ok(())
 }
 

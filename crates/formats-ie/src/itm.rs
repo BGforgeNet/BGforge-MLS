@@ -465,6 +465,58 @@ impl Doc {
         })
     }
 
+    /// Every finding about the document as it stands: the structural checks decode runs, as errors, and the value
+    /// checks the spec declares, as warnings: a closed enum's membership, else a field's domain. No check on the
+    /// derived offset and count fields: encode recomputes them.
+    #[must_use]
+    pub fn validate(&self) -> Vec<Diagnostic> {
+        let mut found = match decode(&self.bytes) {
+            Ok((_, diagnostics)) => diagnostics,
+            Err(refused) => return vec![Diagnostic::error(Code::NotFormat, None, refused.to_string())],
+        };
+        let mut records = vec![(Place::Header, &HEADER)];
+        if let SectionState::Readable { count, .. } = self.abilities {
+            records.extend((0..count).map(|i| (Place::Ability(i), &ABILITY)));
+        }
+        if let SectionState::Readable { count, .. } = self.effects {
+            records.extend((0..count).map(|i| (Place::Effect(i), &EFFECT)));
+        }
+        for (place, record) in records {
+            for field in record
+                .fields
+                .iter()
+                .filter(|f| f.closed_enum.is_some() || f.domain.is_some())
+            {
+                let Ok(Value::Int(value)) = self.get(place, field.name) else {
+                    continue;
+                };
+                let path = self.record(place, field.name).ok().map(|(_, path)| path);
+                if let Some(allowed) = field.closed_enum {
+                    if allowed.binary_search(&value).is_err() {
+                        found.push(Diagnostic::warning(
+                            Code::EnumUnknown,
+                            path,
+                            format!(
+                                "{} = {value} is none of the {} values its enum lists",
+                                field.name,
+                                allowed.len()
+                            ),
+                        ));
+                    }
+                } else if let Some((lo, hi)) = field.domain
+                    && !(lo..=hi).contains(&value)
+                {
+                    found.push(Diagnostic::warning(
+                        Code::Domain,
+                        path,
+                        format!("{} = {value} is outside its domain [{lo}, {hi}]", field.name),
+                    ));
+                }
+            }
+        }
+        found
+    }
+
     /// The document as compact JSON: every record's fields by name in wire order (a string field as its bytes up to
     /// the first NUL), an unreadable section as `null`, then `diagnostics`.
     #[must_use]

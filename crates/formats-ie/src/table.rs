@@ -123,6 +123,11 @@ pub struct Field {
     pub kind: Kind,
     /// Editable data or maintained structure.
     pub role: Role,
+    /// The values a closed enum allows, sorted; `None` when the field has no enum or an open one, whose table is
+    /// advisory.
+    pub closed_enum: Option<&'static [i64]>,
+    /// The inclusive bounds the spec declares, narrower than the codec's; a closed enum takes precedence.
+    pub domain: Option<(i64, i64)>,
 }
 
 /// A fixed-size record: the header, one ability, one effect.

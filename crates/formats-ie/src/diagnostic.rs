@@ -39,6 +39,12 @@ pub enum Code {
     EffectPartition,
     /// The file would grow past what its count and offset fields can store.
     TooLarge,
+    /// The bytes are not a file of the format at all (signature, version or header size).
+    NotFormat,
+    /// A value is not one the field's closed enum lists.
+    EnumUnknown,
+    /// A value lies outside the bounds the spec declares for the field.
+    Domain,
 }
 
 impl Code {
@@ -58,6 +64,9 @@ impl Code {
             Self::Charset => "charset",
             Self::EffectPartition => "effect-partition",
             Self::TooLarge => "too-large",
+            Self::NotFormat => "not-format",
+            Self::EnumUnknown => "enum-unknown",
+            Self::Domain => "domain",
         }
     }
 }
@@ -105,6 +114,34 @@ impl Diagnostic {
             path,
             message,
         }
+    }
+
+    pub(crate) fn warning(code: Code, path: Option<Path>, message: String) -> Self {
+        Self {
+            severity: Severity::Warning,
+            code,
+            path,
+            message,
+        }
+    }
+}
+
+impl fmt::Display for Path {
+    /// `header.price`, `abilities[1].range`, `effects` (a whole section), as a canonical-document path reads.
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let section = match self.section {
+            SectionId::Header => "header",
+            SectionId::Abilities => "abilities",
+            SectionId::Effects => "effects",
+        };
+        f.write_str(section)?;
+        if let Some(index) = self.index {
+            write!(f, "[{index}]")?;
+        }
+        if let Some(field) = self.field {
+            write!(f, ".{field}")?;
+        }
+        Ok(())
     }
 }
 

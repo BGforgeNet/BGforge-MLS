@@ -126,8 +126,9 @@ fn emit_struct(
         } else {
             role(field)?
         };
+        let (closed_enum, domain) = value_checks(field, &format!("{name}.{field_name}"))?;
         let literal = format!(
-            "Field {{ name: {field_name:?}, offset: {offset}, kind: {}, role: Role::{role} }}",
+            "Field {{ name: {field_name:?}, offset: {offset}, kind: {}, role: Role::{role}, closed_enum: {closed_enum}, domain: {domain} }}",
             kind(field)?
         );
         fields += &format!("        {literal},\n");
@@ -140,6 +141,61 @@ fn emit_struct(
         "pub(crate) static {ident}: Struct = Struct {{\n    name: {name:?},\n    size: {size},\n    fields: &[\n{fields}    ],\n}};\n\n"
     );
     Ok(literals)
+}
+
+/// The value checks the spec declares on a field, as Rust literals: the keys of a closed enum (an open one is
+/// advisory and checks nothing), and the domain bounds.
+fn value_checks(field: &Value, at: &str) -> BuildResult<(String, String)> {
+    if text(field, "kind")? == "array" {
+        let element = field.get("element").into_iter();
+        let slots = field
+            .get("slotElements")
+            .and_then(Value::as_array)
+            .into_iter()
+            .flatten();
+        if element
+            .chain(slots)
+            .any(|e| closed_enum_keys(e).is_some() || e.get("domain").is_some())
+        {
+            return Err(format!("{at}: value checks on array elements are not implemented").into());
+        }
+        return Ok(("None".to_owned(), "None".to_owned()));
+    }
+    let closed_enum = match closed_enum_keys(field) {
+        Some(keys) => {
+            let keys = keys?;
+            format!("Some(&{keys:?})")
+        }
+        None => "None".to_owned(),
+    };
+    let domain = match field.get("domain") {
+        Some(domain) => format!("Some(({}, {}))", signed(domain, "min")?, signed(domain, "max")?),
+        None => "None".to_owned(),
+    };
+    Ok((closed_enum, domain))
+}
+
+/// The sorted keys of a closed enum table, `None` when the field has none or it is open.
+fn closed_enum_keys(field: &Value) -> Option<BuildResult<Vec<i64>>> {
+    let table = field.get("enum")?.as_object()?;
+    if field.get("enumOpen").and_then(Value::as_bool) == Some(true) {
+        return None;
+    }
+    let keys: Result<Vec<i64>, _> = table.keys().map(|key| key.parse::<i64>()).collect();
+    Some(
+        keys.map(|mut keys| {
+            keys.sort_unstable();
+            keys
+        })
+        .map_err(|error| format!("enum key is not an integer: {error}").into()),
+    )
+}
+
+fn signed(value: &Value, key: &str) -> BuildResult<i64> {
+    value
+        .get(key)
+        .and_then(Value::as_i64)
+        .ok_or_else(|| format!("missing integer {key}").into())
 }
 
 fn kind(field: &Value) -> BuildResult<String> {
