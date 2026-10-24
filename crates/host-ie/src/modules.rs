@@ -76,85 +76,119 @@ fn normalize(path: &Path) -> PathBuf {
     out
 }
 
-/// The modules of one mod: its entry, the repository it sits in, and the native modules by path.
+/// The API a mod imports as `@bgforge/ie`, built into the installer.
+const API: &str = include_str!("../../core-node/ts/generated.ts");
+/// Where built-in modules live in the module namespace: no file path a mod can name starts with it.
+const BUILT_IN: &str = "/@bgforge/ie/";
+/// The bare names a mod imports, with the built-in module each one is.
+const NAMES: &[(&str, &str)] = &[
+    ("@bgforge/ie", "/@bgforge/ie/index.ts"),
+    ("@bgforge/ie/weidu-regex", "/@bgforge/ie/weidu-regex.ts"),
+    ("@bgforge/ie/weidu-text", "/@bgforge/ie/weidu-text.ts"),
+    ("@bgforge/ie/weidu-game", "/@bgforge/ie/weidu-game.ts"),
+    // Types only (`ModHost`, `ModReport`): an `import type` is erased, so nothing loads these.
+    ("@bgforge/ie/host", "/@bgforge/ie/host.ts"),
+    ("@bgforge/ie/run", "/@bgforge/ie/run.ts"),
+];
+/// The files of this repository that are the built-in modules, for the mods that import the API by its path here.
+const REPOSITORY_FILES: &[(&str, &str)] = &[
+    ("crates/core-node/ts/generated.ts", "/@bgforge/ie/index.ts"),
+    ("crates/core-node/ts/addon.ts", "/@bgforge/ie/addon.ts"),
+    ("mods/lib/weidu-regex.ts", "/@bgforge/ie/weidu-regex.ts"),
+    ("mods/lib/weidu-text.ts", "/@bgforge/ie/weidu-text.ts"),
+    ("mods/lib/weidu-game.ts", "/@bgforge/ie/weidu-game.ts"),
+];
+
+/// The JavaScript of a native module: each function the host exports under `module`, forwarding to the host object.
+fn native_module(module: &str) -> String {
+    let mut js = String::from("const host = globalThis.__fg;\n");
+    for (owner, name, _) in OPS {
+        if let Owner::Module(m) = owner
+            && *m == module
+        {
+            // Writing to a String cannot fail.
+            let _ = writeln!(js, "export function {name}(...args) {{ return host.{name}(...args); }}");
+        }
+    }
+    js
+}
+
+/// The modules of one mod: its entry, and the repository it sits in when it is one of this repository's mods.
 #[derive(Debug)]
 pub struct Modules {
     entry: PathBuf,
-    /// The repository the mod sits in.
-    pub root: PathBuf,
-    api: PathBuf,
-    natives: Vec<(PathBuf, String)>,
+    /// This repository, when the mod sits in it.
+    pub root: Option<PathBuf>,
 }
 
 impl Modules {
-    /// The modules a mod at `entry` loads, against the repository that holds it.
+    /// The modules a mod at `entry` loads.
     ///
     /// # Errors
-    /// The entry does not exist, or no enclosing directory holds the generated API.
+    /// The entry does not exist.
     pub fn new(entry: &Path) -> Result<Self> {
         let entry = entry.canonicalize().map_err(|e| format!("{}: {e}", entry.display()))?;
         let root = entry
             .ancestors()
             .find(|dir| dir.join("crates/core-node/ts/generated.ts").is_file())
-            .ok_or_else(|| {
-                format!(
-                    "{}: no enclosing directory holds crates/core-node/ts/generated.ts",
-                    entry.display()
-                )
-            })?
-            .to_path_buf();
-        let mut natives = vec![(
-            root.join("crates/core-node/ts/addon.ts"),
-            "export function loadAddon() {\n    throw new Error(\"the installer builds Game over its own core\");\n}\n"
-                .to_owned(),
-        )];
-        for module in ["weidu-regex", "weidu-text", "weidu-game"] {
-            let mut js = String::from("const host = globalThis.__fg;\n");
-            for (owner, name, _) in OPS {
-                if *owner == Owner::Module(module) {
-                    // Writing to a String cannot fail.
-                    let _ = writeln!(js, "export function {name}(...args) {{ return host.{name}(...args); }}");
-                }
-            }
-            natives.push((root.join(format!("mods/lib/{module}.ts")), js));
-        }
-        Ok(Self {
-            api: root.join("crates/core-node/ts/generated.ts"),
-            entry,
-            root,
-            natives,
-        })
+            .map(Path::to_path_buf);
+        Ok(Self { entry, root })
     }
 
-    /// The module name `specifier` names from the module `base`: an absolute, normalized path.
+    /// The module name `specifier` names from the module `base`: a built-in module, or an absolute, normalized path.
     ///
     /// # Errors
-    /// A bare specifier (a package or `node:` module): the installer has none.
+    /// A bare specifier the installer has no module for (a package, a `node:` module).
     pub fn resolve(&self, base: &str, specifier: &str) -> Result<String> {
-        if specifier.starts_with('/') {
-            return Ok(normalize(Path::new(specifier)).to_string_lossy().into_owned());
+        if let Some((_, built_in)) = NAMES.iter().find(|(name, _)| *name == specifier) {
+            return Ok((*built_in).to_owned());
         }
-        if !specifier.starts_with("./") && !specifier.starts_with("../") {
+        let path = if specifier.starts_with('/') {
+            normalize(Path::new(specifier))
+        } else if specifier.starts_with("./") || specifier.starts_with("../") {
+            normalize(
+                &Path::new(base)
+                    .parent()
+                    .unwrap_or_else(|| Path::new("/"))
+                    .join(specifier),
+            )
+        } else {
             return Err(format!(
-                "{base}: imports {specifier}, which is not a module of the mod or the API"
+                "{base}: imports {specifier}, which is neither a module of the mod nor one of the installer's"
             ));
+        };
+        if let Some(root) = &self.root
+            && let Some((_, built_in)) = REPOSITORY_FILES.iter().find(|(file, _)| root.join(file) == path)
+        {
+            return Ok((*built_in).to_owned());
         }
-        let dir = Path::new(base).parent().unwrap_or_else(|| Path::new("/"));
-        Ok(normalize(&dir.join(specifier)).to_string_lossy().into_owned())
+        Ok(path.to_string_lossy().into_owned())
     }
 
     /// The JavaScript of module `name`.
     ///
     /// # Errors
-    /// The file cannot be read or does not parse.
+    /// The file cannot be read or does not parse, or a type-only module is loaded.
     pub fn source(&self, name: &str) -> Result<String> {
         if name == BOOTSTRAP {
             return Ok(self.bootstrap());
         }
-        let path = Path::new(name);
-        if let Some((_, js)) = self.natives.iter().find(|(p, _)| p == path) {
-            return Ok(js.clone());
+        if let Some(built_in) = name.strip_prefix(BUILT_IN) {
+            return match built_in {
+                "index.ts" => transpile(Path::new("generated.ts"), API),
+                "addon.ts" => Ok("export function loadAddon() {\n    \
+                                  throw new Error(\"the installer builds Game over its own core\");\n}\n"
+                    .to_owned()),
+                "weidu-regex.ts" | "weidu-text.ts" | "weidu-game.ts" => {
+                    Ok(native_module(built_in.trim_end_matches(".ts")))
+                }
+                other => Err(format!(
+                    "@bgforge/ie/{}: holds types only; import it with `import type`",
+                    other.trim_end_matches(".ts")
+                )),
+            };
         }
+        let path = Path::new(name);
         let text = std::fs::read_to_string(path).map_err(|e| format!("{name}: {e}"))?;
         transpile(path, &text)
     }
@@ -163,10 +197,9 @@ impl Modules {
     /// the API's `Game` for [`RUN`].
     fn bootstrap(&self) -> String {
         format!(
-            "import main from {entry:?};\nimport {{ Game }} from {api:?};\n\
+            "import main from {entry:?};\nimport {{ Game }} from \"@bgforge/ie\";\n\
              globalThis.__fgMain = main;\nglobalThis.__fgGame = Game;\n",
             entry = self.entry.to_string_lossy(),
-            api = self.api.to_string_lossy(),
         )
     }
 }

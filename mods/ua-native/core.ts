@@ -5,10 +5,10 @@
  * it is left alone everywhere.
  */
 
-import type { Area, Creature, CreItem, Game, Store } from "../../crates/core-node/ts/generated.ts";
-import type { ModHost } from "../host.ts";
-import { engineIs, gameIncludes, gameIs } from "../lib/weidu-game.ts";
-import type { ModReport } from "../run-mod.ts";
+import type { Area, Creature, CreItem, Game, Store } from "@bgforge/ie";
+import type { ModHost } from "@bgforge/ie/host";
+import { engineIs, gameIncludes, gameIs } from "@bgforge/ie/weidu-game";
+import type { ModReport } from "@bgforge/ie/run";
 import { givenItems, installed, itemTable, modFile, quoted, replaceGivenItems, tableRows, type Vars } from "./lib.ts";
 
 /** What a dialog or script gives instead of a removed item. */

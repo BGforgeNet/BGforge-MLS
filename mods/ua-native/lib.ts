@@ -3,10 +3,10 @@
  * the dialog and script passes use.
  */
 
-import type { Game } from "../../crates/core-node/ts/generated.ts";
-import type { ModHost } from "../host.ts";
-import { readTra } from "../lib/weidu-text.ts";
-import type { ModReport } from "../run-mod.ts";
+import type { Game } from "@bgforge/ie";
+import type { ModHost } from "@bgforge/ie/host";
+import { readTra } from "@bgforge/ie/weidu-text";
+import type { ModReport } from "@bgforge/ie/run";
 
 export type Vars = ReadonlyMap<string, string>;
 export type Component = (game: Game, vars: Vars, host: ModHost) => ModReport;

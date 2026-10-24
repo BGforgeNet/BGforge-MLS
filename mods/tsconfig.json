@@ -4,7 +4,15 @@
         "lib": ["es2024"],
         "allowImportingTsExtensions": true,
         "noEmit": true,
-        "tsBuildInfoFile": "../tmp/mods.tsbuildinfo"
+        "tsBuildInfoFile": "../tmp/mods.tsbuildinfo",
+        "paths": {
+            "@bgforge/ie": ["../crates/core-node/ts/generated.ts"],
+            "@bgforge/ie/host": ["./host.ts"],
+            "@bgforge/ie/run": ["./run-mod.ts"],
+            "@bgforge/ie/weidu-regex": ["./lib/weidu-regex.ts"],
+            "@bgforge/ie/weidu-text": ["./lib/weidu-text.ts"],
+            "@bgforge/ie/weidu-game": ["./lib/weidu-game.ts"]
+        }
     },
     "include": ["."]
 }

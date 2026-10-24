@@ -4,7 +4,7 @@
  * lacks). Rows apply in order to each file, so an item a row replaced is replaced again by a later row naming it.
  */
 
-import type { Area, Store } from "../../crates/core-node/ts/generated.ts";
+import type { Area, Store } from "@bgforge/ie";
 import { type Component, modFile, tableRows } from "./lib.ts";
 
 const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();

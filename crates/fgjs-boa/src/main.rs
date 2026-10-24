@@ -308,7 +308,7 @@ fn run(args: &[String]) -> Result<(), String> {
     phases.insert("runMs".to_owned(), json!(lap(&mut mark)));
     HOST.with(|h| h.borrow_mut().take());
     let host = Rc::try_unwrap(host).map_err(|_| "the engine still holds the host after the run")?;
-    harness::finish(host.into_state(), &o, &modules.root, &report, phases, mark)
+    harness::finish(host.into_state(), &o, modules.root.as_deref(), &report, phases, mark)
 }
 
 fn main() -> ExitCode {

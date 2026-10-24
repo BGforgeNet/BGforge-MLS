@@ -123,19 +123,21 @@ fn corrupt(session: &mut Session, root: &Path, resref: &str) -> Result<()> {
 }
 
 /// After the mod ran: validates what it staged, places it and prints the report line. `report` is the mod's return
-/// value as JSON, `phases` the run's own timings so far.
+/// value as JSON, `phases` the run's own timings so far; `root` is this repository when the mod sits in it, which the
+/// `--corrupt-staged` control needs for the spec export.
 ///
 /// # Errors
 /// A refused document (nothing is placed), a placement failure, or a report that is not an object.
 pub fn finish(
     mut state: State,
     o: &Options,
-    root: &Path,
+    root: Option<&Path>,
     report: &str,
     mut phases: Map<String, Json>,
     mut mark: Instant,
 ) -> Result<()> {
     if let Some(resref) = &o.corrupt_staged {
+        let root = root.ok_or("--corrupt-staged needs a mod inside the repository, for the ITM spec export")?;
         corrupt(&mut state.session, root, resref)?;
     }
     let refusals = state.session.validate_staged();
