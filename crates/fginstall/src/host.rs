@@ -17,8 +17,8 @@ use scripts_ie::bcs::{self, BafCompiler, Engine, Symbols};
 use scripts_ie::dlg;
 use session_ie::{ItemPlacement, Session};
 
-use crate::run::Predicate;
-use crate::weidu::{self, StrRegex};
+use host_ie::game::{Predicate, game_predicate};
+use host_ie::weidu::{self, StrRegex};
 
 /// The host object indices a program sees: the core binding and the mod host.
 pub const NATIVE: usize = 0;
@@ -414,7 +414,7 @@ impl ModHost {
         let names = text(args, 1)?;
         let mut check =
             |file: &str| -> Result<bool> { Ok(rt.call_value(&exists, vec![Value::str(file)], self)?.truthy()) };
-        crate::run::game_predicate(kind, &names, &mut check).map(Value::Bool)
+        game_predicate(kind, &names, &mut check, error).map(Value::Bool)
     }
 }
 

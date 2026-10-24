@@ -11,8 +11,8 @@ path = "src/main.rs"
 
 [dependencies]
 engine-ie = { path = "../engine-ie" }
+host-ie = { path = "../host-ie" }
 indexmap = "=2.14.2"
-regex = "=1.13.1"
 scripts-ie = { path = "../scripts-ie" }
 serde_json = "=1.0.154"
 session-ie = { path = "../session-ie" }

@@ -1,0 +1,19 @@
+[package]
+name = "fgjs-boa"
+version = "0.0.0"
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "fgjs-boa"
+path = "src/main.rs"
+
+[dependencies]
+boa_engine = "=0.22.0"
+host-ie = { path = "../host-ie" }
+serde_json = "=1.0.154"
+session-ie = { path = "../session-ie" }
+
+[lints]
+workspace = true

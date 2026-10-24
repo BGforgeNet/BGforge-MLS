@@ -13,7 +13,6 @@ use engine_ie::front::{HostModule, Inputs, compile};
 
 mod host;
 mod run;
-mod weidu;
 
 /// The canonical entry path and the repository it sits in.
 fn repo_root(entry: &Path) -> Result<(PathBuf, PathBuf), String> {
