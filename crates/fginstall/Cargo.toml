@@ -1,0 +1,21 @@
+[package]
+name = "fginstall"
+version = "0.0.0"
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "fginstall"
+path = "src/main.rs"
+
+[dependencies]
+engine-ie = { path = "../engine-ie" }
+host-ie = { path = "../host-ie" }
+indexmap = "=2.14.2"
+scripts-ie = { path = "../scripts-ie" }
+serde_json = "=1.0.154"
+session-ie = { path = "../session-ie" }
+
+[lints]
+workspace = true

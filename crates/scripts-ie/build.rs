@@ -1,0 +1,21 @@
+//! Compiles the repo's BAF grammar (the generated `parser.c`, no external scanner) into the crate, so the compiler
+//! here and the editor read BAF through one grammar. `pnpm build:grammar` generates it.
+
+use std::path::PathBuf;
+
+fn main() {
+    let src = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../grammars/weidu-baf/src");
+    let parser = src.join("parser.c");
+    assert!(
+        parser.exists(),
+        "{} is absent: run `pnpm build:grammar` first",
+        parser.display()
+    );
+    cc::Build::new()
+        .include(&src)
+        .file(&parser)
+        .warnings(false)
+        .opt_level(3)
+        .compile("tree-sitter-baf");
+    println!("cargo:rerun-if-changed={}", parser.display());
+}

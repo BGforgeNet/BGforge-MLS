@@ -69,4 +69,22 @@ describe("translateStruct - unused/unknown fields", () => {
         ]);
         expect(result.fields.map((f) => f.name)).toEqual(["unused1", "unused2"]);
     });
+
+    test("an entry with no id described only as Unknown is padding too, as the STO header writes it", () => {
+        const result = translateStruct([
+            { type: "byte", length: 8, desc: "Unknown" },
+            { type: "dword", id: "lore", desc: "Lore" },
+            { type: "byte", length: 36, desc: "Unknown" },
+        ]);
+        expect(result.fields.map((f) => f.name)).toEqual(["unused1", "lore", "unused2"]);
+    });
+
+    test("two fields that would share a name are refused rather than collapsed into one key", () => {
+        expect(() =>
+            translateStruct([
+                { type: "byte", desc: "Speed" },
+                { type: "byte", desc: "Speed" },
+            ]),
+        ).toThrow("Field name speed repeats at 0x1");
+    });
 });

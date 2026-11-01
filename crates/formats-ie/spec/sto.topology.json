@@ -1,0 +1,7 @@
+{
+    "format": "sto",
+    "header": "header",
+    "signatureField": "signature",
+    "versionField": "version",
+    "sections": [{ "name": "items", "struct": "item", "offsetField": "itemsOffset", "countField": "itemsCount" }]
+}

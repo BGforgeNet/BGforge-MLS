@@ -1,0 +1,15 @@
+[package]
+name = "session-ie"
+version = "0.0.0"
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+archive-ie = { path = "../archive-ie" }
+formats-ie = { path = "../formats-ie" }
+fs-std = { path = "../fs-std" }
+install = { path = "../install" }
+
+[lints]
+workspace = true

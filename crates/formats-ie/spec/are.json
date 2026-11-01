@@ -1,0 +1,714 @@
+{
+    "hash": "c2eeaebe35cf203eaf34becf3e3ca0f28e359dd3686029b21ddbc4e8c4274ec9",
+    "format": "are",
+    "signature": "AREA",
+    "version": "V1.0",
+    "structs": {
+        "header": {
+            "size": 284,
+            "fields": [
+                {
+                    "name": "signature",
+                    "offset": 0,
+                    "size": 4,
+                    "kind": "chars",
+                    "count": 4
+                },
+                {
+                    "name": "version",
+                    "offset": 4,
+                    "size": 4,
+                    "kind": "chars",
+                    "count": 4
+                },
+                {
+                    "name": "wed",
+                    "offset": 8,
+                    "size": 8,
+                    "kind": "chars",
+                    "count": 8,
+                    "ref": {
+                        "kind": "resource",
+                        "type": "WED"
+                    }
+                },
+                {
+                    "name": "lastSaved",
+                    "offset": 16,
+                    "size": 4,
+                    "kind": "scalar",
+                    "codec": "uint32"
+                },
+                {
+                    "name": "areaFlags",
+                    "offset": 20,
+                    "size": 4,
+                    "kind": "scalar",
+                    "codec": "uint32"
+                },
+                {
+                    "name": "northArea",
+                    "offset": 24,
+                    "size": 8,
+                    "kind": "chars",
+                    "count": 8,
+                    "ref": {
+                        "kind": "resource",
+                        "type": "ARE"
+                    }
+                },
+                {
+                    "name": "northFlags",
+                    "offset": 32,
+                    "size": 4,
+                    "kind": "scalar",
+                    "codec": "uint32"
+                },
+                {
+                    "name": "eastArea",
+                    "offset": 36,
+                    "size": 8,
+                    "kind": "chars",
+                    "count": 8,
+                    "ref": {
+                        "kind": "resource",
+                        "type": "ARE"
+                    }
+                },
+                {
+                    "name": "eastFlags",
+                    "offset": 44,
+                    "size": 4,
+                    "kind": "scalar",
+                    "codec": "uint32"
+                },
+                {
+                    "name": "southArea",
+                    "offset": 48,
+                    "size": 8,
+                    "kind": "chars",
+                    "count": 8,
+                    "ref": {
+                        "kind": "resource",
+                        "type": "ARE"
+                    }
+                },
+                {
+                    "name": "southFlags",
+                    "offset": 56,
+                    "size": 4,
+                    "kind": "scalar",
+                    "codec": "uint32"
+                },
+                {
+                    "name": "westArea",
+                    "offset": 60,
+                    "size": 8,
+                    "kind": "chars",
+                    "count": 8,
+                    "ref": {
+                        "kind": "resource",
+                        "type": "ARE"
+                    }
+                },
+                {
+                    "name": "westFlags",
+                    "offset": 68,
+                    "size": 4,
+                    "kind": "scalar",
+                    "codec": "uint32"
+                },
+                {
+                    "name": "areaTypeFlags",
+                    "offset": 72,
+                    "size": 2,
+                    "kind": "scalar",
+                    "codec": "uint16"
+                },
+                {
+                    "name": "rainProbability",
+                    "offset": 74,
+                    "size": 2,
+                    "kind": "scalar",
+                    "codec": "uint16"
+                },
+                {
+                    "name": "snowProbability",
+                    "offset": 76,
+                    "size": 2,
+                    "kind": "scalar",
+                    "codec": "uint16"
+                },
+                {
+                    "name": "fogProbability",
+                    "offset": 78,
+                    "size": 2,
+                    "kind": "scalar",
+                    "codec": "uint16"
+                },
+                {
+                    "name": "lightningProbability",
+                    "offset": 80,
+                    "size": 2,
+                    "kind": "scalar",
+                    "codec": "uint16"
+                },
+                {
+                    "name": "windSpeed",
+                    "offset": 82,
+                    "size": 2,
+                    "kind": "scalar",
+                    "codec": "uint16"
+                },
+                {
+                    "name": "actorsOffset",
+                    "offset": 84,
+                    "size": 4,
+                    "kind": "scalar",
+                    "codec": "uint32",
+                    "role": "derivedOffset"
+                },
+                {
+                    "name": "actorsCount",
+                    "offset": 88,
+                    "size": 2,
+                    "kind": "scalar",
+                    "codec": "uint16",
+                    "role": "derivedCount"
+                },
+                {
+                    "name": "regionsCount",
+                    "offset": 90,
+                    "size": 2,
+                    "kind": "scalar",
+                    "codec": "uint16",
+                    "role": "derivedCount"
+                },
+                {
+                    "name": "regionsOffset",
+                    "offset": 92,
+                    "size": 4,
+                    "kind": "scalar",
+                    "codec": "uint32",
+                    "role": "derivedOffset"
+                },
+                {
+                    "name": "spawnPointsOffset",
+                    "offset": 96,
+                    "size": 4,
+                    "kind": "scalar",
+                    "codec": "uint32",
+                    "role": "derivedOffset"
+                },
+                {
+                    "name": "spawnPointsCount",
+                    "offset": 100,
+                    "size": 4,
+                    "kind": "scalar",
+                    "codec": "uint32",
+                    "role": "derivedCount"
+                },
+                {
+                    "name": "entrancesOffset",
+                    "offset": 104,
+                    "size": 4,
+                    "kind": "scalar",
+                    "codec": "uint32",
+                    "role": "derivedOffset"
+                },
+                {
+                    "name": "entrancesCount",
+                    "offset": 108,
+                    "size": 4,
+                    "kind": "scalar",
+                    "codec": "uint32",
+                    "role": "derivedCount"
+                },
+                {
+                    "name": "containersOffset",
+                    "offset": 112,
+                    "size": 4,
+                    "kind": "scalar",
+                    "codec": "uint32",
+                    "role": "derivedOffset"
+                },
+                {
+                    "name": "containersCount",
+                    "offset": 116,
+                    "size": 2,
+                    "kind": "scalar",
+                    "codec": "uint16",
+                    "role": "derivedCount"
+                },
+                {
+                    "name": "itemsCount",
+                    "offset": 118,
+                    "size": 2,
+                    "kind": "scalar",
+                    "codec": "uint16",
+                    "role": "derivedCount"
+                },
+                {
+                    "name": "itemsOffset",
+                    "offset": 120,
+                    "size": 4,
+                    "kind": "scalar",
+                    "codec": "uint32",
+                    "role": "derivedOffset"
+                },
+                {
+                    "name": "verticesOffset",
+                    "offset": 124,
+                    "size": 4,
+                    "kind": "scalar",
+                    "codec": "uint32",
+                    "role": "derivedOffset"
+                },
+                {
+                    "name": "verticesCount",
+                    "offset": 128,
+                    "size": 2,
+                    "kind": "scalar",
+                    "codec": "uint16",
+                    "role": "derivedCount"
+                },
+                {
+                    "name": "ambientsCount",
+                    "offset": 130,
+                    "size": 2,
+                    "kind": "scalar",
+                    "codec": "uint16",
+                    "role": "derivedCount"
+                },
+                {
+                    "name": "ambientsOffset",
+                    "offset": 132,
+                    "size": 4,
+                    "kind": "scalar",
+                    "codec": "uint32",
+                    "role": "derivedOffset"
+                },
+                {
+                    "name": "variablesOffset",
+                    "offset": 136,
+                    "size": 4,
+                    "kind": "scalar",
+                    "codec": "uint32",
+                    "role": "derivedOffset"
+                },
+                {
+                    "name": "variablesCount",
+                    "offset": 140,
+                    "size": 4,
+                    "kind": "scalar",
+                    "codec": "uint32",
+                    "role": "derivedCount"
+                },
+                {
+                    "name": "tiledObjectFlagsOffset",
+                    "offset": 144,
+                    "size": 2,
+                    "kind": "scalar",
+                    "codec": "uint16"
+                },
+                {
+                    "name": "tiledObjectFlagsCount",
+                    "offset": 146,
+                    "size": 2,
+                    "kind": "scalar",
+                    "codec": "uint16"
+                },
+                {
+                    "name": "script",
+                    "offset": 148,
+                    "size": 8,
+                    "kind": "chars",
+                    "count": 8,
+                    "ref": {
+                        "kind": "resource",
+                        "type": "BCS"
+                    }
+                },
+                {
+                    "name": "exploredBitmaskSize",
+                    "offset": 156,
+                    "size": 4,
+                    "kind": "scalar",
+                    "codec": "uint32",
+                    "role": "derivedCount"
+                },
+                {
+                    "name": "exploredBitmaskOffset",
+                    "offset": 160,
+                    "size": 4,
+                    "kind": "scalar",
+                    "codec": "uint32",
+                    "role": "derivedOffset"
+                },
+                {
+                    "name": "doorsCount",
+                    "offset": 164,
+                    "size": 4,
+                    "kind": "scalar",
+                    "codec": "uint32",
+                    "role": "derivedCount"
+                },
+                {
+                    "name": "doorsOffset",
+                    "offset": 168,
+                    "size": 4,
+                    "kind": "scalar",
+                    "codec": "uint32",
+                    "role": "derivedOffset"
+                },
+                {
+                    "name": "animationsCount",
+                    "offset": 172,
+                    "size": 4,
+                    "kind": "scalar",
+                    "codec": "uint32",
+                    "role": "derivedCount"
+                },
+                {
+                    "name": "animationsOffset",
+                    "offset": 176,
+                    "size": 4,
+                    "kind": "scalar",
+                    "codec": "uint32",
+                    "role": "derivedOffset"
+                },
+                {
+                    "name": "tiledObjectsCount",
+                    "offset": 180,
+                    "size": 4,
+                    "kind": "scalar",
+                    "codec": "uint32",
+                    "role": "derivedCount"
+                },
+                {
+                    "name": "tiledObjectsOffset",
+                    "offset": 184,
+                    "size": 4,
+                    "kind": "scalar",
+                    "codec": "uint32",
+                    "role": "derivedOffset"
+                },
+                {
+                    "name": "songEntriesOffset",
+                    "offset": 188,
+                    "size": 4,
+                    "kind": "scalar",
+                    "codec": "uint32",
+                    "role": "derivedOffset"
+                },
+                {
+                    "name": "restInterruptionsOffset",
+                    "offset": 192,
+                    "size": 4,
+                    "kind": "scalar",
+                    "codec": "uint32",
+                    "role": "derivedOffset"
+                },
+                {
+                    "name": "automapNotesOffset",
+                    "offset": 196,
+                    "size": 4,
+                    "kind": "scalar",
+                    "codec": "uint32",
+                    "role": "derivedOffset"
+                },
+                {
+                    "name": "automapNotesCount",
+                    "offset": 200,
+                    "size": 4,
+                    "kind": "scalar",
+                    "codec": "uint32",
+                    "role": "derivedCount"
+                },
+                {
+                    "name": "projectileTrapsOffset",
+                    "offset": 204,
+                    "size": 4,
+                    "kind": "scalar",
+                    "codec": "uint32",
+                    "role": "derivedOffset"
+                },
+                {
+                    "name": "projectileTrapsCount",
+                    "offset": 208,
+                    "size": 4,
+                    "kind": "scalar",
+                    "codec": "uint32",
+                    "role": "derivedCount"
+                },
+                {
+                    "name": "restMovieDay",
+                    "offset": 212,
+                    "size": 8,
+                    "kind": "chars",
+                    "count": 8
+                },
+                {
+                    "name": "restMovieNight",
+                    "offset": 220,
+                    "size": 8,
+                    "kind": "chars",
+                    "count": 8
+                },
+                {
+                    "name": "unused",
+                    "offset": 228,
+                    "size": 56,
+                    "kind": "array",
+                    "count": 56,
+                    "element": {
+                        "codec": "uint8"
+                    }
+                }
+            ]
+        },
+        "container": {
+            "size": 192,
+            "fields": [
+                {
+                    "name": "name",
+                    "offset": 0,
+                    "size": 32,
+                    "kind": "chars",
+                    "count": 32
+                },
+                {
+                    "name": "x",
+                    "offset": 32,
+                    "size": 2,
+                    "kind": "scalar",
+                    "codec": "uint16"
+                },
+                {
+                    "name": "y",
+                    "offset": 34,
+                    "size": 2,
+                    "kind": "scalar",
+                    "codec": "uint16"
+                },
+                {
+                    "name": "containerType",
+                    "offset": 36,
+                    "size": 2,
+                    "kind": "scalar",
+                    "codec": "uint16"
+                },
+                {
+                    "name": "lockDifficulty",
+                    "offset": 38,
+                    "size": 2,
+                    "kind": "scalar",
+                    "codec": "uint16"
+                },
+                {
+                    "name": "flags",
+                    "offset": 40,
+                    "size": 4,
+                    "kind": "scalar",
+                    "codec": "uint32"
+                },
+                {
+                    "name": "trapDetectionDifficulty",
+                    "offset": 44,
+                    "size": 2,
+                    "kind": "scalar",
+                    "codec": "uint16"
+                },
+                {
+                    "name": "trapRemovalDifficulty",
+                    "offset": 46,
+                    "size": 2,
+                    "kind": "scalar",
+                    "codec": "uint16"
+                },
+                {
+                    "name": "isTrapped",
+                    "offset": 48,
+                    "size": 2,
+                    "kind": "scalar",
+                    "codec": "uint16"
+                },
+                {
+                    "name": "trapDetected",
+                    "offset": 50,
+                    "size": 2,
+                    "kind": "scalar",
+                    "codec": "uint16"
+                },
+                {
+                    "name": "trapLaunchX",
+                    "offset": 52,
+                    "size": 2,
+                    "kind": "scalar",
+                    "codec": "uint16"
+                },
+                {
+                    "name": "trapLaunchY",
+                    "offset": 54,
+                    "size": 2,
+                    "kind": "scalar",
+                    "codec": "uint16"
+                },
+                {
+                    "name": "boundingBox",
+                    "offset": 56,
+                    "size": 8,
+                    "kind": "array",
+                    "count": 4,
+                    "element": {
+                        "codec": "uint16"
+                    }
+                },
+                {
+                    "name": "firstItemIndex",
+                    "offset": 64,
+                    "size": 4,
+                    "kind": "scalar",
+                    "codec": "uint32",
+                    "role": "reserved"
+                },
+                {
+                    "name": "itemCount",
+                    "offset": 68,
+                    "size": 4,
+                    "kind": "scalar",
+                    "codec": "uint32",
+                    "role": "reserved"
+                },
+                {
+                    "name": "trapScript",
+                    "offset": 72,
+                    "size": 8,
+                    "kind": "chars",
+                    "count": 8,
+                    "ref": {
+                        "kind": "resource",
+                        "type": "BCS"
+                    }
+                },
+                {
+                    "name": "firstVertexIndex",
+                    "offset": 80,
+                    "size": 4,
+                    "kind": "scalar",
+                    "codec": "uint32"
+                },
+                {
+                    "name": "vertexCount",
+                    "offset": 84,
+                    "size": 2,
+                    "kind": "scalar",
+                    "codec": "uint16"
+                },
+                {
+                    "name": "triggerRange",
+                    "offset": 86,
+                    "size": 2,
+                    "kind": "scalar",
+                    "codec": "uint16"
+                },
+                {
+                    "name": "owner",
+                    "offset": 88,
+                    "size": 32,
+                    "kind": "chars",
+                    "count": 32
+                },
+                {
+                    "name": "keyItem",
+                    "offset": 120,
+                    "size": 8,
+                    "kind": "chars",
+                    "count": 8,
+                    "ref": {
+                        "kind": "resource",
+                        "type": "ITM"
+                    }
+                },
+                {
+                    "name": "breakDifficulty",
+                    "offset": 128,
+                    "size": 4,
+                    "kind": "scalar",
+                    "codec": "uint32"
+                },
+                {
+                    "name": "lockpickString",
+                    "offset": 132,
+                    "size": 4,
+                    "kind": "scalar",
+                    "codec": "int32",
+                    "ref": {
+                        "kind": "strref"
+                    }
+                },
+                {
+                    "name": "unused",
+                    "offset": 136,
+                    "size": 56,
+                    "kind": "array",
+                    "count": 56,
+                    "element": {
+                        "codec": "uint8"
+                    }
+                }
+            ]
+        },
+        "item": {
+            "size": 20,
+            "fields": [
+                {
+                    "name": "item",
+                    "offset": 0,
+                    "size": 8,
+                    "kind": "chars",
+                    "count": 8,
+                    "ref": {
+                        "kind": "resource",
+                        "type": "ITM"
+                    }
+                },
+                {
+                    "name": "expirationTime",
+                    "offset": 8,
+                    "size": 2,
+                    "kind": "scalar",
+                    "codec": "uint16"
+                },
+                {
+                    "name": "quantity1",
+                    "offset": 10,
+                    "size": 2,
+                    "kind": "scalar",
+                    "codec": "uint16"
+                },
+                {
+                    "name": "quantity2",
+                    "offset": 12,
+                    "size": 2,
+                    "kind": "scalar",
+                    "codec": "uint16"
+                },
+                {
+                    "name": "quantity3",
+                    "offset": 14,
+                    "size": 2,
+                    "kind": "scalar",
+                    "codec": "uint16"
+                },
+                {
+                    "name": "flags",
+                    "offset": 16,
+                    "size": 4,
+                    "kind": "scalar",
+                    "codec": "uint32"
+                }
+            ]
+        }
+    }
+}

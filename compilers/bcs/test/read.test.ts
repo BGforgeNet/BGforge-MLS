@@ -108,6 +108,12 @@ describe("readBcs - structure", () => {
         expect(readBcs("SC\nSC\n").blocks).toEqual([]);
     });
 
+    test("reads past the empty line WeiDU's REPLACE_BCS_BLOCK leaves where it removed a block", () => {
+        const lines = MINIMAL.split("\n");
+        const removed = [...lines.slice(0, -2), "", ...lines.slice(-2)].join("\n");
+        expect(readBcs(removed)).toEqual(readBcs(MINIMAL));
+    });
+
     test("refuses a file with no bytes, rather than reading it as an empty script", () => {
         // Two more corpus files are zero bytes. Reading one as a blockless script would write two markers
         // into it on the way out, so the two cases stay distinct at the boundary.

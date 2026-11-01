@@ -1,0 +1,106 @@
+/** @tra setup.tra */
+// Unique Artifacts v7.17 with each component's body run by its own script, `ts/<component>.ts`, through the
+// installer bundled in `bin/<WEIDU_OS>/`. WeiDU keeps what it evaluates itself: the backup, the ALWAYS block,
+// languages, labels, subcomponents and predicates, so this file replaces `ua/ua.tp2` in the mod.
+BACKUP ~ua/backup~
+SUPPORT ~https: // forums.bgforge.net/viewforum.php?f=30~
+NO_IF_EVAL_BUG
+AUTO_EVAL_STRINGS
+VERSION ~v7.17~
+
+ALWAYS
+    CLEAR_EVERYTHING
+    OUTER_SPRINT lib_dir ~%MOD_FOLDER%/lib~
+    INCLUDE ~%lib_dir%/init.tpa~
+    OUTER_SPRINT ua_vars ~--var modFolder=%MOD_FOLDER% --var tra=%lang_dir%/game.tra~
+    // The bundled installer, laid out as WeiDU's own bundled tools are; an archive drops the executable bit.
+    ACTION_MATCH ~%WEIDU_OS%~ WITH
+        win32 BEGIN OUTER_SPRINT ua_runner ~%MOD_FOLDER%/bin/win32/fgjs.exe~ END
+        osx unix BEGIN
+            OUTER_SPRINT ua_runner ~%MOD_FOLDER%/bin/%WEIDU_OS%/fgjs~
+            AT_NOW ~chmod +x '%ua_runner%'~
+        END
+        DEFAULT FAIL ~ua: no bundled installer for %WEIDU_OS%~
+    END
+// The MOD_IS_INSTALLED answers the compatibility section asks, evaluated here because WeiDU answers them from the
+// components installed earlier in its own run, which the script cannot see.
+DEFINE_ACTION_MACRO ua_installed_vars BEGIN
+    OUTER_SPRINT ua_installed ~~
+    ACTION_FOR_EACH pair IN
+        ~setup-arestorationp.tp2|3~
+        ~setup-bg2fixpack.tp2|0~
+        ~item_rev/item_rev.tp2|1030~
+    BEGIN
+        OUTER_PATCH_SAVE tp2 ~%pair%~ BEGIN REPLACE_TEXTUALLY ~|.*~ ~~ END
+        OUTER_PATCH_SAVE component ~%pair%~ BEGIN REPLACE_TEXTUALLY ~.*|~ ~~ END
+        OUTER_SET answer = 0
+        ACTION_IF MOD_IS_INSTALLED ~%tp2%~ ~%component%~ BEGIN OUTER_SET answer = 1 END
+        OUTER_SPRINT ua_installed ~%ua_installed% --var installed:%tp2%:%component%=%answer%~
+    END
+    OUTER_SET answer = 0
+    ACTION_IF MOD_IS_INSTALLED ~bg1npc.tp2~ (ID_OF_LABEL ~bg1npc.tp2~ ~bg1npc_project-banters_quests_interjections~)
+    BEGIN OUTER_SET answer = 1 END
+    OUTER_SPRINT ua_installed ~%ua_installed% --var installed:bg1npc.tp2:bg1npc_project-banters_quests_interjections=%answer%~
+    ACTION_FOR_EACH label IN ~g_ua_allow+1~ ~g_ua_allow+2~ ~g_ua_allow_speed~ BEGIN
+        OUTER_SET answer = 0
+        ACTION_IF MOD_IS_INSTALLED ~ua.tp2~ (ID_OF_LABEL ~ua.tp2~ ~%label%~) BEGIN OUTER_SET answer = 1 END
+        OUTER_SPRINT ua_installed ~%ua_installed% --var installed:ua.tp2:%label%=%answer%~
+    END
+END
+END
+
+LANGUAGE ~English~ ~english~ ~ua/tra/english/setup.tra~
+LANGUAGE ~Brazilian Portuguese~ ~portuguese~ ~ua/tra/portuguese/setup.tra~
+LANGUAGE ~Russian~ ~russian~ ~ua/tra/russian/setup.tra~
+LANGUAGE ~Swedish~ ~swedish~ ~ua/tra/swedish/setup.tra~
+LANGUAGE ~French~ ~french~ ~ua/tra/french/setup.tra~
+
+BEGIN @1  // +1
+LABEL ~g_ua_allow+1~
+REQUIRE_PREDICATE GAME_INCLUDES ~bg1~ OR GAME_INCLUDES ~bg2~ @30
+REQUIRE_PREDICATE NOT (MOD_IS_INSTALLED ~ua.tp2~ (ID_OF_LABEL ~ua.tp2~ ~g_ua_core_strict~)
+    OR MOD_IS_INSTALLED ~ua.tp2~ (ID_OF_LABEL ~ua.tp2~ ~g_ua_core_expanded~)) @32
+AT_NOW rc ~%ua_runner% %MOD_FOLDER%/ts/plus1.ts --game . --backup ua/backup/0 --component 0 %ua_vars%~ EXACT
+ACTION_IF (rc != 0) BEGIN FAIL ~ua component 0 failed: exit %rc%~ END
+
+BEGIN @2  // +2
+LABEL ~g_ua_allow+2~
+REQUIRE_PREDICATE GAME_INCLUDES ~bg1~ OR GAME_INCLUDES ~bg2~ @30
+REQUIRE_PREDICATE NOT (MOD_IS_INSTALLED ~ua.tp2~ (ID_OF_LABEL ~ua.tp2~ ~g_ua_core_strict~)
+    OR MOD_IS_INSTALLED ~ua.tp2~ (ID_OF_LABEL ~ua.tp2~ ~g_ua_core_expanded~)) @32
+AT_NOW rc ~%ua_runner% %MOD_FOLDER%/ts/plus2.ts --game . --backup ua/backup/1 --component 1 %ua_vars%~ EXACT
+ACTION_IF (rc != 0) BEGIN FAIL ~ua component 1 failed: exit %rc%~ END
+
+BEGIN @3  // Speed
+LABEL ~g_ua_allow_speed~
+REQUIRE_PREDICATE GAME_INCLUDES ~bg1~ OR GAME_INCLUDES ~bg2~ @30
+REQUIRE_PREDICATE NOT (MOD_IS_INSTALLED ~ua.tp2~ (ID_OF_LABEL ~ua.tp2~ ~g_ua_core_strict~)
+    OR MOD_IS_INSTALLED ~ua.tp2~ (ID_OF_LABEL ~ua.tp2~ ~g_ua_core_expanded~)) @32
+AT_NOW rc ~%ua_runner% %MOD_FOLDER%/ts/speed.ts --game . --backup ua/backup/2 --component 2 %ua_vars%~ EXACT
+ACTION_IF (rc != 0) BEGIN FAIL ~ua component 2 failed: exit %rc%~ END
+
+BEGIN @6  // Expanded
+LABEL ~g_ua_core_expanded~
+REQUIRE_PREDICATE GAME_INCLUDES ~bg1~ OR GAME_INCLUDES ~bg2~ @30
+SUBCOMPONENT @4
+LAM ua_installed_vars
+AT_NOW rc ~%ua_runner% %MOD_FOLDER%/ts/expanded.ts --game . --backup ua/backup/3 --component 3 %ua_vars% %ua_installed%~ EXACT
+ACTION_IF (rc != 0) BEGIN FAIL ~ua component 3 failed: exit %rc%~ END
+
+BEGIN @5  // Strict
+LABEL ~g_ua_core_strict~
+REQUIRE_PREDICATE GAME_INCLUDES ~bg1~ OR GAME_INCLUDES ~bg2~ @30
+SUBCOMPONENT @4
+LAM ua_installed_vars
+AT_NOW rc ~%ua_runner% %MOD_FOLDER%/ts/strict.ts --game . --backup ua/backup/4 --component 4 %ua_vars% %ua_installed%~ EXACT
+ACTION_IF (rc != 0) BEGIN FAIL ~ua component 4 failed: exit %rc%~ END
+
+BEGIN @100  /* Remove bonus merchants */
+REQUIRE_PREDICATE GAME_INCLUDES ~bg2~ @200
+AT_NOW rc ~%ua_runner% %MOD_FOLDER%/ts/remove-bonus.ts --game . --backup ua/backup/5 --component 5 %ua_vars%~ EXACT
+ACTION_IF (rc != 0) BEGIN FAIL ~ua component 5 failed: exit %rc%~ END
+
+BEGIN @101  /* Less magical items */
+REQUIRE_PREDICATE GAME_INCLUDES ~bg1~ OR GAME_INCLUDES ~bg2~ @30
+AT_NOW rc ~%ua_runner% %MOD_FOLDER%/ts/less-magical.ts --game . --backup ua/backup/6 --component 6 %ua_vars%~ EXACT
+ACTION_IF (rc != 0) BEGIN FAIL ~ua component 6 failed: exit %rc%~ END

@@ -1,0 +1,19 @@
+[package]
+name = "fgjs-quickjs"
+version = "0.0.0"
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "fgjs-quickjs"
+path = "src/main.rs"
+
+[dependencies]
+host-ie = { path = "../host-ie" }
+rquickjs = { version = "=0.14.0", features = ["loader", "array-buffer"] }
+serde_json = "=1.0.154"
+session-ie = { path = "../session-ie" }
+
+[lints]
+workspace = true

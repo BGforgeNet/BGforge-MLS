@@ -87,6 +87,8 @@
         "bench:thumbnails": "tsx --tsconfig client/tsconfig.json scripts/bench-thumbnails.mts",
         "lsp-probe": "tsx server/scripts/lsp-probe.mts",
         "anim-probe": "tsx animation/test/tools/anim-probe.ts",
+        "spec-export": "tsx binary/test/tools/spec-export-main.ts",
+        "core-node:build": "./scripts/build-core-node.sh",
         "regenerate-expected": "./scripts/regenerate-expected.sh",
         "regen:td-blocklist": "tsx scripts/utils/src/generate-td-lib-blocklist.ts",
         "test:cli": "vitest run --config scripts/vitest.cli.config.ts",
@@ -162,6 +164,7 @@
         "typescript": "catalog:",
         "vite": "^8.3.5",
         "vitest": "catalog:",
+        "web-tree-sitter": "catalog:",
         "yaml": "catalog:"
     },
     "contributes": {

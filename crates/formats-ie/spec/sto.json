@@ -1,0 +1,357 @@
+{
+    "hash": "4cd223a8026dc28144c335e83577150c269065afffe2aec9eacf31f1fc7c712f",
+    "format": "sto",
+    "signature": "STOR",
+    "version": "V1.0",
+    "structs": {
+        "header": {
+            "size": 156,
+            "fields": [
+                {
+                    "name": "signature",
+                    "offset": 0,
+                    "size": 4,
+                    "kind": "chars",
+                    "count": 4
+                },
+                {
+                    "name": "version",
+                    "offset": 4,
+                    "size": 4,
+                    "kind": "chars",
+                    "count": 4
+                },
+                {
+                    "name": "type",
+                    "offset": 8,
+                    "size": 4,
+                    "kind": "scalar",
+                    "codec": "uint32"
+                },
+                {
+                    "name": "name",
+                    "offset": 12,
+                    "size": 4,
+                    "kind": "scalar",
+                    "codec": "int32",
+                    "ref": {
+                        "kind": "strref"
+                    }
+                },
+                {
+                    "name": "flags",
+                    "offset": 16,
+                    "size": 4,
+                    "kind": "scalar",
+                    "codec": "uint32"
+                },
+                {
+                    "name": "sellMarkup",
+                    "offset": 20,
+                    "size": 4,
+                    "kind": "scalar",
+                    "codec": "uint32"
+                },
+                {
+                    "name": "buyMarkup",
+                    "offset": 24,
+                    "size": 4,
+                    "kind": "scalar",
+                    "codec": "uint32"
+                },
+                {
+                    "name": "depreciation",
+                    "offset": 28,
+                    "size": 4,
+                    "kind": "scalar",
+                    "codec": "uint32"
+                },
+                {
+                    "name": "chanceOfStealFailure",
+                    "offset": 32,
+                    "size": 2,
+                    "kind": "scalar",
+                    "codec": "uint16"
+                },
+                {
+                    "name": "capacity",
+                    "offset": 34,
+                    "size": 2,
+                    "kind": "scalar",
+                    "codec": "uint16"
+                },
+                {
+                    "name": "unused1",
+                    "offset": 36,
+                    "size": 8,
+                    "kind": "array",
+                    "count": 8,
+                    "element": {
+                        "codec": "uint8"
+                    }
+                },
+                {
+                    "name": "buyOffset",
+                    "offset": 44,
+                    "size": 4,
+                    "kind": "scalar",
+                    "codec": "uint32",
+                    "role": "derivedOffset"
+                },
+                {
+                    "name": "buyCount",
+                    "offset": 48,
+                    "size": 4,
+                    "kind": "scalar",
+                    "codec": "uint32",
+                    "role": "derivedCount"
+                },
+                {
+                    "name": "itemsOffset",
+                    "offset": 52,
+                    "size": 4,
+                    "kind": "scalar",
+                    "codec": "uint32",
+                    "role": "derivedOffset"
+                },
+                {
+                    "name": "itemsCount",
+                    "offset": 56,
+                    "size": 4,
+                    "kind": "scalar",
+                    "codec": "uint32",
+                    "role": "derivedCount"
+                },
+                {
+                    "name": "lore",
+                    "offset": 60,
+                    "size": 4,
+                    "kind": "scalar",
+                    "codec": "uint32"
+                },
+                {
+                    "name": "identificationPrice",
+                    "offset": 64,
+                    "size": 4,
+                    "kind": "scalar",
+                    "codec": "uint32"
+                },
+                {
+                    "name": "rumorsTavern",
+                    "offset": 68,
+                    "size": 8,
+                    "kind": "chars",
+                    "count": 8
+                },
+                {
+                    "name": "drinksOffset",
+                    "offset": 76,
+                    "size": 4,
+                    "kind": "scalar",
+                    "codec": "uint32",
+                    "role": "derivedOffset"
+                },
+                {
+                    "name": "drinksCounts",
+                    "offset": 80,
+                    "size": 4,
+                    "kind": "scalar",
+                    "codec": "uint32",
+                    "role": "derivedCount"
+                },
+                {
+                    "name": "rumorsTemple",
+                    "offset": 84,
+                    "size": 8,
+                    "kind": "chars",
+                    "count": 8
+                },
+                {
+                    "name": "roomFlags",
+                    "offset": 92,
+                    "size": 4,
+                    "kind": "scalar",
+                    "codec": "uint32"
+                },
+                {
+                    "name": "roomPricePeasant",
+                    "offset": 96,
+                    "size": 4,
+                    "kind": "scalar",
+                    "codec": "uint32"
+                },
+                {
+                    "name": "roomPriceMerchant",
+                    "offset": 100,
+                    "size": 4,
+                    "kind": "scalar",
+                    "codec": "uint32"
+                },
+                {
+                    "name": "roomPriceNoble",
+                    "offset": 104,
+                    "size": 4,
+                    "kind": "scalar",
+                    "codec": "uint32"
+                },
+                {
+                    "name": "roomPriceRoyal",
+                    "offset": 108,
+                    "size": 4,
+                    "kind": "scalar",
+                    "codec": "uint32"
+                },
+                {
+                    "name": "curesOffset",
+                    "offset": 112,
+                    "size": 4,
+                    "kind": "scalar",
+                    "codec": "uint32",
+                    "role": "derivedOffset"
+                },
+                {
+                    "name": "curesCount",
+                    "offset": 116,
+                    "size": 4,
+                    "kind": "scalar",
+                    "codec": "uint32",
+                    "role": "derivedCount"
+                },
+                {
+                    "name": "unused2",
+                    "offset": 120,
+                    "size": 36,
+                    "kind": "array",
+                    "count": 36,
+                    "element": {
+                        "codec": "uint8"
+                    }
+                }
+            ]
+        },
+        "item": {
+            "size": 28,
+            "fields": [
+                {
+                    "name": "name",
+                    "offset": 0,
+                    "size": 8,
+                    "kind": "chars",
+                    "count": 8,
+                    "ref": {
+                        "kind": "resource",
+                        "type": "ITM"
+                    }
+                },
+                {
+                    "name": "expirationTime",
+                    "offset": 8,
+                    "size": 2,
+                    "kind": "scalar",
+                    "codec": "uint16"
+                },
+                {
+                    "name": "charges1",
+                    "offset": 10,
+                    "size": 2,
+                    "kind": "scalar",
+                    "codec": "uint16"
+                },
+                {
+                    "name": "charges2",
+                    "offset": 12,
+                    "size": 2,
+                    "kind": "scalar",
+                    "codec": "uint16"
+                },
+                {
+                    "name": "charges3",
+                    "offset": 14,
+                    "size": 2,
+                    "kind": "scalar",
+                    "codec": "uint16"
+                },
+                {
+                    "name": "flags",
+                    "offset": 16,
+                    "size": 4,
+                    "kind": "scalar",
+                    "codec": "uint32"
+                },
+                {
+                    "name": "amount",
+                    "offset": 20,
+                    "size": 4,
+                    "kind": "scalar",
+                    "codec": "uint32"
+                },
+                {
+                    "name": "infinite",
+                    "offset": 24,
+                    "size": 4,
+                    "kind": "scalar",
+                    "codec": "uint32"
+                }
+            ]
+        },
+        "drink": {
+            "size": 20,
+            "fields": [
+                {
+                    "name": "rumor",
+                    "offset": 0,
+                    "size": 8,
+                    "kind": "chars",
+                    "count": 8
+                },
+                {
+                    "name": "name",
+                    "offset": 8,
+                    "size": 4,
+                    "kind": "scalar",
+                    "codec": "int32",
+                    "ref": {
+                        "kind": "strref"
+                    }
+                },
+                {
+                    "name": "price",
+                    "offset": 12,
+                    "size": 4,
+                    "kind": "scalar",
+                    "codec": "uint32"
+                },
+                {
+                    "name": "strength",
+                    "offset": 16,
+                    "size": 4,
+                    "kind": "scalar",
+                    "codec": "uint32"
+                }
+            ]
+        },
+        "cure": {
+            "size": 12,
+            "fields": [
+                {
+                    "name": "spellname",
+                    "offset": 0,
+                    "size": 8,
+                    "kind": "chars",
+                    "count": 8,
+                    "ref": {
+                        "kind": "resource",
+                        "type": "SPL"
+                    }
+                },
+                {
+                    "name": "price",
+                    "offset": 8,
+                    "size": 4,
+                    "kind": "scalar",
+                    "codec": "uint32"
+                }
+            ]
+        }
+    }
+}

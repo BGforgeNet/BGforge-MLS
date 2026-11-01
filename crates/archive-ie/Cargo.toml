@@ -1,0 +1,17 @@
+[package]
+name = "archive-ie"
+version = "0.0.0"
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+# Inflate for the zlib-compressed BIF variants; pure Rust, so the crate still builds for wasm.
+miniz_oxide = "=0.9.1"
+
+# The build script reads the resource-type export; the built library parses no JSON.
+[build-dependencies]
+serde_json = "=1.0.154"
+
+[lints]
+workspace = true

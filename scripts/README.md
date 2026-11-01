@@ -151,6 +151,8 @@ pnpm test:cli                              # Exit codes and diff output
 | `ie-update.sh`                        | Update Infinity Engine data (BAF actions/triggers and IDS tables). Writes `server/data/weidu-baf-iesdp.yml` and `server/data/weidu-baf-ids.yml`, then calls `generate-data.sh` and `syntaxes-to-json.sh` unless `MLS_SKIP_REGEN=1` is set.                                                                                                                                                                                                              |
 | `ie-binary-update.sh`                 | Regenerate IE binary wire specs from IESDP `_data/file_formats/`. Writes generated `.ts` to `binary/src/{itm,spl,eff,ie-common}/specs/`. Clones IESDP on `ielib` branch into `external/infinity-engine/iesdp/` if missing.                                                                                                                                                                                                                              |
 | `test-all.sh`                         | Full test suite run by `pnpm test:all`: main suite phases 1-2 with coverage, then grammar tests and the remaining suites (smoke, samples, external, integration, the full SSL corpus sweeps) in one parallel block, then transpile-external alone, since it writes to `external/`. What it adds over `test.sh` is depth, not categories.                                                                                                                |
+| `core-gate.sh`                        | Gate for the Rust workspace under `crates/` and the TypeScript built on it; its header lists the steps. Needs the toolchain `rust-toolchain.toml` pins, plus `cargo-deny` and `cargo-machete` on `PATH`.                                                                                                                                                                                                                                                |
+| `build-core-node.sh`                  | Build the Node-API addon (`crates/core-node`) and copy it to the gitignored `crates/core-node/core-node.node` its loader requires. Run as `pnpm core-node:build`.                                                                                                                                                                                                                                                                                       |
 | `test-harness.sh`                     | Playwright render/drive harnesses for the binary-editor and dialog-editor webviews, run as regression checks (the CI `Harness` job).                                                                                                                                                                                                                                                                                                                    |
 | `test-transpile-external.sh`          | E2E transpiler check: transpile `.td`/`.tbaf`/`.tssl` from external repos and verify the committed outputs are unchanged.                                                                                                                                                                                                                                                                                                                               |
 | `reset-external.sh`                   | Reset external repos to their committed state (clones them first if missing).                                                                                                                                                                                                                                                                                                                                                                           |
@@ -175,6 +177,19 @@ pnpm test:cli                              # Exit codes and diff output
 ## Data flow
 
 See [docs/data-pipeline.md](../docs/data-pipeline.md) for the full diagram of how engine data moves from external sources to runtime JSON and TextMate grammars.
+
+## Install comparison
+
+- `scripts/parity/install-compare.ts`
+  Compares two installs' states resource by resource (`pnpm exec tsx scripts/parity/install-compare.ts <gameA>
+<gameB>`): byte identity first, then each side decoded and compared after the normalizations listed, with their
+  rationale, in `scripts/parity/normalize.ts`. Typechecked by `scripts/parity/tsconfig.json` in `core-gate.sh`.
+
+- `scripts/parity/scripts-dump.ts`
+  Writes the TypeScript side of the DLG and BCS parity check against `crates/scripts-ie`
+  (`pnpm exec tsx scripts/parity/scripts-dump.ts <game> <out> [--baf <dir>]`): an install's dialogs and scripts
+  with what the TypeScript codecs make of them, its IDS tables, and a directory's BAF sources compiled.
+  `fgbin scripts parity <out>` recomputes each in Rust and compares.
 
 ## Script utilities
 

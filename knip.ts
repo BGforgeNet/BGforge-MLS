@@ -40,6 +40,15 @@ const config: KnipConfig = {
                 "scripts/utils/src/extract-engine-proc-docs.ts",
                 "scripts/utils/src/generate-editor-queries.ts",
                 "scripts/utils/src/update-ssl-engine-arity.ts",
+                // The Node-API addon's TypeScript side, run by scripts/core-gate.sh.
+                "crates/core-node/test/*.test.ts",
+                // The install comparer, run by hand and by the proof flows.
+                "scripts/parity/install-compare.ts",
+                "scripts/parity/scripts-dump.ts",
+                // The runner imports a mod by the path it is given.
+                "mods/run-mod.ts",
+                "mods/*/main.ts",
+                "mods/test/*.test.ts",
             ],
             // tsdown's publish checks (`publint`, `attw` in the library tsdown configs) load these as optional
             // peers at build time; no source imports them, so knip sees them as unused.
@@ -148,7 +157,8 @@ const config: KnipConfig = {
             // knip's Stryker plugin resolves runner/checker package names but not vitest configFile
             // paths, so list it explicitly - same treatment the server's copy had while the mutation
             // scope lived there.
-            entry: ["vitest.mutation.config.ts", "test/**/*.test.ts"],
+            // test/tools/ holds the spec exporter, run through the root `spec-export` script.
+            entry: ["vitest.mutation.config.ts", "test/**/*.test.ts", "test/tools/*.ts"],
             ignoreDependencies: sharedCliDependencies,
         },
         image: {

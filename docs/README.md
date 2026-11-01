@@ -41,6 +41,7 @@ The index of every document in the repo. Start here.
 | [../transpilers/td/docs/](../transpilers/td/docs/)                   | TD -> D user guide and writing guide                                 |
 | [../plugins/tssl-plugin/README.md](../plugins/tssl-plugin/README.md) | TSSL tsserver plugin source                                          |
 | [../plugins/td-plugin/README.md](../plugins/td-plugin/README.md)     | TD tsserver plugin source                                            |
+| [../crates/engine-ie/SUBSET.md](../crates/engine-ie/SUBSET.md)       | The TypeScript subset the mod-script engine compiles                 |
 
 ## Libraries and packages
 

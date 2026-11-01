@@ -1,0 +1,35 @@
+{
+    "format": "cre",
+    "header": "header",
+    "signatureField": "signature",
+    "versionField": "version",
+    "sections": [
+        {
+            "name": "knownSpells",
+            "struct": "knownSpell",
+            "offsetField": "knownSpellsOffset",
+            "countField": "knownSpellsCount"
+        },
+        {
+            "name": "spellMemInfo",
+            "struct": "spellMemInfo",
+            "offsetField": "spellMemInfoOffset",
+            "countField": "spellMemInfoCount"
+        },
+        {
+            "name": "memorizedSpells",
+            "struct": "memorizedSpell",
+            "offsetField": "memorizedSpellsOffset",
+            "countField": "memorizedSpellsCount"
+        },
+        {
+            "name": "effects",
+            "versionField": "effStructureVersion",
+            "structByVersion": { "0": "effectV1", "1": "effectV2" },
+            "offsetField": "effectsOffset",
+            "countField": "effectsCount"
+        },
+        { "name": "items", "struct": "item", "offsetField": "itemsOffset", "countField": "itemsCount" }
+    ],
+    "itemSlots": { "offsetField": "itemSlotsOffset" }
+}

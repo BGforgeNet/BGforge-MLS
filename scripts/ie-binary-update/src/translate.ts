@@ -152,8 +152,20 @@ function arraySource(elementCodec: string, count: number): string {
     return `arraySpec({ element: { codec: ${elementCodec} }, count: ${count} })`;
 }
 
+/**
+ * Padding the format does not name: an entry marked `unused` or `unknown`, or one with no `id` whose description
+ * is only "Unknown" (the STO header writes its two unknown runs that way).
+ */
+function isPadding(item: OffsetItem): boolean {
+    return (
+        item.unused !== undefined ||
+        item.unknown !== undefined ||
+        (item.id === undefined && item.desc?.trim().toLowerCase() === "unknown")
+    );
+}
+
 export function translateField(item: OffsetItem, docBaseUrl?: string, specConst?: string): TranslatedField {
-    const isUnused = item.unused !== undefined || item.unknown !== undefined;
+    const isUnused = isPadding(item);
     const name = isUnused ? "" : item.id !== undefined ? snakeToCamel(item.id) : descToCamelCase(item.desc);
 
     // resref / char array -> first-class chars primitive. The wire footprint
@@ -259,8 +271,14 @@ export function translateStruct(
         }
 
         const translated = translateField(item, docBaseUrl, specConst);
-        const isUnused = item.unused !== undefined || item.unknown !== undefined;
-        const finalField = isUnused ? { ...translated, name: `unused${++unusedCount}` } : translated;
+        const finalField = isPadding(item) ? { ...translated, name: `unused${++unusedCount}` } : translated;
+        // Two fields of one name would be one key of the spec's object literal, the later silently replacing the
+        // earlier and dropping its bytes from the layout.
+        if (fields.some((field) => field.name === finalField.name)) {
+            throw new Error(
+                `Field name ${finalField.name} repeats at 0x${offset.toString(16)}: ${JSON.stringify(item)}`,
+            );
+        }
 
         fields.push(finalField);
         for (const imp of finalField.imports) {
