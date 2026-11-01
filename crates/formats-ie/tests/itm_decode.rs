@@ -1,7 +1,7 @@
 //! Decode and field access over hand-built ITM files. The offsets here are IESDP's ITM v1 layout, written
 //! independently of the generated tables, so a table that drifts from the format fails these tests.
 
-use formats_ie::diagnostic::{Code, Diagnostic, SectionId};
+use formats_ie::diagnostic::{Code, Diagnostic, SectionId, Severity};
 use formats_ie::itm::{Doc, Place, Refused, SectionState, Value, decode};
 
 const HEADER_SIZE: usize = 0x72;
@@ -101,10 +101,12 @@ fn abilities_past_the_end_are_reported_and_the_doc_still_returned() {
 }
 
 #[test]
-fn an_empty_section_offset_past_the_end_is_not_checked() {
+fn an_empty_section_offset_past_the_end_is_a_warning_and_stays_readable() {
     let mut bytes = itm(&[], 0);
     put(&mut bytes, 0x64, &0x500u32.to_le_bytes());
-    let doc = clean(&bytes);
+    let (doc, diagnostics) = decode(&bytes).unwrap();
+    assert_eq!(codes(&diagnostics), vec![Code::EmptySectionOffsetOutsideFile]);
+    assert_eq!(diagnostics[0].severity, Severity::Warning);
     assert_eq!(
         doc.abilities(),
         SectionState::Readable {
@@ -112,6 +114,7 @@ fn an_empty_section_offset_past_the_end_is_not_checked() {
             count: 0
         }
     );
+    assert!(doc.structure_editable());
 }
 
 #[test]

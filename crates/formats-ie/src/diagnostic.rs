@@ -16,6 +16,9 @@ pub enum Severity {
 pub enum Code {
     /// A section's records extend past the end of the file; the section is unreadable.
     SectionOutsideFile,
+    /// A section with no records stores an offset outside the file: nothing is read there, so the file stays
+    /// usable, but the offset is not one a writer would produce.
+    EmptySectionOffsetOutsideFile,
     /// The effects region is not a whole number of effect records; the section is unreadable.
     EffectsMisaligned,
     /// An effect range of the header or an ability points past the effect list.
@@ -55,6 +58,7 @@ impl Code {
     pub const fn as_str(self) -> &'static str {
         match self {
             Self::SectionOutsideFile => "section-outside-file",
+            Self::EmptySectionOffsetOutsideFile => "empty-section-offset-outside-file",
             Self::EffectsMisaligned => "effects-misaligned",
             Self::EffectRangeOutsideList => "effect-range-outside-list",
             Self::ItemRangeOutsideTable => "item-range-outside-table",

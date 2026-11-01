@@ -24,10 +24,6 @@ use tables::{
     HEADER, HEADER_EFFECTS_COUNT, HEADER_EFFECTS_INDEX, SIGNATURE, SIGNATURE_FIELD, VERSION, VERSION_FIELD,
 };
 
-/// Strictness policy: a section whose count is zero is never read, so its stored offset is not checked. Shipped
-/// BG2:EE creatures store such an offset past the end of the file, and WeiDU patches them without complaint.
-const IGNORE_OFFSET_OF_EMPTY_SECTION: bool = true;
-
 /// The hash of the spec export these tables were generated from; a host checks it against the export it was built
 /// with.
 pub const SPEC_HASH: &str = tables::EXPORT_HASH;
@@ -188,8 +184,20 @@ pub fn decode(bytes: &[u8]) -> Result<(Doc, Vec<Diagnostic>), Refused> {
             .checked_mul(ABILITY.size)
             .and_then(|size| size.checked_add(offset));
         match end {
-            _ if count == 0 && IGNORE_OFFSET_OF_EMPTY_SECTION => SectionState::Readable { offset, count },
             Some(end) if end <= bytes.len() => SectionState::Readable { offset, count },
+            // A section with no records is never read, so its offset cannot make it unreadable; shipped files
+            // store such an offset past the end, and the engine loads them. Reported, since no writer produces it.
+            _ if count == 0 => {
+                diagnostics.push(Diagnostic::warning(
+                    Code::EmptySectionOffsetOutsideFile,
+                    Some(section_path(SectionId::Abilities)),
+                    format!(
+                        "the empty abilities section stores offset {offset:#x}, past the end of the file ({:#x})",
+                        bytes.len()
+                    ),
+                ));
+                SectionState::Readable { offset, count }
+            }
             _ => {
                 diagnostics.push(Diagnostic::error(
                     Code::SectionOutsideFile,

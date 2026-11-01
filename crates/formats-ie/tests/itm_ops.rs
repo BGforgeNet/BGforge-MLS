@@ -42,7 +42,13 @@ fn a_zero_ability_file_with_a_stray_abilities_offset_encodes_it_as_the_header_en
     source[0x68..0x6a].copy_from_slice(&0u16.to_le_bytes());
     source[0x6a..0x6e].copy_from_slice(&0x72u32.to_le_bytes());
     source[0x70..0x72].copy_from_slice(&0u16.to_le_bytes());
-    let encoded = doc(&source).encode().unwrap();
+    // The stray offset is reported, not refused: nothing is read there.
+    let (stray, diagnostics) = decode(&source).unwrap();
+    assert_eq!(
+        diagnostics.iter().map(|d| d.code).collect::<Vec<_>>(),
+        vec![Code::EmptySectionOffsetOutsideFile]
+    );
+    let encoded = stray.encode().unwrap();
     assert_eq!(encoded[0x64..0x68], 0x72u32.to_le_bytes());
     assert_eq!(encoded[..0x64], source[..0x64]);
     assert_eq!(encoded[0x68..], source[0x68..]);
