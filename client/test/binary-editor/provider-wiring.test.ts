@@ -30,6 +30,7 @@ const { readFileMock, showWarningMock, showErrorMock, workerRequests, workers, g
     // One row is enough to tell a re-projection apart from an empty refresh.
     CHANGE_SET: { changed: [{ id: "root/0", kind: "field", label: "Name" }], diagnostics: [], dirty: false },
 }));
+const { writeFileMock } = vi.hoisted(() => ({ writeFileMock: vi.fn() }));
 
 vi.mock("vscode", () => {
     class EventEmitter {
@@ -50,7 +51,11 @@ vi.mock("vscode", () => {
             joinPath: (...parts: unknown[]) => ({ toString: () => parts.join("/") }),
         },
         window: { showWarningMessage: showWarningMock, showErrorMessage: showErrorMock },
-        workspace: { fs: { readFile: readFileMock } },
+        workspace: {
+            fs: { readFile: readFileMock, writeFile: writeFileMock },
+            // Every setting at its default: the save writes no JSON sidecar.
+            getConfiguration: () => ({ get: (_key: string, fallback: unknown) => fallback }),
+        },
     };
 });
 
@@ -78,13 +83,13 @@ vi.mock("node:worker_threads", () => {
 
         postMessage(msg: {
             id: number;
-            request: { type: string; uri?: string; bytes?: Uint8Array; engine?: string };
+            request: { type: string; uri?: string; bytes?: Uint8Array; engine?: string; value?: unknown };
         }): void {
             workerRequests.push(msg.request);
             this.record.requests.push(msg.request.type);
             // A dead worker, for the one request only the failure test sends.
             if (msg.request.type === "getChildren") throw new Error("worker is gone");
-            const response =
+            let response: object =
                 msg.request.type === "reproject"
                     ? { type: "structure", result: { changeSet: CHANGE_SET } }
                     : msg.request.type === "undo"
@@ -105,6 +110,13 @@ vi.mock("node:worker_threads", () => {
                                     rootWindow: [],
                                 },
                             };
+            // The history and save tests' requests. The session refuses the edit value "refused" and accepts others.
+            if (msg.request.type === "editField") {
+                const refused = msg.request.value === "refused";
+                response = { type: "edited", result: { changeSet: CHANGE_SET, ...(refused && { undoStep: false }) } };
+            }
+            if (msg.request.type === "serialize") response = { type: "serialized", bytes: DISK_BYTES };
+            if (msg.request.type === "markSaved") response = { type: "saved" };
             const held = msg.request.type === "open" ? gate.open : undefined;
             void (held ?? Promise.resolve()).then(() => this.onMessage?.({ id: msg.id, response }));
         }
@@ -454,5 +466,49 @@ describe("binary editor across a game change", () => {
 
         expect(workerRequests).toEqual([]);
         expect(posted).toEqual([]);
+    });
+});
+
+describe("binary editor history and saved state", () => {
+    beforeEach(() => {
+        workerRequests.length = 0;
+        readFileMock.mockReset();
+        writeFileMock.mockReset();
+        readFileMock.mockImplementation(() => Promise.resolve(DISK_BYTES));
+        writeFileMock.mockImplementation(() => Promise.resolve());
+    });
+
+    // VS Code's undo stack steps the session's history one entry per edit; an entry for an edit the session never
+    // recorded would make the next undo take back the edit before it.
+    it("records a VS Code edit only for an edit the session recorded", async () => {
+        const provider = new BinaryEditorProvider(context, noGame);
+        const document = await openDocument(provider);
+        const edits: vscode.CustomDocumentEditEvent[] = [];
+        document.onDidChange((edit) => edits.push(edit));
+        const { panel, posted, send } = fakePanel();
+        await provider.resolveCustomEditor(document, panel, token);
+
+        await send({ type: "editField", nodeId: "root/0", value: "refused" });
+        expect(edits).toEqual([]);
+        // The refusal still reaches the view: its changeSet carries the node's unchanged value and the reason.
+        expect(posted).toContainEqual({ type: "changeSet", changeSet: CHANGE_SET, selection: "root/0" });
+
+        await send({ type: "editField", nodeId: "root/0", value: 1 });
+        expect(edits.map((edit) => edit.label)).toEqual(["Edit field"]);
+    });
+
+    it("marks the session saved once the file is written, and not when the write failed", async () => {
+        const provider = new BinaryEditorProvider(context, noGame);
+        const document = await openDocument(provider);
+        workerRequests.length = 0;
+
+        await provider.saveCustomDocument(document, token);
+        expect(workerRequests.map((request) => request.type)).toEqual(["serialize", "markSaved"]);
+        expect(writeFileMock).toHaveBeenCalledTimes(1);
+
+        workerRequests.length = 0;
+        writeFileMock.mockImplementation(() => Promise.reject(new Error("disk full")));
+        await expect(provider.saveCustomDocument(document, token)).rejects.toThrow("disk full");
+        expect(workerRequests.map((request) => request.type)).toEqual(["serialize"]);
     });
 });

@@ -19,7 +19,8 @@ export type { DetailBlock, DetailPanel, DetailRow, FieldRef, LayoutChildList, La
 export { dispatch } from "./protocol";
 export type { Request, Response } from "./protocol";
 export type { StructureOpRequest } from "./structure-ops";
-export { openSession, closeSession } from "./session";
+export { openSession, closeSession, configureCore } from "./session";
+export { isCoreTrap } from "./core-doc";
 export { buildDetailFieldMap, detailVariantRefs, detailVariantResolves } from "./detail-layout";
 // Spellbook view + edit-op types crossing to the webview/client; the projection itself and its sub-types are
 // internal (the dispatch handler and the structural view are accessed through SpellbookView structurally).

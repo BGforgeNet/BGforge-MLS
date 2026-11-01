@@ -121,7 +121,7 @@ function findByNamePath(session: EditorSession, namePath: NamePath): FlatNode | 
     );
 }
 
-interface ResolvedTarget {
+export interface ResolvedTarget {
     /** The section group's display path the byte-builders route on (parent of the entry, or the section itself for "add"). */
     arrayPath: NamePath;
     /** 0-based ordinal of the target entry among its siblings; -1 for "add" (no pre-existing entry). */
@@ -134,7 +134,7 @@ interface ResolvedTarget {
  * the model's structural child order (never parsed from a label), so it is the
  * exact index the byte-builders expect regardless of how the entry is displayed.
  */
-function resolveTarget(session: EditorSession, req: StructureOpRequest): ResolvedTarget | undefined {
+export function resolveTarget(session: EditorSession, req: StructureOpRequest): ResolvedTarget | undefined {
     const model = session.model;
     if (req.op === "add") {
         const idx = model.byId.get(req.sectionId);
@@ -214,9 +214,20 @@ export function structureOp(session: EditorSession, req: StructureOpRequest): St
     }
 
     const result = commit(session, label, reparse(session, bytes));
+    result.selection = postOpSelection(session, req, target);
+    return result;
+}
 
-    // Resolve the post-op selection in the NEW (rebuilt) model: locate the section by its
-    // (stable) display path, then pick the slot the op leaves selected.
+/**
+ * The entry a structure op leaves selected, resolved in the NEW (rebuilt) model: locate the section by its
+ * (stable) display path, then pick the slot the op leaves selected.
+ */
+export function postOpSelection(
+    session: EditorSession,
+    req: StructureOpRequest,
+    target: ResolvedTarget,
+): NodeId | undefined {
+    const { arrayPath, index } = target;
     const postGroup = findByNamePath(session, arrayPath);
     const newKids = postGroup ? (session.model.childrenByParent.get(postGroup.id) ?? []) : [];
     const newKidsCount = newKids.length;
@@ -232,8 +243,8 @@ export function structureOp(session: EditorSession, req: StructureOpRequest): St
             selIndex = index + 1;
             break;
         case "reorder":
-            // Boundary reorders (up at index 0, down at last) return undefined bytes and exit via
-            // the no-op path above, so index - 1 and index + 1 are both in range here.
+            // Boundary reorders (up at index 0, down at last) never reach here: the TypeScript builders return
+            // undefined bytes and the core refuses them, so index - 1 and index + 1 are both in range here.
             selIndex = req.direction === "up" ? index - 1 : index + 1;
             break;
         case "remove":
@@ -249,8 +260,7 @@ export function structureOp(session: EditorSession, req: StructureOpRequest): St
             selIndex = index;
             break;
     }
-    result.selection = childIdAt(session.model, newKids, selIndex);
-    return result;
+    return childIdAt(session.model, newKids, selIndex);
 }
 
 // Undo/redo return a full changeSet (same shape as a structure op) so the webview refreshes EVERYTHING the

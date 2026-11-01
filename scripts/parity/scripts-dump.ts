@@ -40,7 +40,14 @@ const counts: Record<string, number> = {};
 const bump = (key: string) => (counts[key] = (counts[key] ?? 0) + 1);
 
 const names = (ext: string) =>
-    [...new Set(game.list().filter((r) => r.type === type(ext) && game.canRead(r.resref, r.type)).map((r) => r.resref))].sort();
+    [
+        ...new Set(
+            game
+                .list()
+                .filter((r) => r.type === type(ext) && game.canRead(r.resref, r.type))
+                .map((r) => r.resref),
+        ),
+    ].sort();
 
 for (const resref of names("ids")) {
     fs.writeFileSync(path.join(outDir, "ids", `${resref}.ids`), game.read(resref, type("ids")));
@@ -77,7 +84,11 @@ for (const resref of names("bcs")) {
         continue;
     }
     try {
-        fs.writeFileSync(`${base}.compiled`, writeBcs(compileBaf(ctx.parser, text, ctx.compileSymbols, ctx.engine)), "latin1");
+        fs.writeFileSync(
+            `${base}.compiled`,
+            writeBcs(compileBaf(ctx.parser, text, ctx.compileSymbols, ctx.engine)),
+            "latin1",
+        );
         bump("bcsCompiled");
     } catch (error) {
         fs.writeFileSync(`${base}.compile-refused`, message(error));

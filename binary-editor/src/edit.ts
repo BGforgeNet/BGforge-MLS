@@ -1,8 +1,8 @@
 import { formatAdapterRegistry, type ParseResult } from "@bgforge/binary";
-import { assertNotLocked, writeFieldValue } from "./model";
+import { assertNotLocked, writeFieldValue, type FlatNode, type Model } from "./model";
 import { layoutFieldRows, type EditorSession } from "./session";
 import { projectRow } from "./window";
-import type { EditResult, NodeId } from "./types";
+import type { ChangeSet, Diagnostic, EditResult, NodeId } from "./types";
 
 /**
  * Clear a stale cached canonical document after a display-tree mutation so the
@@ -32,15 +32,21 @@ function cloneParseResult(session: EditorSession) {
     return structuredClone(session.model.parseResult);
 }
 
-export function editField(session: EditorSession, nodeId: NodeId, value: number | string): EditResult {
-    const idx = session.model.byId.get(nodeId);
+/** The field node an edit targets; throws for an unknown node, a group, or a field in a read-only region. */
+export function editableFieldNode(model: Model, nodeId: NodeId): FlatNode {
+    const idx = model.byId.get(nodeId);
     if (idx === undefined) throw new Error(`Unknown node ${nodeId}`);
-    const node = session.model.nodes[idx];
+    const node = model.nodes[idx];
     if (!node) throw new Error(`Unknown node ${nodeId}`);
     if (node.kind !== "field") throw new Error(`Node ${nodeId} is not a field`);
     // Reject a locked target here at the host, not just in the webview that disables its controls -
     // a crafted or raced message must not be able to mutate a partially-undecoded subtree.
-    assertNotLocked(session.model, nodeId);
+    assertNotLocked(model, nodeId);
+    return node;
+}
+
+export function editField(session: EditorSession, nodeId: NodeId, value: number | string): EditResult {
+    const node = editableFieldNode(session.model, nodeId);
 
     session.undo.push({ label: `Edit ${node.name}`, before: cloneParseResult(session) });
     session.redo = [];
@@ -67,6 +73,20 @@ export function editField(session: EditorSession, nodeId: NodeId, value: number 
     invalidateCachedDocument(session.model.parseResult);
     session.dirty = true;
 
+    return { changeSet: fieldChangeSet(session, node, cascadeNodes) };
+}
+
+/**
+ * The changeSet of a field edit: the edited node, the cascade it caused, their dependents and every layout field,
+ * with `diagnostics` (the refusals of the edit, if any) ahead of the relationship constraints.
+ */
+export function fieldChangeSet(
+    session: EditorSession,
+    node: FlatNode,
+    cascadeNodes: readonly FlatNode[],
+    diagnostics: readonly Diagnostic[] = [],
+): ChangeSet {
+    const rel = session.relationshipModel;
     const changed = [projectRow(session.model, node, rel)];
     // Re-project the cascaded siblings (the cleared slots) so the UI reflects them precisely - the blanket
     // resend below also carries them, but this keeps the changeset explicit about what the cascade touched.
@@ -85,10 +105,8 @@ export function editField(session: EditorSession, nodeId: NodeId, value: number 
     changed.push(...layoutFieldRows(session));
 
     return {
-        changeSet: {
-            changed,
-            diagnostics: rel ? rel.constraints(session.model) : [],
-            dirty: session.dirty,
-        },
+        changed,
+        diagnostics: [...diagnostics, ...(rel ? rel.constraints(session.model) : [])],
+        dirty: session.dirty,
     };
 }

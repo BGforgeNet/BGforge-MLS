@@ -169,6 +169,14 @@ export class BinaryEditorDocument implements vscode.CustomDocument {
         return response.bytes;
     }
 
+    /** Tells the session the bytes it serialized are on disk now, so its `dirty` is measured from this state. */
+    async markSaved(): Promise<void> {
+        const response = await this.bridge.send({ type: "markSaved", sessionId: await this.session() });
+        if (response.type !== "saved") {
+            throw new Error(response.type === "error" ? response.message : "Failed to mark the document saved");
+        }
+    }
+
     /** The canonical JSON snapshot for the sidecar; throws when the worker cannot produce one. */
     async getSnapshotJson(): Promise<string> {
         return snapshotJsonFrom(await this.bridge.send({ type: "snapshot", sessionId: await this.session() }));

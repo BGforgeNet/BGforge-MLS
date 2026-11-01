@@ -126,11 +126,16 @@ export interface ChangeSet {
 
 export interface EditResult {
     changeSet: ChangeSet;
+    /** False when the document did not change and the session recorded no undo step (the core refused the edit,
+     *  saying why in `changeSet.diagnostics`): the host then records no edit either. Absent otherwise. */
+    undoStep?: false;
 }
 
 export interface StructureResult {
     changeSet: ChangeSet;
     selection?: NodeId;
+    /** As `EditResult.undoStep`. */
+    undoStep?: false;
 }
 
 /** A list section a layout `list` block targets: the model node to render, its structure-op caps, and its

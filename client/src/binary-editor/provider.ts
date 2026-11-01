@@ -298,7 +298,8 @@ export class BinaryEditorProvider implements vscode.CustomEditorProvider<BinaryE
                     break;
                 }
                 if (r.type === "edited") {
-                    document.pushEdit("Edit field");
+                    // A refused edit changed nothing and left the session no undo step, so VS Code gets none either.
+                    if (r.result.undoStep !== false) document.pushEdit("Edit field");
                     // Keep the edited entry selected so an inline list does not collapse the row on commit.
                     this.postToDocumentPanels(document, {
                         type: "changeSet",
@@ -320,7 +321,7 @@ export class BinaryEditorProvider implements vscode.CustomEditorProvider<BinaryE
                     break;
                 }
                 if (r.type === "structure") {
-                    document.pushEdit(structureOpLabel(message.op.op));
+                    if (r.result.undoStep !== false) document.pushEdit(structureOpLabel(message.op.op));
                     // Forward the post-op selection so the webview re-activates the new/moved/neighbor entry.
                     this.postToDocumentPanels(document, {
                         type: "changeSet",
@@ -435,6 +436,8 @@ export class BinaryEditorProvider implements vscode.CustomEditorProvider<BinaryE
             // eslint-disable-next-line no-await-in-loop
             await vscode.workspace.fs.writeFile(target, write.bytes);
         }
+        // Only once every write landed: a failed write leaves the session dirty.
+        await document.markSaved();
     }
 
     private post(panel: vscode.WebviewPanel, message: HostToWebview): void {

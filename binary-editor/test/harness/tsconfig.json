@@ -10,6 +10,7 @@
         "tsBuildInfoFile": "../../../tmp/binary-editor-harness.tsbuildinfo",
         "paths": {
             "@bgforge/binary": ["../../../binary/src/index.ts"],
+            "@bgforge/binary/core": ["../../../binary/src/core/index.ts"],
             "@bgforge/binary-editor": ["../../../binary-editor/src/index.ts"],
             // Source mappings (mirroring client/tsconfig.json) so the image-editor harness typechecks
             // before image/out exists - node_modules resolution needs the built d.ts.

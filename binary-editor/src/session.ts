@@ -1,4 +1,6 @@
 import { parserRegistry, type ParseOptions, type ParseResult } from "@bgforge/binary";
+import type { Core, FormatInfo } from "@bgforge/binary/core";
+import { coreParseResult, coreTreeFor, createCoreState, type CoreState } from "./core-doc";
 import { buildLayout } from "./layout";
 import { buildModel, type Model } from "./model";
 import { getRelationshipModel } from "./relationship/registry";
@@ -21,12 +23,30 @@ export interface EditorSession {
     relationshipModel?: RelationshipModel;
     /** Per-format summary composer, resolved once at open time. Undefined when no spec is registered. */
     composeSummary?: SummaryComposer;
+    /** The TypeScript history; a core session leaves both empty, its history is the core's journal. */
     undo: UndoEntry[];
     redo: UndoEntry[];
+    /** For a core session, the journal's `dirty` as of the last request. */
     dirty: boolean;
+    /**
+     * Present when the format core holds the document: its bytes are the truth, the model a projection rebuilt
+     * from them after every change, and every mutating request goes to the core (`core-session.ts`).
+     */
+    core?: CoreState;
 }
 
 export const sessionStore = new Map<SessionId, EditorSession>();
+
+let configuredCore: { readonly core: Core; readonly formats: ReadonlyMap<string, FormatInfo> } | undefined;
+
+/**
+ * Opens every format both `core` and the editor serve through the core; `undefined` opens every format through
+ * its TypeScript parser. Sessions already open keep the path they opened on.
+ */
+export function configureCore(core: Core | undefined): void {
+    configuredCore =
+        core === undefined ? undefined : { core, formats: new Map(core.info().formats.map((f) => [f.id, f])) };
+}
 
 /**
  * Every form/grid layout field of the open document, re-projected through the relationship overlay. Shared
@@ -60,7 +80,9 @@ function extOf(uri: string): string {
 }
 
 export function closeSession(id: SessionId): void {
+    const session = sessionStore.get(id);
     sessionStore.delete(id);
+    session?.core?.doc.free();
 }
 
 /**
@@ -82,19 +104,37 @@ export function openSession(uri: string, bytes: Uint8Array, options: ParseOption
             rootWindow: [],
         };
     }
+    const failed = (errors: string[]): OpenResult => ({
+        sessionId: "",
+        format: parser.id,
+        formatName: parser.name,
+        layout: { formatId: parser.id },
+        warnings: [],
+        errors,
+        rootWindow: [],
+    });
     let parseResult: ParseResult;
-    try {
-        parseResult = parser.parse(bytes, options);
-    } catch (error) {
-        return {
-            sessionId: "",
-            format: parser.id,
-            formatName: parser.name,
-            layout: { formatId: parser.id },
-            warnings: [],
-            errors: [error instanceof Error ? error.message : String(error)],
-            rootWindow: [],
-        };
+    let core: CoreState | undefined;
+    const coreFormat = configuredCore?.formats.get(parser.id);
+    const tree = coreTreeFor(parser.id);
+    if (configuredCore !== undefined && coreFormat !== undefined && tree !== undefined) {
+        // The core refuses only bytes that are not the format at all; anything else opens, with its findings.
+        const opened = configuredCore.core.open(bytes, parser.id);
+        if (!opened.ok) return failed(opened.diagnostics.map((d) => d.message));
+        try {
+            core = createCoreState(opened.value, tree, coreFormat);
+            parseResult = coreParseResult(core, opened.value.openDiagnostics);
+        } catch (error) {
+            // No session will own the document, so nothing else would ever free it.
+            opened.value.free();
+            throw error;
+        }
+    } else {
+        try {
+            parseResult = parser.parse(bytes, options);
+        } catch (error) {
+            return failed([error instanceof Error ? error.message : String(error)]);
+        }
     }
     const model = buildModel(parseResult);
     const relationshipModel = getRelationshipModel(parser.id, engine);
@@ -109,6 +149,7 @@ export function openSession(uri: string, bytes: Uint8Array, options: ParseOption
         undo: [],
         redo: [],
         dirty: false,
+        ...(core !== undefined && { core }),
     };
     sessionStore.set(session.id, session);
     return {

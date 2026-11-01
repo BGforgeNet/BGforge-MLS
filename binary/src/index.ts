@@ -68,7 +68,8 @@ export { isStringAllowedInCharset } from "./string-charset";
 // Concrete parser implementations
 export { proParser } from "./pro";
 export { mapParser } from "./map";
-export { itmParser } from "./itm";
+export { itmParser, itmTree } from "./itm";
+export type { IeAbilityEffectsSection, IeAbilityEffectsTree, IeRecordRun } from "./ie-common/ability-effects-parser";
 export { splParser } from "./spl";
 export { effParser } from "./eff";
 export { buildDlg, dlgParser, readDlg, serializeDlg, toDlgBuildInput, DlgTransitionFlag } from "./dlg";

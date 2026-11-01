@@ -10,7 +10,7 @@
  * discipline itself is shared with SPL via `createIeAbilityEffectsParser`.
  */
 
-import { createIeAbilityEffectsParser } from "../ie-common/ability-effects-parser";
+import { createIeAbilityEffectsParser, createIeAbilityEffectsTree } from "../ie-common/ability-effects-parser";
 import { itmAbilitySchema, itmHeaderSchema } from "./schemas";
 import { itmHeaderSpecAnnotated } from "./specs/header.overrides";
 import { itmAbilityPresentation, itmAbilitySpecAnnotated } from "./specs/ability.overrides";
@@ -25,17 +25,24 @@ import { serializeItm } from "./serializer";
 const itmHeaderPresentation = {} as const;
 const abilityPresentation = itmAbilityPresentation;
 
-export const itmParser = createIeAbilityEffectsParser({
+const itmCodecs = {
     formatId: "itm",
     formatName: "Infinity Engine ITM v1",
     label: "ITM",
-    extension: "itm",
-    headerSize: ITM_HEADER_SIZE,
     abilitySize: ITM_ABILITY_SIZE,
-    signature: [...ITM_SIGNATURE],
-    versionV1: [...ITM_VERSION_V1],
     header: { schema: itmHeaderSchema, spec: itmHeaderSpecAnnotated, presentation: itmHeaderPresentation },
     ability: { schema: itmAbilitySchema, spec: itmAbilitySpecAnnotated, presentation: abilityPresentation },
-    serialize: serializeItm,
     variantId: "item",
+} as const;
+
+export const itmParser = createIeAbilityEffectsParser({
+    ...itmCodecs,
+    extension: "itm",
+    headerSize: ITM_HEADER_SIZE,
+    signature: [...ITM_SIGNATURE],
+    versionV1: [...ITM_VERSION_V1],
+    serialize: serializeItm,
 });
+
+/** The parser's display tree over records located by another reader: the binary editor's view of a core document. */
+export const itmTree = createIeAbilityEffectsTree(itmCodecs);

@@ -79,7 +79,7 @@ const CANONICAL = new Map(
  * the item in lower case); the action's name is written in its canonical case, as WeiDU's rewrite writes it.
  */
 export function replaceGivenItems(text: string, replacement: (item: string) => string | undefined): string {
-    return text.replace(GIVE, (whole, action: string, item: string) => {
+    return text.replaceAll(GIVE, (whole, action: string, item: string) => {
         const next = replacement(item.toLowerCase());
         return next === undefined ? whole : `${CANONICAL.get(action.toLowerCase()) ?? action}("${next}"`;
     });

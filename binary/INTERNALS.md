@@ -617,6 +617,9 @@ Rust side guarantees. `src/core/wasm.ts` is the TypeScript side of it, published
 - **Where refusals go.** A refusal (bytes that are not the format, a value the field does not take, nothing to undo)
   is an `Outcome` with `ok: false` and the core's diagnostics. A dead handle or an argument that does not parse
   throws `CoreError`; so does a refused call that returns a plain value, such as `get`.
+- **The binary editor on it.** The editor opens an ITM through the core and shows it through `itmTree`
+  (`src/itm/index.ts`): the ITM parser's display tree built over the core's bytes and layout, the same walk the
+  parser runs after its own section discovery. The editor side is `binary-editor/src/core-session.ts`.
 
 Tests: `test/core/exports.test.ts` drives the raw exports, `test/core/shim.test.ts` the shim; both need the built
 module.

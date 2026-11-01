@@ -10,6 +10,16 @@ import { serializeSession } from "./serialize";
 import { validate } from "./validate";
 import { projectSpellbook, type SpellbookView } from "./spellbook";
 import { projectEffectTree, type EffectTreeView } from "./effect-tree";
+import { isCoreTrap } from "./core-doc";
+import {
+    coreStructureOp,
+    editCoreField,
+    loadCoreJson,
+    markCoreSaved,
+    snapshotCore,
+    stepCore,
+    validateCore,
+} from "./core-session";
 import type { EditResult, NodeId, OpenResult, Row, SessionId, StructureResult } from "./types";
 
 export type Request =
@@ -42,7 +52,9 @@ export type Request =
     | { type: "getChildren"; sessionId: SessionId; nodeId: NodeId | null; start: number; end: number }
     | { type: "getSpellbook"; sessionId: SessionId }
     | { type: "getEffectTree"; sessionId: SessionId }
-    | { type: "loadJson"; sessionId: SessionId; json: string };
+    | { type: "loadJson"; sessionId: SessionId; json: string }
+    /** The host wrote the session's bytes to the file: the current state is the saved one. */
+    | { type: "markSaved"; sessionId: SessionId };
 
 export type Response =
     | { type: "opened"; result: OpenResult }
@@ -56,6 +68,7 @@ export type Response =
     | { type: "children"; parentId: NodeId | null; rows: Row[]; total: number }
     | { type: "spellbook"; view: SpellbookView }
     | { type: "effectTree"; view: EffectTreeView }
+    | { type: "saved" }
     | { type: "error"; message: string };
 
 function need(sessionId: SessionId): EditorSession {
@@ -125,34 +138,65 @@ export function dispatch(req: Request): Response {
                     dirty: s.dirty,
                 };
             }
-            case "editField":
-                return { type: "edited", result: editField(need(req.sessionId), req.nodeId, req.value) };
+            case "editField": {
+                const s = need(req.sessionId);
+                const result = s.core
+                    ? editCoreField(s, s.core, req.nodeId, req.value)
+                    : editField(s, req.nodeId, req.value);
+                return { type: "edited", result };
+            }
             case "reproject": {
                 const s = need(req.sessionId);
                 // The session's own dirtiness travels with it: re-projecting reads the model, it does not
                 // touch it, so a clean document must not come back looking edited.
                 return { type: "structure", result: { changeSet: buildChangeSet(s, s.dirty) } };
             }
-            case "structureOp":
-                return { type: "structure", result: structureOp(need(req.sessionId), req.op) };
-            case "spellbookEdit":
-                return { type: "structure", result: spellbookEdit(need(req.sessionId), req.op) };
-            case "undo":
-                return { type: "structure", result: doUndo(need(req.sessionId)) };
-            case "redo":
-                return { type: "structure", result: doRedo(need(req.sessionId)) };
+            case "structureOp": {
+                const s = need(req.sessionId);
+                return {
+                    type: "structure",
+                    result: s.core ? coreStructureOp(s, s.core, req.op) : structureOp(s, req.op),
+                };
+            }
+            case "spellbookEdit": {
+                const s = need(req.sessionId);
+                // Spellbooks are a creature's, and the TypeScript ops would change the model behind the core's back.
+                if (s.core) throw new Error(`${s.parserId.toUpperCase()} files have no spellbook to edit`);
+                return { type: "structure", result: spellbookEdit(s, req.op) };
+            }
+            case "undo": {
+                const s = need(req.sessionId);
+                return { type: "structure", result: s.core ? stepCore(s, s.core, "undo") : doUndo(s) };
+            }
+            case "redo": {
+                const s = need(req.sessionId);
+                return { type: "structure", result: s.core ? stepCore(s, s.core, "redo") : doRedo(s) };
+            }
             case "serialize":
                 return { type: "serialized", bytes: serializeSession(need(req.sessionId)) };
-            case "validate":
-                return { type: "diagnostics", diagnostics: validate(need(req.sessionId)) };
+            case "validate": {
+                const s = need(req.sessionId);
+                return { type: "diagnostics", diagnostics: s.core ? validateCore(s, s.core) : validate(s) };
+            }
+            case "markSaved": {
+                const s = need(req.sessionId);
+                // A TypeScript session keeps no saved point: its `dirty` follows its undo stack.
+                if (s.core) markCoreSaved(s, s.core);
+                return { type: "saved" };
+            }
             case "snapshot": {
                 const s = need(req.sessionId);
+                if (s.core) return { type: "snapshot", json: snapshotCore(s, s.core) };
                 const adapter = formatAdapterRegistry.get(s.parserId);
                 if (!adapter) throw new Error(`No format adapter for ${s.parserId}`);
                 return { type: "snapshot", json: adapter.createJsonSnapshot(s.model.parseResult) };
             }
             case "loadJson": {
                 const s = need(req.sessionId);
+                if (s.core) {
+                    loadCoreJson(s, s.core, req.json);
+                    return { type: "opened", result: reopenResult(s) };
+                }
                 // loadBinaryJsonSnapshot throws on malformed/wrong-format input; the throw
                 // happens before any state mutation, so a failed load leaves the session unchanged.
                 const { parseResult } = loadBinaryJsonSnapshot(req.json, s.parseOptions);
@@ -171,6 +215,9 @@ export function dispatch(req: Request): Response {
             }
         }
     } catch (error) {
+        // A trap lost the core instance and every document in it; the host must see it as that, not as one
+        // failed request, so it propagates.
+        if (isCoreTrap(error)) throw error;
         return { type: "error", message: error instanceof Error ? error.message : String(error) };
     }
 }
