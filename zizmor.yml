@@ -17,7 +17,7 @@ rules:
       # provenance attestation against the trusted builder's published tag, so a
       # SHA pin would make the resulting attestation unverifiable. Documented
       # in-line at the `uses:` line itself (build.yml, provenance job).
-      - build.yml:319
+      - build.yml:399
   cache-poisoning:
     ignore:
       # actions/setup-node's `cache: pnpm` restores the pnpm store from the
@@ -26,13 +26,18 @@ rules:
       # pnpm's integrity checks against the lockfile on install - a poisoned
       # cache entry would fail installation rather than silently execute.
       - build.yml:56
+      - build.yml:243
       - publish-library.yml:47
-      # The generated-grammar and external-corpus cache steps are gated with
-      # `if: !startsWith(github.ref, 'refs/tags/')`, so release-tag runs (the
-      # ones that publish artifacts) never restore cached state; zizmor's audit
-      # does not credit step-level ref conditionals.
+      # The generated-grammar, external-corpus and cargo cache steps of the build
+      # job are gated with `if: !startsWith(github.ref, 'refs/tags/')`, so
+      # release-tag runs (the ones that publish artifacts) never restore cached
+      # state; zizmor's audit does not credit step-level ref conditionals.
       - build.yml:75
       - build.yml:89
+      - build.yml:122
+      # The core job's cargo cache is not gated: that job publishes and uploads
+      # nothing, so restored state cannot reach a release artifact.
+      - build.yml:259
   superfluous-actions:
     ignore:
       # softprops/action-gh-release predates and provides a strictly richer
@@ -40,4 +45,4 @@ rules:
       # `files:` glob input, `fail_on_unmatched_files`, templated `name:`) without
       # a hand-rolled script. Keeping the action is a readability tradeoff, not
       # an oversight.
-      - build.yml:256
+      - build.yml:336

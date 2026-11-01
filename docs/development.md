@@ -10,6 +10,8 @@ This project uses `pnpm` exclusively - `pnpm exec <command>`, never `npx`.
 - **Node.js 24**, the line CI builds and tests on. The published packages declare `engines.node` `>=22`, which is the
   floor for consumers, not the development version.
 - **pnpm** at the version pinned by the root `package.json` `packageManager` field.
+- **Rust** through rustup, which installs the toolchain, components and targets `rust-toolchain.toml` pins, plus
+  **`cargo-deny`** and **`cargo-machete`** on `PATH`, for the workspace under `crates/` and its gate.
 - **Network access** for the first `pnpm build:grammar` (tree-sitter downloads its WASI SDK into its own cache), for
   the WeiDU binary `scripts/ensure-weidu.sh` downloads when none is on `PATH`, for the pinned lint binaries
   `pnpm lint:shell` and `pnpm lint:workflows` fetch, for the code-server `pnpm dev:web` downloads into `.dev/` on
@@ -65,7 +67,8 @@ Cheapest first:
    to find a coverage breach, which otherwise surfaces only at the end of the full gate. See
    `scripts/test-coverage.sh` for why it is a tier of its own.
 4. `pnpm build:all` + `pnpm test:all` before submitting, and for anything spanning subsystems or touching shared
-   build infra, grammars, transpilers, or the server.
+   build infra, grammars, transpilers, or the server. Beside it, `scripts/core-gate.sh` is the Rust gate: it covers
+   the workspace under `crates/` and the TypeScript built on it, and its header lists the steps.
 
 `pnpm test` is not a close-out gate however green: it enforces no coverage thresholds - `pnpm test:cov`, `test:all`
 and CI do - so a change can pass `pnpm test` and still commit a breach. What each command runs and leaves out is in
@@ -98,15 +101,15 @@ file. The reasoning behind that scope is in the header of `.github/workflows/mut
 
 ## CI
 
-| Workflow              | Runs on                                      | Runs                                                                               |
-| --------------------- | -------------------------------------------- | ---------------------------------------------------------------------------------- |
-| `build.yml`           | Every push and pull request; `vX.Y.Z` tags   | `pnpm test:all`, build, package; the release steps on a tag                        |
-| `harness.yml`         | Every push and pull request                  | `pnpm test:harness`                                                                |
-| `codeql.yml`          | Pushes and pull requests to `master`; weekly | CodeQL static analysis                                                             |
-| `scorecard.yml`       | Pushes and pull requests to `master`; weekly | OpenSSF Scorecard                                                                  |
-| `mutation.yml`        | Weekly; manual dispatch                      | `pnpm test:mutation`                                                               |
-| `test-node-next.yml`  | Weekly; manual dispatch                      | `pnpm test:all` on the Node "Current" line                                         |
-| `publish-library.yml` | `<lib>/vX.Y.Z` tags                          | Build and publish one library, after its test suite ([releasing.md](releasing.md)) |
+| Workflow              | Runs on                                      | Runs                                                                                     |
+| --------------------- | -------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| `build.yml`           | Every push and pull request; `vX.Y.Z` tags   | `pnpm test:all`, build, package; the release steps on a tag; `core-gate.sh` (`core` job) |
+| `harness.yml`         | Every push and pull request                  | `pnpm test:harness`                                                                      |
+| `codeql.yml`          | Pushes and pull requests to `master`; weekly | CodeQL static analysis                                                                   |
+| `scorecard.yml`       | Pushes and pull requests to `master`; weekly | OpenSSF Scorecard                                                                        |
+| `mutation.yml`        | Weekly; manual dispatch                      | `pnpm test:mutation`                                                                     |
+| `test-node-next.yml`  | Weekly; manual dispatch                      | `pnpm test:all` on the Node "Current" line                                               |
+| `publish-library.yml` | `<lib>/vX.Y.Z` tags                          | Build and publish one library, after its test suite ([releasing.md](releasing.md))       |
 
 ## Testing against real external files
 
