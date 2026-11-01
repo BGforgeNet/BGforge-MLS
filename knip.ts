@@ -48,6 +48,8 @@ const config: KnipConfig = {
                 // The runner imports a mod by the path it is given.
                 "mods/run-mod.ts",
                 "mods/*/main.ts",
+                // The native mod is one script per component, each loaded by path from its tp2.
+                "mods/ua-native/*.ts",
                 "mods/test/*.test.ts",
             ],
             // tsdown's publish checks (`publint`, `attw` in the library tsdown configs) load these as optional

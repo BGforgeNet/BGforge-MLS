@@ -1,0 +1,214 @@
+/**
+ * The TypeScript shim over the Rust core's raw exports, as `./boundary.ts` declares them: it copies inputs into
+ * module memory, calls, copies the output out before the next call, and turns each `Status` into a value, an
+ * `Outcome` or a thrown `CoreError`.
+ *
+ * A refusal is normal flow (bytes that are not the format, a value the field does not take, nothing to undo), so
+ * it comes back as `ok: false` with the core's diagnostics. `BadHandle` and `BadInput` mean the host called wrongly
+ * and throw `CoreError`.
+ */
+import {
+    Status,
+    type CoreExports,
+    type CoreInfo,
+    type Diagnostic,
+    type DocState,
+    type Journal,
+    type Layout,
+    type Op,
+    type OpResult,
+    type Opened,
+    type Value,
+} from "./boundary";
+
+/** What a call that the core may refuse returns: its value, or the diagnostics saying why it was refused. */
+export type Outcome<T> =
+    | { readonly ok: true; readonly value: T }
+    | { readonly ok: false; readonly diagnostics: readonly Diagnostic[] };
+
+/**
+ * A call the core could not act on: a dead handle or an argument that did not parse (`status` says which, the
+ * message is the core's), or a refusal where the caller has no outcome to receive it (a `get` of an unknown field).
+ */
+export class CoreError extends Error {
+    readonly status: Status;
+
+    constructor(status: Status, message: string) {
+        super(message);
+        this.name = "CoreError";
+        this.status = status;
+    }
+}
+
+/** One instance of the core module. Its documents live in the instance and die with it. */
+export interface Core {
+    /** The formats this build serves. */
+    info(): CoreInfo;
+    /** Opens `bytes` as a document of `format` (a `FormatInfo.id`); refused only for bytes that are not the format. */
+    open(bytes: Uint8Array, format: string): Outcome<CoreDoc>;
+}
+
+/** An open document. Every call but `free` throws `CoreError` with `Status.BadHandle` once it is freed. */
+export interface CoreDoc {
+    readonly handle: number;
+    /** Every finding of the open. */
+    readonly openDiagnostics: readonly Diagnostic[];
+    layout(): Layout;
+    /** A copy of the working bytes. */
+    bytes(): Uint8Array;
+    /** A field of record `index` of `section`, by spec name; throws `CoreError` with `Status.Refused` when the core declines. */
+    get(section: number, index: number, name: string): Value;
+    set(section: number, index: number, name: string, value: Value): Outcome<void>;
+    op(op: Op): Outcome<OpResult>;
+    validate(): Diagnostic[];
+    /** The document encoded canonically. */
+    write(): Outcome<Uint8Array>;
+    replaceBytes(bytes: Uint8Array): Outcome<DocState>;
+    /** Runs `body` as one undo step; the group closes whether `body` returns or throws. */
+    group<T>(body: () => T): T;
+    undo(): Outcome<DocState>;
+    redo(): Outcome<DocState>;
+    journal(): Journal;
+    markSaved(): void;
+    /** Frees the document in the core; a second call does nothing. */
+    free(): void;
+}
+
+/** Bytes of a module to compile, or a module a host already compiled; this package has no type for the latter. */
+type ModuleSource = ArrayBuffer | ArrayBufferView | object;
+
+/** The members of the `WebAssembly` global the shim calls. */
+interface WebAssemblyApi {
+    compile(bytes: ArrayBuffer | ArrayBufferView): Promise<object>;
+    instantiate(module: object, imports: object): Promise<{ readonly exports: object }>;
+}
+
+/**
+ * The `WebAssembly` global, typed by the members used: this package's `lib` carries no WebAssembly declarations,
+ * and every host it runs in (Node, a browser or a worker) provides the global.
+ */
+function webAssembly(): WebAssemblyApi {
+    return (globalThis as unknown as { readonly WebAssembly: WebAssemblyApi }).WebAssembly;
+}
+
+/** Compiles the module when given bytes and instantiates it with no imports, which is all the core takes. */
+export async function instantiateCore(module: ModuleSource): Promise<Core> {
+    const api = webAssembly();
+    const compiled = module instanceof ArrayBuffer || ArrayBuffer.isView(module) ? await api.compile(module) : module;
+    const instance = await api.instantiate(compiled, {});
+    // The module is the core's build, so its export table is the one the boundary declares; a module missing an
+    // export fails at the first call to it.
+    return createCore(instance.exports as CoreExports);
+}
+
+const encoder = new TextEncoder();
+const decoder = new TextDecoder();
+
+/** The output as the JSON type the boundary declares for this call's reply. */
+function parseJson<T>(out: Uint8Array): T {
+    // The core serializes each reply from its declared type; the smoke test pins those shapes.
+    return JSON.parse(decoder.decode(out)) as T;
+}
+
+function mapOutcome<T, U>(outcome: Outcome<T>, map: (value: T) => U): Outcome<U> {
+    return outcome.ok ? { ok: true, value: map(outcome.value) } : outcome;
+}
+
+/** The value of a call the caller receives no outcome for; a refusal throws with the core's messages. */
+function unwrap<T>(outcome: Outcome<T>): T {
+    if (outcome.ok) return outcome.value;
+    throw new CoreError(Status.Refused, outcome.diagnostics.map((d) => d.message).join("; "));
+}
+
+/** Wraps an export table that a host instantiated itself. */
+export function createCore(exports: CoreExports): Core {
+    /**
+     * Copies each input into module memory, calls with each one's address and length in turn, frees the inputs and
+     * copies the output out: the next call replaces the output, and memory growth detaches every view over it.
+     */
+    function call(inputs: readonly Uint8Array[], run: (...args: number[]) => Status): Outcome<Uint8Array> {
+        const blocks = inputs.map((input): [number, number] => {
+            const at = exports.alloc(input.length);
+            if (at === 0 && input.length > 0) {
+                throw new Error(`the core could not allocate ${input.length} bytes for an input`);
+            }
+            // A fresh view per input: an earlier alloc may have grown memory and detached the previous one.
+            new Uint8Array(exports.memory.buffer, at, input.length).set(input);
+            return [at, input.length];
+        });
+        // No finally around the call: an export that throws has trapped, and the instance is lost with its heap.
+        const status = run(...blocks.flat());
+        for (const [at, length] of blocks) exports.dealloc(at, length);
+        const out = new Uint8Array(exports.memory.buffer, exports.out_ptr(), exports.out_len()).slice();
+        switch (status) {
+            case Status.Ok:
+                return { ok: true, value: out };
+            case Status.Refused:
+                return { ok: false, diagnostics: parseJson<Diagnostic[]>(out) };
+            case Status.BadHandle:
+            case Status.BadInput:
+                throw new CoreError(status, decoder.decode(out));
+            default:
+                throw new Error(`the core returned status ${String(status)}, which the boundary does not declare`);
+        }
+    }
+
+    const callJson = <T>(inputs: readonly Uint8Array[], run: (...args: number[]) => Status): Outcome<T> =>
+        mapOutcome(call(inputs, run), (out) => parseJson<T>(out));
+    const nothing = (): undefined => undefined;
+
+    function document(opened: Opened): CoreDoc {
+        const { handle } = opened;
+        let freed = false;
+        return {
+            handle,
+            openDiagnostics: opened.diagnostics,
+            layout: () => unwrap(callJson<Layout>([], () => exports.doc_layout(handle))),
+            bytes: () => unwrap(call([], () => exports.doc_bytes(handle))),
+            get: (section, index, name) =>
+                unwrap(
+                    callJson<Value>([encoder.encode(name)], (p, n) => exports.doc_get(handle, section, index, p, n)),
+                ),
+            set: (section, index, name, value) =>
+                mapOutcome(
+                    call([encoder.encode(name), encoder.encode(JSON.stringify(value))], (p, n, v, m) =>
+                        exports.doc_set(handle, section, index, p, n, v, m),
+                    ),
+                    nothing,
+                ),
+            op: (op) =>
+                callJson<OpResult>([encoder.encode(JSON.stringify(op))], (p, n) => exports.doc_op(handle, p, n)),
+            validate: () => unwrap(callJson<Diagnostic[]>([], () => exports.doc_validate(handle))),
+            write: () => call([], () => exports.doc_write(handle)),
+            replaceBytes: (bytes) => callJson<DocState>([bytes], (p, n) => exports.doc_replace_bytes(handle, p, n)),
+            group: (body) => {
+                unwrap(call([], () => exports.doc_group_begin(handle)));
+                try {
+                    return body();
+                } finally {
+                    unwrap(call([], () => exports.doc_group_end(handle)));
+                }
+            },
+            undo: () => callJson<DocState>([], () => exports.doc_undo(handle)),
+            redo: () => callJson<DocState>([], () => exports.doc_redo(handle)),
+            journal: () => unwrap(callJson<Journal>([], () => exports.doc_journal(handle))),
+            markSaved: () => {
+                unwrap(call([], () => exports.doc_mark_saved(handle)));
+            },
+            free: () => {
+                if (freed) return;
+                unwrap(call([], () => exports.doc_free(handle)));
+                freed = true;
+            },
+        };
+    }
+
+    return {
+        info: () => unwrap(callJson<CoreInfo>([], () => exports.core_info())),
+        open: (bytes, format) =>
+            mapOutcome(
+                callJson<Opened>([bytes, encoder.encode(format)], (b, n, f, m) => exports.doc_open(b, n, f, m)),
+                document,
+            ),
+    };
+}

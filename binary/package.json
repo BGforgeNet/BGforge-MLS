@@ -42,6 +42,10 @@
         "./archive": {
             "types": "./out/archive/index.d.ts",
             "import": "./out/archive/index.js"
+        },
+        "./core": {
+            "types": "./out/core/index.d.ts",
+            "import": "./out/core/index.js"
         }
     },
     "publishConfig": {

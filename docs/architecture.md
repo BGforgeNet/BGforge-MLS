@@ -304,9 +304,9 @@ The monorepo uses **pnpm workspaces**. Two bundlers, split by what is being buil
 
 The extension bundles consume every workspace package from source (see [Package Dependencies](#package-dependencies)),
 so no extension bundle waits on a library's `out/`. `pnpm build` (`scripts/build-packages.sh`, which names each
-job) builds the extension bundles and the CLI packages in parallel; `pnpm build:all` adds the grammars before it
-and the external-editor bundles after it; `pnpm build:dev` is the minimal build for F5 development. The exact
-composition is the `build*` scripts in `package.json`.
+job) builds the Rust core's wasm module, then the extension bundles and the CLI packages in parallel;
+`pnpm build:all` adds the grammars before it and the external-editor bundles after it; `pnpm build:dev` is the
+minimal build for F5 development. The exact composition is the `build*` scripts in `package.json`.
 
 Constraints that shape the build, each explained where it is enforced:
 

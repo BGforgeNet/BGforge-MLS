@@ -20,12 +20,14 @@ esbuild ./client/src/extension.ts \
     "$@"
 
 # Binary-editor worker bundle (runs in the extension host via worker_threads).
+# The .wasm loader embeds the core's module as bytes where the worker imports it; it fires only on a real import.
 esbuild ./client/src/binary-editor/worker.ts \
     --bundle \
     --outfile=client/out/binary-editor/worker.js \
     --external:vscode \
     --format=cjs \
     --platform=node \
+    --loader:.wasm=binary \
     "$@"
 
 # Gallery worker bundle (thumbnail decode off the extension host, also via worker_threads).

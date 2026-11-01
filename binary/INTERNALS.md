@@ -61,6 +61,7 @@ binary/src/
   spec/                        # Format-agnostic spec primitives, their derivations, and the shared
                                #   entry-mutation pipeline
   archive/                     # Installed IE game: KEY/BIF, TLK, IDS, 2DA, override resolution
+  core/                        # The Rust core's host boundary and the shim over its wasm module
   ie-common/                   # Shared IE pieces: the 48-byte effect spec, opcodes and their per-engine
                                #   readings, IE parse/serialize/snapshot factories, structure-op cores,
                                #   effect layout fragments
@@ -601,6 +602,24 @@ a real install), not an editor format - so it deliberately does NOT go through t
 The library uses the spec-system codecs (`StructSpec` + `toTypedBinarySchema`) for the fixed structs, read at
 their pointed-to offsets. Tests (`binary/test/archive.test.ts`) build byte-accurate synthetic fixtures - there
 is no real `chitin.key`/BIF in `external/` (those are mod sources, not game installs).
+
+## Rust core boundary (`src/core/`)
+
+The Rust core (`crates/formats-ie`, built for wasm by `crates/formats-ie-wasm`) is reached through one contract,
+`src/core/boundary.ts`: the raw exports, their `Status` codes, the JSON each one exchanges, and the semantics the
+Rust side guarantees. `src/core/wasm.ts` is the TypeScript side of it, published as `@bgforge/binary/core`.
+
+- **Getting the module.** `pnpm core:build` (also the first step of `pnpm build`) writes
+  `binary/wasm/formats-ie.wasm`, gitignored. A host hands its bytes, or a module it compiled, to `instantiateCore`,
+  or wraps an instance it made itself with `createCore`. The module takes no imports.
+- **What crosses.** Bytes and UTF-8 JSON, copied into module memory per call and out of it before the next. A
+  string field's value crosses as its bytes (`chars`), not as text.
+- **Where refusals go.** A refusal (bytes that are not the format, a value the field does not take, nothing to undo)
+  is an `Outcome` with `ok: false` and the core's diagnostics. A dead handle or an argument that does not parse
+  throws `CoreError`; so does a refused call that returns a plain value, such as `get`.
+
+Tests: `test/core/exports.test.ts` drives the raw exports, `test/core/shim.test.ts` the shim; both need the built
+module.
 
 ## Testing
 

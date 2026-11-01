@@ -121,8 +121,8 @@ jobs:
         if: ${{ !startsWith(github.ref, 'refs/tags/') }}
         uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
 
-      # Before Test: the core's smoke test loads binary/wasm/formats-ie.wasm, and the full gate fails on a missing
-      # artifact rather than skipping. `pnpm build` absorbs this step once the bundle embeds the module.
+      # Before Test: the core's tests load binary/wasm/formats-ie.wasm, and the full gate fails on a missing
+      # artifact rather than skipping. `pnpm build` builds the module too, but only after Test.
       - name: Build the core wasm
         run: ./scripts/build-core-wasm.sh
 

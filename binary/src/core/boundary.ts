@@ -139,8 +139,8 @@ export interface SectionInfo {
 export interface Layout {
     /** Section id == array index. */
     readonly sections: readonly Section[];
-    /** Formats with a flat effect list: who owns which run of it. Absent for other formats. */
-    readonly effectRanges?: readonly EffectRange[];
+    /** Formats with a flat effect list: who owns which run of it. Empty for other formats. */
+    readonly effectRanges: readonly EffectRange[];
     /** False while any section is unreadable; `doc_op` is refused then. */
     readonly structureEditable: boolean;
 }

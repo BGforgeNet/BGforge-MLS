@@ -6,7 +6,8 @@
         "noEmit": true,
         "tsBuildInfoFile": "../tmp/binary-lib.tsbuildinfo",
         "paths": {
-            "@bgforge/binary": ["./src/index.ts"]
+            "@bgforge/binary": ["./src/index.ts"],
+            "@bgforge/binary/core": ["./src/core/index.ts"]
         }
     },
     "include": ["src", "test"]

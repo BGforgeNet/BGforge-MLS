@@ -35,6 +35,8 @@ export default defineConfig({
             "@bgforge/animation/group-labels": path.resolve(import.meta.dirname, "../animation/src/group-labels.ts"),
             "@bgforge/animation": path.resolve(import.meta.dirname, "../animation/src/index.ts"),
             "@bgforge/bcs": path.resolve(import.meta.dirname, "../compilers/bcs/src/index.ts"),
+            // Subpath before the barrel, for the reason spelled out for @bgforge/image below.
+            "@bgforge/binary/core": path.resolve(import.meta.dirname, "../binary/src/core/index.ts"),
             "@bgforge/binary": path.resolve(import.meta.dirname, "../binary/src/index.ts"),
             // The webview's browser-safe subpath before the barrel, for the reason spelled out for @bgforge/image
             // below.

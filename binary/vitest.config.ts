@@ -5,6 +5,8 @@ import { coverageConfig } from "../scripts/utils/src/vitest-coverage-config.ts";
 export default defineConfig({
     resolve: {
         alias: {
+            // The subpath before the barrel: vite matches an alias on `key + "/"`, so the barrel would capture it.
+            "@bgforge/binary/core": path.resolve(import.meta.dirname, "./src/core/index.ts"),
             "@bgforge/binary": path.resolve(import.meta.dirname, "./src/index.ts"),
         },
     },

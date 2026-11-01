@@ -1,11 +1,11 @@
 #!/bin/bash
 
-# Build every package bundle. Independent of each other, so they run in parallel.
+# Build the core wasm, then every package bundle. The bundles are independent of each other, so they run in parallel.
 #
 # They are independent because client/ and server/ reach their workspace dependencies through tsconfig
 # `paths` that point at the sibling's `src/`, which esbuild honours - so no bundle here consumes another's
-# out/. The one real ordering constraint is upstream of this script: `build:grammar` must have run, since
-# the format CLI's post-build step copies the grammar WASMs into format/out.
+# out/. Besides the core, which builds first below, the one ordering constraint is upstream of this script:
+# `build:grammar` must have run, since the format CLI's post-build step copies the grammar WASMs into format/out.
 #
 # Serially this spent well under one core's worth of CPU per second of wall; the machine was idle for most of it.
 
@@ -25,6 +25,11 @@ mkdir -p "$LOG_DIR"
 
 # shellcheck source=scripts/parallel-lib.sh
 source "$SCRIPT_DIR/parallel-lib.sh"
+
+# The Rust core's wasm module first: the bundles below embed binary/wasm/formats-ie.wasm, so it must exist before
+# any of them starts.
+step "Building the core wasm"
+pnpm core:build
 
 # The E2E test bundle rides with the client build rather than taking a slot of its own: both write under
 # client/out, and it costs under a tenth of a second, so pairing them removes the only two jobs here that

@@ -4,16 +4,16 @@ See also: [docs/development.md](../docs/development.md) | [docs/architecture.md]
 
 ## Main commands
 
-| Command              | Description                                                                   |
-| -------------------- | ----------------------------------------------------------------------------- |
-| `pnpm build`         | Default repo-wide build: client, server, webviews, TS plugin, CLIs            |
-| `pnpm build:all`     | Full build: `pnpm build` plus tree-sitter grammars and editor bundles         |
-| `pnpm test`          | Dev-loop suite from `test.sh`: every category, shallow - no coverage, sweeps  |
-| `pnpm test:all`      | Close-out gate: adds coverage, the external-corpus sweep, the full SSL sweeps |
-| `pnpm test:e2e`      | E2E tests (requires `pnpm build` first and host Electron libraries)           |
-| `pnpm test:grammars` | Grammar tests (generate, lint, corpus, highlight, parse, format)              |
-| `pnpm package`       | Create VSIX package                                                           |
-| `pnpm dev:web`       | Run the extension in VS Code for the Web (code-server) for fast change review |
+| Command              | Description                                                                            |
+| -------------------- | -------------------------------------------------------------------------------------- |
+| `pnpm build`         | Default repo-wide build: the core wasm, then client, server, webviews, TS plugin, CLIs |
+| `pnpm build:all`     | Full build: `pnpm build` plus tree-sitter grammars and editor bundles                  |
+| `pnpm test`          | Dev-loop suite from `test.sh`: every category, shallow - no coverage, sweeps           |
+| `pnpm test:all`      | Close-out gate: adds coverage, the external-corpus sweep, the full SSL sweeps          |
+| `pnpm test:e2e`      | E2E tests (requires `pnpm build` first and host Electron libraries)                    |
+| `pnpm test:grammars` | Grammar tests (generate, lint, corpus, highlight, parse, format)                       |
+| `pnpm package`       | Create VSIX package                                                                    |
+| `pnpm dev:web`       | Run the extension in VS Code for the Web (code-server) for fast change review          |
 
 ### Excluded from `pnpm build`
 
@@ -114,7 +114,7 @@ pnpm test:cli                              # Exit codes and diff output
 | `test-external.sh`                    | Clone external repos and run format/idempotency tests against them. Also provides fixtures for integration tests. Read-only: the formatter runs in `--check-idempotency` mode and exclusions are passed as `--exclude-from`, so it runs beside the other corpus suites.                                                                                                                                                                                 |
 | `test-e2e.sh`                         | E2E test runner.                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | `build-grammar.sh`                    | Build all tree-sitter grammars to WASM sequentially to avoid tree-sitter cache races, copy to server/out and format/out, generate SyntaxType enums in parallel.                                                                                                                                                                                                                                                                                         |
-| `build-packages.sh`                   | Build every package bundle, in parallel. Needs a prior `pnpm build:grammar`, because the format CLI's post-build step copies the grammar WASMs into `format/out`.                                                                                                                                                                                                                                                                                       |
+| `build-packages.sh`                   | Build the core wasm, then every package bundle in parallel. Needs a prior `pnpm build:grammar`, because the format CLI's post-build step copies the grammar WASMs into `format/out`.                                                                                                                                                                                                                                                                    |
 | `build-base-server.sh`                | esbuild bundle for the LSP server. Uses `--banner`/`--define` for import.meta.url patching.                                                                                                                                                                                                                                                                                                                                                             |
 | `build-base-client.sh`                | esbuild bundle for the client. Copies codicons font assets to `client/out/codicons/`.                                                                                                                                                                                                                                                                                                                                                                   |
 | `build-base-webviews.sh`              | esbuild bundles for the webview UIs, through `build-webviews.mjs`.                                                                                                                                                                                                                                                                                                                                                                                      |
