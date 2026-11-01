@@ -11,6 +11,10 @@ crate-type = ["cdylib"]
 
 [dependencies]
 formats-ie = { path = "../formats-ie" }
+# The boundary's small JSON (layout, diagnostics, values, ops) is parsed and written here, at the edge; the library
+# carries no serialization dependency.
+serde = { version = "=1.0.229", features = ["derive"] }
+serde_json = "=1.0.154"
 
 [lints]
 workspace = true

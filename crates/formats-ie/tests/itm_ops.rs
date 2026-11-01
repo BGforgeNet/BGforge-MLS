@@ -80,6 +80,137 @@ fn adding_an_effect_appends_it_to_its_owner_as_typescript_does() {
 }
 
 #[test]
+fn inserting_an_effect_inside_its_owner_matches_the_typescript_insert_before() {
+    let mut doc = doc(&fixture("two-abilities.itm"));
+    assert_eq!(doc.insert_effect(Owner::Ability(0), 1), Ok(2));
+    assert_eq!(doc.bytes(), fixture("two-abilities.insert-effect-before-2.itm"));
+}
+
+#[test]
+fn inserting_an_effect_at_its_owners_count_is_adding_it() {
+    let mut doc = doc(&fixture("two-abilities.itm"));
+    assert_eq!(doc.insert_effect(Owner::Ability(1), 1), Ok(4));
+    assert_eq!(doc.bytes(), fixture("two-abilities.add-effect-ability-1.itm"));
+}
+
+#[test]
+fn duplicating_an_effect_copies_it_into_its_owner_as_typescript_does() {
+    let mut doc = doc(&fixture("two-abilities.itm"));
+    assert_eq!(doc.duplicate_effect(0), Ok(1));
+    assert_eq!(doc.bytes(), fixture("two-abilities.duplicate-effect-0.itm"));
+}
+
+#[test]
+fn moving_an_effect_by_one_inside_its_owner_swaps_it_as_typescript_does() {
+    let mut doc = doc(&fixture("two-abilities.itm"));
+    doc.move_effect(2, 1).unwrap();
+    assert_eq!(doc.bytes(), fixture("two-abilities.reorder-effect-2-up.itm"));
+}
+
+#[test]
+fn an_effect_cannot_move_out_of_its_owners_range() {
+    let mut doc = doc(&fixture("two-abilities.itm"));
+    let before = doc.clone();
+    // Ability 0 owns effects 1 and 2; effect 3 is ability 1's, effect 0 the equipping range's.
+    assert_eq!(doc.move_effect(1, 3).map_err(|d| d.code), Err(Code::IndexOutOfRange));
+    assert_eq!(doc.move_effect(2, 0).map_err(|d| d.code), Err(Code::IndexOutOfRange));
+    assert_eq!(doc.move_effect(0, 1).map_err(|d| d.code), Err(Code::IndexOutOfRange));
+    assert_eq!(doc, before);
+}
+
+#[test]
+fn duplicating_an_ability_copies_it_and_its_effects_as_typescript_does() {
+    let mut doc = doc(&fixture("two-abilities.itm"));
+    assert_eq!(doc.duplicate_ability(0), Ok(1));
+    assert_eq!(doc.bytes(), fixture("two-abilities.duplicate-ability-0.itm"));
+}
+
+#[test]
+fn moving_an_ability_by_one_swaps_it_and_its_effects_as_typescript_does() {
+    let expected = fixture("two-abilities.reorder-ability-0-down.itm");
+    let mut down = doc(&fixture("two-abilities.itm"));
+    down.move_ability(0, 1).unwrap();
+    assert_eq!(down.bytes(), expected);
+    let mut up = doc(&fixture("two-abilities.itm"));
+    up.move_ability(1, 0).unwrap();
+    assert_eq!(up.bytes(), expected);
+}
+
+/// The fixture with a third ability, range 7, owning one effect of opcode 9 after the others.
+fn three_abilities() -> Doc {
+    let mut doc = doc(&fixture("two-abilities.itm"));
+    assert_eq!(doc.insert_ability(2), Ok(2));
+    assert_eq!(doc.add_effect(Owner::Ability(2)), Ok(4));
+    for (place, name, value) in [(Place::Ability(2), "range", 7), (Place::Effect(4), "opcode", 9)] {
+        doc.set(place, name, &Value::Int(value))
+            .unwrap_or_else(|refused| panic!("{refused}"));
+    }
+    doc
+}
+
+fn get(doc: &Doc, place: Place, name: &str) -> Value {
+    doc.get(place, name).unwrap_or_else(|refused| panic!("{refused}"))
+}
+
+fn opcodes(doc: &Doc) -> Vec<Value> {
+    let SectionState::Readable { count, .. } = doc.effects() else {
+        panic!("effects unreadable");
+    };
+    (0..count).map(|i| get(doc, Place::Effect(i), "opcode")).collect()
+}
+
+fn ability(doc: &Doc, i: usize) -> [Value; 3] {
+    ["range", "featureBlockIndex", "featureBlockCount"].map(|name| get(doc, Place::Ability(i), name))
+}
+
+#[test]
+fn moving_an_ability_past_others_lays_the_effects_out_in_the_new_order() {
+    let source = three_abilities();
+    let mut doc = source.clone();
+    doc.move_ability(2, 0).unwrap();
+    let int = Value::Int;
+    // Equipping effect 1, then ability 2's effect 9, then ability 0's 2 and 3, then ability 1's 4.
+    assert_eq!(opcodes(&doc), [1, 9, 2, 3, 4].map(int));
+    assert_eq!(ability(&doc, 0), [int(7), int(1), int(1)]);
+    assert_eq!(ability(&doc, 1), [int(5), int(2), int(2)]);
+    assert_eq!(ability(&doc, 2), [int(6), int(4), int(1)]);
+    doc.move_ability(0, 2).unwrap();
+    assert_eq!(doc.bytes(), source.bytes());
+}
+
+#[test]
+fn inserting_an_ability_adds_a_zeroed_record_owning_no_effects() {
+    let source = fixture("two-abilities.itm");
+    let mut doc = doc(&source);
+    assert_eq!(doc.insert_ability(1), Ok(1));
+    let int = Value::Int;
+    assert_eq!(ability(&doc, 0), [int(5), int(1), int(2)]);
+    // Its range starts where ability 0's ends.
+    assert_eq!(ability(&doc, 1), [int(0), int(3), int(0)]);
+    assert_eq!(ability(&doc, 2), [int(6), int(3), int(1)]);
+    assert_eq!(doc.get(Place::Ability(1), "attackType"), Ok(int(0)));
+    assert_eq!(doc.abilities(), SectionState::Readable { offset: 0x72, count: 3 });
+    let bytes = doc.bytes();
+    assert_eq!(bytes.len(), source.len() + 0x38);
+    assert_eq!(bytes[0x72 + 0x38..0x72 + 0x38 + 0x1e], [0; 0x1e]);
+    // The effects move down by one ability record and are otherwise untouched.
+    assert_eq!(bytes[0xe2 + 0x38..], source[0xe2..]);
+}
+
+#[test]
+fn effect_ranges_are_read_from_the_header_and_each_ability() {
+    let doc = doc(&fixture("two-abilities.itm"));
+    assert_eq!(
+        doc.effect_ranges(),
+        [
+            (Owner::Equipping, 0, 1),
+            (Owner::Ability(0), 1, 2),
+            (Owner::Ability(1), 3, 1)
+        ]
+    );
+}
+
+#[test]
 fn an_op_on_a_missing_record_is_refused_and_changes_nothing() {
     let mut doc = doc(&fixture("two-abilities.itm"));
     let before = doc.clone();
@@ -89,6 +220,20 @@ fn an_op_on_a_missing_record_is_refused_and_changes_nothing() {
         doc.add_effect(Owner::Ability(2)).map_err(|d| d.code),
         Err(Code::IndexOutOfRange)
     );
+    let refused = [
+        doc.insert_ability(3).map(|_| ()),
+        doc.duplicate_ability(2).map(|_| ()),
+        doc.move_ability(0, 2),
+        doc.move_ability(2, 0),
+        doc.insert_effect(Owner::Ability(2), 0).map(|_| ()),
+        doc.insert_effect(Owner::Ability(0), 3).map(|_| ()),
+        doc.duplicate_effect(4).map(|_| ()),
+        doc.move_effect(4, 3),
+        doc.move_effect(3, 4),
+    ];
+    for result in refused {
+        assert_eq!(result.map_err(|d| d.code), Err(Code::IndexOutOfRange));
+    }
     assert_eq!(doc, before);
 }
 
@@ -115,6 +260,12 @@ fn an_unreadable_section_refuses_encode_and_ops() {
     assert_eq!(doc.encode().map_err(|d| d.code), Err(Code::SectionUnreadable));
     assert_eq!(
         doc.add_effect(Owner::Equipping).map_err(|d| d.code),
+        Err(Code::SectionUnreadable)
+    );
+    assert_eq!(doc.insert_ability(0).map_err(|d| d.code), Err(Code::SectionUnreadable));
+    assert_eq!(doc.move_ability(0, 1).map_err(|d| d.code), Err(Code::SectionUnreadable));
+    assert_eq!(
+        doc.duplicate_effect(0).map_err(|d| d.code),
         Err(Code::SectionUnreadable)
     );
 }

@@ -1,0 +1,247 @@
+/**
+ * The boundary between the Rust core built for wasm32 (`crates/formats-ie-wasm`) and its TypeScript hosts: the
+ * binary editor's worker, the language server and this package's CLI. One declaration, two implementations: the
+ * Rust exports and the TypeScript shim in `./wasm.ts`. A change here changes both, and the smoke test under
+ * `binary/test/core/` runs the real module against these types.
+ *
+ * Conventions:
+ *
+ * - Raw C ABI, no bindgen glue. The module exports `memory` and takes no imports.
+ * - Bytes in: the host calls `alloc(n)`, copies into `memory` at the returned address, calls, then `dealloc(p, n)`.
+ * - Output: one buffer per instance, read through `out_ptr()` and `out_len()`, replaced by the next call. The host
+ *   copies it out before its next call: memory growth detaches every view over `memory.buffer`.
+ * - Every `core_*` and `doc_*` export returns a `Status`. What the output buffer holds depends on it: on `Refused`
+ *   a JSON `Diagnostic[]`, on `BadHandle` and `BadInput` a UTF-8 message, on `Ok` what the export's row says.
+ * - Text and JSON cross as UTF-8. A string field's value crosses as its bytes (`chars`), never as text: a resource
+ *   reference may hold bytes that are not text.
+ * - A handle is a `u32`: the slot's generation in the high 16 bits, its index in the low 16. Freeing a slot bumps
+ *   its generation, so a stale handle fails with `BadHandle` instead of addressing the slot's next document.
+ * - Section ids are per format, from `core_info()`: the header is always section 0 with one record; the others
+ *   follow the format's topology order (ITM: 1 abilities, 2 effects). Fields are addressed by their spec name.
+ * - Single-threaded; the core keeps its state in thread-local cells and never calls back into the host.
+ *
+ * Exports and what `Ok` leaves in the output buffer:
+ *
+ * | Export                                              | Output on Ok              |
+ * | --------------------------------------------------- | ------------------------- |
+ * | `alloc(n) -> ptr`, `dealloc(ptr, n)`                | (not a Status call)       |
+ * | `out_ptr() -> ptr`, `out_len() -> u32`              | (not a Status call)       |
+ * | `core_info()`                                       | JSON `CoreInfo`           |
+ * | `doc_open(bytes, len, format, formatLen)`           | JSON `Opened`             |
+ * | `doc_free(h)`                                       | empty                     |
+ * | `doc_bytes(h)`                                      | the working bytes, raw    |
+ * | `doc_layout(h)`                                     | JSON `Layout`             |
+ * | `doc_get(h, section, index, name, nameLen)`         | JSON `Value`              |
+ * | `doc_set(h, section, index, name, nameLen, v, vLen)`| empty                     |
+ * | `doc_op(h, op, opLen)`                              | JSON `OpResult`           |
+ * | `doc_validate(h)`                                   | JSON `Diagnostic[]`       |
+ * | `doc_write(h)`                                      | the encoded bytes, raw    |
+ * | `doc_replace_bytes(h, bytes, len)`                  | JSON `DocState`           |
+ * | `doc_group_begin(h)`, `doc_group_end(h)`            | empty                     |
+ * | `doc_undo(h)`, `doc_redo(h)`                        | JSON `DocState`           |
+ * | `doc_journal(h)`                                    | JSON `Journal`            |
+ * | `doc_mark_saved(h)`                                 | empty                     |
+ *
+ * Semantics the Rust side guarantees:
+ *
+ * - `doc_open` refuses only bytes that are not a file of the format at all: wrong signature or version, or shorter
+ *   than the header (`Refused`, one `not-format` diagnostic). Everything else opens. A section whose records lie
+ *   outside the file is `unreadable` and reported as an error diagnostic; its records cannot be addressed, and
+ *   `structureEditable` is false while any section is unreadable. Fields of readable sections stay editable.
+ * - `doc_set` refuses with one diagnostic and changes nothing: an unknown field, an index past the count, a
+ *   structure or identity field (`readonly`), a value of the wrong kind, out of the codec's range, or a string
+ *   longer than the field or not printable ASCII.
+ * - `doc_write` re-lays the document out canonically (header, then each section in topology order), recomputes the
+ *   derived offsets and counts, and copies every other byte as decoded or set. It refuses with every `error`
+ *   diagnostic when any section is unreadable; warnings never block it.
+ * - Journal: every successful `doc_set`, `doc_op` and `doc_replace_bytes` outside a group is one undo step; the
+ *   calls between `doc_group_begin` and `doc_group_end` are one step. A nested `doc_group_begin` is `BadInput`.
+ *   `doc_undo` and `doc_redo` restore the exact working bytes. With nothing to undo or redo they return `Refused`
+ *   with an empty array. `dirty` is whether the journal position differs from the one `doc_mark_saved` recorded
+ *   (initially the open).
+ * - `doc_op` refuses, with the document unchanged, when `structureEditable` is false, a record or owner does not
+ *   exist, the effect ranges would stop tiling the effect list, or a count or offset field could not hold the
+ *   result.
+ */
+
+/** Return value of every `core_*` and `doc_*` export. */
+export const Status = {
+    /** The call did what its row says; the output buffer holds the row's output. */
+    Ok: 0,
+    /** The core declined; the output buffer holds a JSON `Diagnostic[]` saying why (empty for undo/redo at an end). */
+    Refused: 1,
+    /** The handle is freed, stale or never issued; the output buffer holds a UTF-8 message. */
+    BadHandle: 2,
+    /** An argument did not parse (malformed JSON, an unknown op or format, a nested group); UTF-8 message. */
+    BadInput: 3,
+} as const;
+export type Status = (typeof Status)[keyof typeof Status];
+
+/**
+ * The raw export table of the module, as the instance's `exports` presents it. The memory is typed by the one
+ * member the hosts read, so this package needs no WebAssembly type library.
+ */
+export interface CoreExports {
+    readonly memory: { readonly buffer: ArrayBuffer };
+    alloc(n: number): number;
+    dealloc(p: number, n: number): void;
+    out_ptr(): number;
+    out_len(): number;
+    core_info(): Status;
+    doc_open(bytes: number, len: number, format: number, formatLen: number): Status;
+    doc_free(h: number): Status;
+    doc_bytes(h: number): Status;
+    doc_layout(h: number): Status;
+    doc_get(h: number, section: number, index: number, name: number, nameLen: number): Status;
+    doc_set(
+        h: number,
+        section: number,
+        index: number,
+        name: number,
+        nameLen: number,
+        value: number,
+        valueLen: number,
+    ): Status;
+    doc_op(h: number, op: number, opLen: number): Status;
+    doc_validate(h: number): Status;
+    doc_write(h: number): Status;
+    doc_replace_bytes(h: number, bytes: number, len: number): Status;
+    doc_group_begin(h: number): Status;
+    doc_group_end(h: number): Status;
+    doc_undo(h: number): Status;
+    doc_redo(h: number): Status;
+    doc_journal(h: number): Status;
+    doc_mark_saved(h: number): Status;
+}
+
+/** `core_info()`: the formats this build serves. */
+export interface CoreInfo {
+    readonly formats: readonly FormatInfo[];
+}
+
+export interface FormatInfo {
+    /** The format id `doc_open` takes: the lowercase extension (`"itm"`). */
+    readonly id: string;
+    /** Hash of the spec export the tables were generated from (`crates/formats-ie/spec/<id>.json`, `hash`). */
+    readonly specHash: string;
+    /** Section id == array index; the header is first. */
+    readonly sections: readonly SectionInfo[];
+}
+
+export interface SectionInfo {
+    readonly id: number;
+    /** The topology's section name (`"header"`, `"abilities"`, `"effects"`). */
+    readonly name: string;
+    readonly recordSize: number;
+}
+
+/** Where the document's records lie right now. Re-read after every call that returns a `DocState` or `OpResult`. */
+export interface Layout {
+    /** Section id == array index. */
+    readonly sections: readonly Section[];
+    /** Formats with a flat effect list: who owns which run of it. Absent for other formats. */
+    readonly effectRanges?: readonly EffectRange[];
+    /** False while any section is unreadable; `doc_op` is refused then. */
+    readonly structureEditable: boolean;
+}
+
+export type Section =
+    | {
+          readonly id: number;
+          readonly name: string;
+          readonly recordSize: number;
+          readonly state: "readable";
+          /** Byte offset of the first record in the working bytes. The header's is 0. */
+          readonly offset: number;
+          /** Number of records. The header's is 1. */
+          readonly count: number;
+      }
+    | {
+          readonly id: number;
+          readonly name: string;
+          readonly recordSize: number;
+          /** The records lie outside the file; a diagnostic from the open says why. */
+          readonly state: "unreadable";
+      };
+
+/** A run of the flat effect list and the record that owns it (the header as section 0, index 0). */
+export interface EffectRange {
+    readonly ownerSection: number;
+    readonly ownerIndex: number;
+    readonly start: number;
+    readonly count: number;
+}
+
+export type Severity = "error" | "warning";
+
+/** One finding about a document or one refused call. `code` is the closed set `crates/formats-ie/src/diagnostic.rs` spells. */
+export interface Diagnostic {
+    readonly severity: Severity;
+    readonly code: string;
+    readonly message: string;
+    /** Absent for a finding about the whole file. */
+    readonly path?: DiagnosticPath;
+}
+
+export interface DiagnosticPath {
+    readonly section: number;
+    /** Absent for the header or a whole section. */
+    readonly index?: number;
+    /** Absent for a whole record. */
+    readonly field?: string;
+}
+
+/** A field's value crossing in either direction. */
+export type Value =
+    | { readonly kind: "int"; readonly value: number }
+    | { readonly kind: "chars"; readonly bytes: readonly number[] }
+    | { readonly kind: "ints"; readonly values: readonly number[] };
+
+export interface DocState {
+    readonly layout: Layout;
+    /** Every finding of the (re)read: the open's, or the replaced bytes'. Empty after undo and redo. */
+    readonly diagnostics: readonly Diagnostic[];
+}
+
+export interface Opened extends DocState {
+    readonly handle: number;
+}
+
+export interface Journal {
+    readonly dirty: boolean;
+    readonly canUndo: boolean;
+    readonly canRedo: boolean;
+}
+
+/**
+ * A structure operation. `section` names the records operated on; a child op names the owning record and the
+ * child section (ITM: effects owned by the header or an ability). Positions are indexes within the section, or
+ * within the owner's range for a child section.
+ */
+export type Op =
+    /** Append a zeroed record to `section`. */
+    | { readonly op: "add"; readonly section: number }
+    /** Insert a zeroed record at position `at` of `section`. */
+    | { readonly op: "insert"; readonly section: number; readonly at: number }
+    /** Remove record `index` and, for a record that owns a range, the children it owns. */
+    | { readonly op: "remove"; readonly section: number; readonly index: number }
+    /** Insert a copy of record `index` right after it, children included. */
+    | { readonly op: "duplicate"; readonly section: number; readonly index: number }
+    /** Move record `index` to position `to`, within its owner's range for a child section. */
+    | { readonly op: "reorder"; readonly section: number; readonly index: number; readonly to: number }
+    /** Append a zeroed child record to the owner's range of `section`. */
+    | { readonly op: "addChild"; readonly ownerSection: number; readonly ownerIndex: number; readonly section: number }
+    /** Insert a zeroed child record at position `at` of the owner's range of `section`. */
+    | {
+          readonly op: "insertChild";
+          readonly ownerSection: number;
+          readonly ownerIndex: number;
+          readonly section: number;
+          readonly at: number;
+      };
+
+export interface OpResult {
+    readonly layout: Layout;
+    /** The flat index, within its section, of the record the op created: add, insert, duplicate, addChild, insertChild. */
+    readonly index?: number;
+}

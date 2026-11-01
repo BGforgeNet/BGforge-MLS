@@ -6,18 +6,34 @@
 )]
 //! `formats-ie` built for `wasm32-unknown-unknown` behind a raw C ABI, for the editor and the language server.
 //!
-//! The host writes an input into memory it got from [`alloc`], calls a decoder, and reads the result (the output,
+//! The host writes an input into memory it got from [`alloc`], calls an export, and reads the result (the output,
 //! or the reason for a refusal) from the one buffer [`out_ptr`] and [`out_len`] describe, which the next call
-//! replaces.
+//! replaces. The `core_*` and `doc_*` exports implement the boundary `binary/src/core/boundary.ts` declares: each
+//! returns a status, and the output holds what that declaration's row says. The store behind them is
+//! [`formats_ie::store`]; this crate only moves bytes and JSON across.
+//!
+//! A panic traps the instance: the module builds with `panic = "abort"`, and this target has no host to unwind
+//! into, so an export cannot catch one. A host treats a trap as the instance lost.
 
 use std::alloc::Layout;
 use std::cell::RefCell;
 
-use formats_ie::itm::decode;
+use formats_ie::diagnostic::{Diagnostic, Severity};
+use formats_ie::itm::{SectionState, Value, decode};
+use formats_ie::store::{self, Failure, Op, Store};
+use serde::{Deserialize, Serialize};
 
 thread_local! {
     static OUT: RefCell<Vec<u8>> = const { RefCell::new(Vec::new()) };
+    static STORE: RefCell<Store> = const { RefCell::new(Store::new()) };
 }
+
+/// The boundary's `Status` values, copied from its declaration; the smoke test `binary/test/core/exports.test.ts`
+/// asserts every status against it.
+const OK: u32 = 0;
+const REFUSED: u32 = 1;
+const BAD_HANDLE: u32 = 2;
+const BAD_INPUT: u32 = 3;
 
 /// Allocates `n` bytes for the host to write an input into; null for zero bytes or a length the allocator refuses.
 #[unsafe(no_mangle)]
@@ -100,4 +116,570 @@ pub unsafe extern "C" fn itm_decode(p: *const u8, n: usize) -> i32 {
     };
     OUT.with(|out| *out.borrow_mut() = output);
     status
+}
+
+/// The formats this build serves, as JSON `CoreInfo`.
+#[unsafe(no_mangle)]
+pub extern "C" fn core_info() -> u32 {
+    let formats = store::formats()
+        .into_iter()
+        .map(|format| WireFormat {
+            id: format.id,
+            spec_hash: format.spec_hash,
+            sections: format
+                .sections
+                .iter()
+                .zip(0..)
+                .map(|(section, id)| WireSectionInfo {
+                    id,
+                    name: section.id.as_str(),
+                    record_size: section.record_size,
+                })
+                .collect(),
+        })
+        .collect();
+    reply(json(&WireCoreInfo { formats }))
+}
+
+/// Opens the bytes `bytes..bytes + len` as a document of the format named by the UTF-8 `format..format +
+/// format_len`; JSON `Opened` on success.
+///
+/// # Safety
+///
+/// Both ranges must be memory the host wrote through [`alloc`] and has not freed.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn doc_open(bytes: *const u8, len: usize, format: *const u8, format_len: usize) -> u32 {
+    // SAFETY: forwarded contract.
+    let bytes = unsafe { input(bytes, len) };
+    // SAFETY: forwarded contract.
+    let format = unsafe { input(format, format_len) };
+    reply(with_store(|store| {
+        let (handle, diagnostics) = store.open(text(format)?, bytes)?;
+        json(&WireOpened {
+            handle,
+            layout: wire_layout(store, handle)?,
+            diagnostics: wire_diagnostics(&diagnostics),
+        })
+    }))
+}
+
+/// Frees a document; the output is empty.
+#[unsafe(no_mangle)]
+pub extern "C" fn doc_free(h: u32) -> u32 {
+    reply(with_store(|store| store.free(h).map(|()| Vec::new())))
+}
+
+/// The working bytes, raw.
+#[unsafe(no_mangle)]
+pub extern "C" fn doc_bytes(h: u32) -> u32 {
+    reply(with_store(|store| store.bytes(h).map(<[u8]>::to_vec)))
+}
+
+/// Where the document's records lie, as JSON `Layout`.
+#[unsafe(no_mangle)]
+pub extern "C" fn doc_layout(h: u32) -> u32 {
+    reply(with_store(|store| json(&wire_layout(store, h)?)))
+}
+
+/// A field of record `index` of `section`, named by the UTF-8 `name..name + name_len`, as JSON `Value`.
+///
+/// # Safety
+///
+/// `name..name + name_len` must be memory the host wrote through [`alloc`] and has not freed.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn doc_get(h: u32, section: u32, index: u32, name: *const u8, name_len: usize) -> u32 {
+    // SAFETY: forwarded contract.
+    let name = unsafe { input(name, name_len) };
+    reply(with_store(|store| {
+        let value = store.get(h, section, wide(index)?, text(name)?)?;
+        json(&WireValue::from(value))
+    }))
+}
+
+/// Sets a field of record `index` of `section` to the JSON `Value` in `value..value + value_len`; the output is
+/// empty.
+///
+/// # Safety
+///
+/// Both ranges must be memory the host wrote through [`alloc`] and has not freed.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn doc_set(
+    h: u32,
+    section: u32,
+    index: u32,
+    name: *const u8,
+    name_len: usize,
+    value: *const u8,
+    value_len: usize,
+) -> u32 {
+    // SAFETY: forwarded contract.
+    let name = unsafe { input(name, name_len) };
+    // SAFETY: forwarded contract.
+    let value = unsafe { input(value, value_len) };
+    reply(with_store(|store| {
+        let value: WireValue = parse(value, "value")?;
+        store.set(h, section, wide(index)?, text(name)?, &value.into())?;
+        Ok(Vec::new())
+    }))
+}
+
+/// Runs the JSON `Op` in `op..op + op_len`; JSON `OpResult` on success.
+///
+/// # Safety
+///
+/// `op..op + op_len` must be memory the host wrote through [`alloc`] and has not freed.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn doc_op(h: u32, op: *const u8, op_len: usize) -> u32 {
+    // SAFETY: forwarded contract.
+    let op = unsafe { input(op, op_len) };
+    reply(with_store(|store| {
+        let op: WireOp = parse(op, "op")?;
+        let index = store.op(h, &op.into())?;
+        json(&WireOpResult {
+            layout: wire_layout(store, h)?,
+            index,
+        })
+    }))
+}
+
+/// Every finding about the document as it stands, as JSON `Diagnostic[]`.
+#[unsafe(no_mangle)]
+pub extern "C" fn doc_validate(h: u32) -> u32 {
+    reply(with_store(|store| json(&wire_diagnostics(&store.validate(h)?))))
+}
+
+/// The document encoded canonically, raw.
+#[unsafe(no_mangle)]
+pub extern "C" fn doc_write(h: u32) -> u32 {
+    reply(with_store(|store| store.write(h)))
+}
+
+/// Replaces the document with a fresh read of `bytes..bytes + len`, one undo step; JSON `DocState` on success.
+///
+/// # Safety
+///
+/// `bytes..bytes + len` must be memory the host wrote through [`alloc`] and has not freed.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn doc_replace_bytes(h: u32, bytes: *const u8, len: usize) -> u32 {
+    // SAFETY: forwarded contract.
+    let bytes = unsafe { input(bytes, len) };
+    reply(with_store(|store| {
+        let diagnostics = store.replace_bytes(h, bytes)?;
+        doc_state(store, h, &diagnostics)
+    }))
+}
+
+/// Opens a group: the calls until [`doc_group_end`] are one undo step. The output is empty.
+#[unsafe(no_mangle)]
+pub extern "C" fn doc_group_begin(h: u32) -> u32 {
+    reply(with_store(|store| store.group_begin(h).map(|()| Vec::new())))
+}
+
+/// Closes the open group. The output is empty.
+#[unsafe(no_mangle)]
+pub extern "C" fn doc_group_end(h: u32) -> u32 {
+    reply(with_store(|store| store.group_end(h).map(|()| Vec::new())))
+}
+
+/// Steps the journal back; JSON `DocState` with no diagnostics on success.
+#[unsafe(no_mangle)]
+pub extern "C" fn doc_undo(h: u32) -> u32 {
+    reply(with_store(|store| {
+        store.undo(h)?;
+        doc_state(store, h, &[])
+    }))
+}
+
+/// Steps the journal forward; JSON `DocState` with no diagnostics on success.
+#[unsafe(no_mangle)]
+pub extern "C" fn doc_redo(h: u32) -> u32 {
+    reply(with_store(|store| {
+        store.redo(h)?;
+        doc_state(store, h, &[])
+    }))
+}
+
+/// Whether the document is dirty and can undo or redo, as JSON `Journal`.
+#[unsafe(no_mangle)]
+pub extern "C" fn doc_journal(h: u32) -> u32 {
+    reply(with_store(|store| {
+        let journal = store.journal(h)?;
+        json(&WireJournal {
+            dirty: journal.dirty,
+            can_undo: journal.can_undo,
+            can_redo: journal.can_redo,
+        })
+    }))
+}
+
+/// Records the current journal position as the saved one. The output is empty.
+#[unsafe(no_mangle)]
+pub extern "C" fn doc_mark_saved(h: u32) -> u32 {
+    reply(with_store(|store| store.mark_saved(h).map(|()| Vec::new())))
+}
+
+fn with_store<T>(call: impl FnOnce(&mut Store) -> T) -> T {
+    STORE.with(|store| call(&mut store.borrow_mut()))
+}
+
+/// Puts a call's output in the buffer and returns its status: the output on success, the diagnostics as JSON on a
+/// refusal, a message otherwise.
+fn reply(result: Result<Vec<u8>, Failure>) -> u32 {
+    let (status, output) = match result {
+        Ok(output) => (OK, output),
+        Err(Failure::Refused(diagnostics)) => match json(&wire_diagnostics(&diagnostics)) {
+            Ok(output) => (REFUSED, output),
+            Err(failure) => (BAD_INPUT, failure.to_string().into_bytes()),
+        },
+        Err(failure @ Failure::BadHandle(_)) => (BAD_HANDLE, failure.to_string().into_bytes()),
+        Err(failure @ Failure::BadInput(_)) => (BAD_INPUT, failure.to_string().into_bytes()),
+    };
+    OUT.with(|out| *out.borrow_mut() = output);
+    status
+}
+
+fn json(value: &impl Serialize) -> Result<Vec<u8>, Failure> {
+    serde_json::to_vec(value).map_err(|error| Failure::BadInput(format!("the reply did not encode: {error}")))
+}
+
+fn parse<'a, T: Deserialize<'a>>(bytes: &'a [u8], what: &str) -> Result<T, Failure> {
+    serde_json::from_slice(bytes)
+        .map_err(|error| Failure::BadInput(format!("the {what} is not valid JSON for it: {error}")))
+}
+
+fn text(bytes: &[u8]) -> Result<&str, Failure> {
+    std::str::from_utf8(bytes).map_err(|error| Failure::BadInput(format!("a name is not UTF-8: {error}")))
+}
+
+/// A record index from the host as a `usize`, which holds every `u32` on the targets this builds for.
+fn wide(index: u32) -> Result<usize, Failure> {
+    usize::try_from(index).map_err(|error| Failure::BadInput(format!("record index {index}: {error}")))
+}
+
+fn doc_state(store: &Store, h: u32, diagnostics: &[Diagnostic]) -> Result<Vec<u8>, Failure> {
+    json(&WireDocState {
+        layout: wire_layout(store, h)?,
+        diagnostics: wire_diagnostics(diagnostics),
+    })
+}
+
+fn wire_layout(store: &Store, h: u32) -> Result<WireLayout, Failure> {
+    let layout = store.layout(h)?;
+    let sections = layout
+        .sections
+        .iter()
+        .zip(0..)
+        .map(|(section, id)| {
+            let (name, record_size) = (section.info.id.as_str(), section.info.record_size);
+            match section.state {
+                SectionState::Readable { offset, count } => WireSection::Readable {
+                    id,
+                    name,
+                    record_size,
+                    offset,
+                    count,
+                },
+                SectionState::Unreadable => WireSection::Unreadable { id, name, record_size },
+            }
+        })
+        .collect();
+    let effect_ranges = layout
+        .effect_ranges
+        .iter()
+        .map(|range| WireEffectRange {
+            owner_section: range.owner_section,
+            owner_index: range.owner_index,
+            start: range.start,
+            count: range.count,
+        })
+        .collect();
+    Ok(WireLayout {
+        sections,
+        effect_ranges,
+        structure_editable: layout.structure_editable,
+    })
+}
+
+fn wire_diagnostics(diagnostics: &[Diagnostic]) -> Vec<WireDiagnostic> {
+    diagnostics
+        .iter()
+        .map(|diagnostic| WireDiagnostic {
+            severity: match diagnostic.severity {
+                Severity::Error => "error",
+                Severity::Warning => "warning",
+            },
+            code: diagnostic.code.as_str(),
+            message: diagnostic.message.clone(),
+            // Every diagnostic of an ITM names one of its own sections, which all have a number.
+            path: diagnostic.path.and_then(|path| {
+                Some(WirePath {
+                    section: store::section_number(path.section)?,
+                    index: path.index,
+                    field: path.field,
+                })
+            }),
+        })
+        .collect()
+}
+
+#[derive(Debug, Serialize)]
+struct WireCoreInfo {
+    formats: Vec<WireFormat>,
+}
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct WireFormat {
+    id: &'static str,
+    spec_hash: &'static str,
+    sections: Vec<WireSectionInfo>,
+}
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct WireSectionInfo {
+    id: u32,
+    name: &'static str,
+    record_size: usize,
+}
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct WireLayout {
+    sections: Vec<WireSection>,
+    effect_ranges: Vec<WireEffectRange>,
+    structure_editable: bool,
+}
+
+#[derive(Debug, Serialize)]
+#[serde(tag = "state", rename_all = "lowercase", rename_all_fields = "camelCase")]
+enum WireSection {
+    Readable {
+        id: u32,
+        name: &'static str,
+        record_size: usize,
+        offset: usize,
+        count: usize,
+    },
+    Unreadable {
+        id: u32,
+        name: &'static str,
+        record_size: usize,
+    },
+}
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct WireEffectRange {
+    owner_section: u32,
+    owner_index: usize,
+    start: usize,
+    count: usize,
+}
+
+#[derive(Debug, Serialize)]
+struct WireDiagnostic {
+    severity: &'static str,
+    code: &'static str,
+    message: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    path: Option<WirePath>,
+}
+
+#[derive(Debug, Serialize)]
+struct WirePath {
+    section: u32,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    index: Option<usize>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    field: Option<&'static str>,
+}
+
+#[derive(Debug, Serialize)]
+struct WireDocState {
+    layout: WireLayout,
+    diagnostics: Vec<WireDiagnostic>,
+}
+
+#[derive(Debug, Serialize)]
+struct WireOpened {
+    handle: u32,
+    layout: WireLayout,
+    diagnostics: Vec<WireDiagnostic>,
+}
+
+#[derive(Debug, Serialize)]
+struct WireOpResult {
+    layout: WireLayout,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    index: Option<usize>,
+}
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct WireJournal {
+    dirty: bool,
+    can_undo: bool,
+    can_redo: bool,
+}
+
+#[derive(Debug, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "lowercase", deny_unknown_fields)]
+enum WireValue {
+    Int { value: i64 },
+    Chars { bytes: Vec<u8> },
+    Ints { values: Vec<i64> },
+}
+
+impl From<Value> for WireValue {
+    fn from(value: Value) -> Self {
+        match value {
+            Value::Int(value) => Self::Int { value },
+            Value::Chars(bytes) => Self::Chars { bytes },
+            Value::Ints(values) => Self::Ints { values },
+        }
+    }
+}
+
+impl From<WireValue> for Value {
+    fn from(value: WireValue) -> Self {
+        match value {
+            WireValue::Int { value } => Self::Int(value),
+            WireValue::Chars { bytes } => Self::Chars(bytes),
+            WireValue::Ints { values } => Self::Ints(values),
+        }
+    }
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(
+    tag = "op",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase",
+    deny_unknown_fields
+)]
+enum WireOp {
+    Add {
+        section: u32,
+    },
+    Insert {
+        section: u32,
+        at: usize,
+    },
+    Remove {
+        section: u32,
+        index: usize,
+    },
+    Duplicate {
+        section: u32,
+        index: usize,
+    },
+    Reorder {
+        section: u32,
+        index: usize,
+        to: usize,
+    },
+    AddChild {
+        owner_section: u32,
+        owner_index: usize,
+        section: u32,
+    },
+    InsertChild {
+        owner_section: u32,
+        owner_index: usize,
+        section: u32,
+        at: usize,
+    },
+}
+
+impl From<WireOp> for Op {
+    fn from(op: WireOp) -> Self {
+        match op {
+            WireOp::Add { section } => Self::Add { section },
+            WireOp::Insert { section, at } => Self::Insert { section, at },
+            WireOp::Remove { section, index } => Self::Remove { section, index },
+            WireOp::Duplicate { section, index } => Self::Duplicate { section, index },
+            WireOp::Reorder { section, index, to } => Self::Reorder { section, index, to },
+            WireOp::AddChild {
+                owner_section,
+                owner_index,
+                section,
+            } => Self::AddChild {
+                owner_section,
+                owner_index,
+                section,
+            },
+            WireOp::InsertChild {
+                owner_section,
+                owner_index,
+                section,
+                at,
+            } => Self::InsertChild {
+                owner_section,
+                owner_index,
+                section,
+                at,
+            },
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{WireOp, WireValue, parse};
+    use formats_ie::itm::Value;
+    use formats_ie::store::{Failure, Op};
+
+    #[test]
+    fn ops_parse_from_the_boundary_json() {
+        let op: WireOp = parse(
+            br#"{"op":"insertChild","ownerSection":1,"ownerIndex":2,"section":2,"at":3}"#,
+            "op",
+        )
+        .unwrap();
+        assert_eq!(
+            Op::from(op),
+            Op::InsertChild {
+                owner_section: 1,
+                owner_index: 2,
+                section: 2,
+                at: 3
+            }
+        );
+        let op: WireOp = parse(br#"{"op":"reorder","section":1,"index":0,"to":1}"#, "op").unwrap();
+        assert_eq!(
+            Op::from(op),
+            Op::Reorder {
+                section: 1,
+                index: 0,
+                to: 1
+            }
+        );
+    }
+
+    #[test]
+    fn an_unknown_op_field_or_value_kind_is_bad_input() {
+        for json in [
+            r#"{"op":"move","section":1}"#.as_bytes(),
+            br#"{"op":"add","section":1,"at":0}"#,
+            br#"{"op":"remove","section":1,"index":-1}"#,
+        ] {
+            assert!(matches!(parse::<WireOp>(json, "op"), Err(Failure::BadInput(_))));
+        }
+        for json in [
+            r#"{"kind":"text","value":"x"}"#.as_bytes(),
+            br#"{"kind":"int","value":1.5}"#,
+            br#"{"kind":"chars","bytes":[256]}"#,
+        ] {
+            assert!(matches!(parse::<WireValue>(json, "value"), Err(Failure::BadInput(_))));
+        }
+    }
+
+    #[test]
+    fn values_cross_in_both_directions() {
+        let value: WireValue = parse(br#"{"kind":"chars","bytes":[83,87,1]}"#, "value").unwrap();
+        assert_eq!(Value::from(value), Value::Chars(vec![83, 87, 1]));
+        let out = serde_json::to_string(&WireValue::from(Value::Ints(vec![1, -2]))).unwrap();
+        assert_eq!(out, r#"{"kind":"ints","values":[1,-2]}"#);
+    }
 }

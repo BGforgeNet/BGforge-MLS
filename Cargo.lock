@@ -669,6 +669,8 @@ name = "formats-ie-wasm"
 version = "0.0.0"
 dependencies = [
  "formats-ie",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]

@@ -5,6 +5,7 @@
 //! header and each ability own a range of that flat effect list.
 
 use std::fmt;
+use std::ops::Range;
 
 use crate::diagnostic::{Code, Diagnostic, Path, SectionId};
 use crate::json;
@@ -111,6 +112,34 @@ pub enum Owner {
     Equipping,
     /// Ability `n`.
     Ability(usize),
+}
+
+/// A section as a host numbers it: its id is its position in [`sections`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct SectionInfo {
+    /// Which section.
+    pub id: SectionId,
+    /// Size of one record in bytes.
+    pub record_size: usize,
+}
+
+/// The sections in host order: the header (one record), then the topology's sections.
+#[must_use]
+pub fn sections() -> [SectionInfo; 3] {
+    [
+        SectionInfo {
+            id: SectionId::Header,
+            record_size: HEADER.size,
+        },
+        SectionInfo {
+            id: SectionId::Abilities,
+            record_size: ABILITY.size,
+        },
+        SectionInfo {
+            id: SectionId::Effects,
+            record_size: EFFECT.size,
+        },
+    ]
 }
 
 /// A decoded ITM: the file's bytes, with where each section lies.
@@ -282,6 +311,31 @@ impl Doc {
         self.abilities != SectionState::Unreadable && self.effects != SectionState::Unreadable
     }
 
+    /// The effect range each owner stores, as `(owner, start, count)`: the header's equipping range, then each
+    /// ability's while the abilities are readable. The values are as stored, whether or not they tile the list.
+    #[must_use]
+    pub fn effect_ranges(&self) -> Vec<(Owner, usize, usize)> {
+        let read = |owner, base, index: &Field, count: &Field| {
+            Some((owner, uint(&self.bytes, base, index)?, uint(&self.bytes, base, count)?))
+        };
+        // The header lies inside the file, as decode refuses anything shorter, and so does every record of a
+        // readable section: neither read can miss.
+        let mut ranges: Vec<_> = read(Owner::Equipping, 0, &HEADER_EFFECTS_INDEX, &HEADER_EFFECTS_COUNT)
+            .into_iter()
+            .collect();
+        if let SectionState::Readable { offset, count } = self.abilities {
+            ranges.extend((0..count).filter_map(|i| {
+                read(
+                    Owner::Ability(i),
+                    offset + i * ABILITY.size,
+                    &ABILITY_EFFECTS_INDEX,
+                    &ABILITY_EFFECTS_COUNT,
+                )
+            }));
+        }
+        ranges
+    }
+
     /// Reads a field of a record.
     ///
     /// # Errors
@@ -328,21 +382,112 @@ impl Doc {
             if index >= ranges.abilities.len() {
                 return Err(no_record(SectionId::Abilities, index, ranges.abilities.len()));
             }
-            let (start, count) = ranges.abilities.remove(index);
             // Out-of-list bounds clamp, as the TypeScript slice does; the partition check below refuses the result.
-            let effects = parts.effect_count();
-            let (from, to) = (
-                clamp(start, effects),
-                clamp(start + count, effects).max(clamp(start, effects)),
-            );
-            parts.effects.drain(from * EFFECT.size..to * EFFECT.size);
+            let run = span(ranges.abilities.remove(index), parts.effect_count());
+            parts.effects.drain(run.start * EFFECT.size..run.end * EFFECT.size);
             parts.abilities.drain(index * ABILITY.size..(index + 1) * ABILITY.size);
-            let mut running = ranges.equipping.1;
-            ranges.equipping.0 = 0;
-            for ability in &mut ranges.abilities {
-                ability.0 = running;
-                running += ability.1;
+            ranges.relink();
+            parts.store(&ranges)
+        })
+    }
+
+    /// Inserts a zeroed ability at position `at` (the ability count appends it) owning no effects: its range
+    /// starts where the previous ability's ends, after the equipping effects for the first. Every ability's range
+    /// is then re-derived as a running offset, as [`Doc::remove_ability`] does. Returns `at`. The TypeScript
+    /// editor's add and insert instead seed the new ability with one zeroed effect.
+    ///
+    /// # Errors
+    ///
+    /// A diagnostic when a section is unreadable, `at` is past the ability count, the abilities would not fit their
+    /// count field, or the ranges would not tile the effect list; the document is then unchanged.
+    pub fn insert_ability(&mut self, at: usize) -> Result<usize, Diagnostic> {
+        self.edit(|parts| {
+            let mut ranges = parts.ranges()?;
+            let count = ranges.abilities.len();
+            if at > count {
+                return Err(no_position(SectionId::Abilities, at, count));
             }
+            let offset = at * ABILITY.size;
+            parts
+                .abilities
+                .splice(offset..offset, std::iter::repeat_n(0, ABILITY.size));
+            ranges.abilities.insert(at, (0, 0));
+            ranges.relink();
+            parts.store(&ranges)?;
+            Ok(at)
+        })
+    }
+
+    /// Inserts a copy of ability `index` right after it, with a copy of the effects it owns right after its own,
+    /// then re-derives every ability's range as a running offset, as the TypeScript duplicate does. Returns the
+    /// copy's index.
+    ///
+    /// # Errors
+    ///
+    /// A diagnostic when a section is unreadable, the ability does not exist, a count field would overflow, or the
+    /// ranges would not tile the effect list; the document is then unchanged.
+    pub fn duplicate_ability(&mut self, index: usize) -> Result<usize, Diagnostic> {
+        self.edit(|parts| {
+            let mut ranges = parts.ranges()?;
+            let range = ranges.range(Owner::Ability(index))?;
+            let effects = parts.effect_count();
+            let run = span(range, effects);
+            let copy = parts.effects[run.start * EFFECT.size..run.end * EFFECT.size].to_vec();
+            let at = clamp(range.0 + range.1, effects) * EFFECT.size;
+            parts.effects.splice(at..at, copy);
+            let after = (index + 1) * ABILITY.size;
+            let record = parts.abilities[index * ABILITY.size..after].to_vec();
+            parts.abilities.splice(after..after, record);
+            ranges.abilities.insert(index + 1, range);
+            ranges.relink();
+            parts.store(&ranges)?;
+            Ok(index + 1)
+        })
+    }
+
+    /// Moves ability `index` to position `to`. The effects of the abilities between the two positions are laid out
+    /// again in the new ability order, then every range is re-derived as a running offset, so the ranges stay a
+    /// running tiling after the equipping effects. A move by one is the TypeScript reorder's swap of two adjacent
+    /// abilities and their effects.
+    ///
+    /// # Errors
+    ///
+    /// A diagnostic when a section is unreadable, either position is past the abilities, or the ranges would not
+    /// tile the effect list; the document is then unchanged.
+    pub fn move_ability(&mut self, index: usize, to: usize) -> Result<(), Diagnostic> {
+        self.edit(|parts| {
+            let mut ranges = parts.ranges()?;
+            let count = ranges.abilities.len();
+            if let Some(&past) = [index, to].iter().find(|&&i| i >= count) {
+                return Err(no_record(SectionId::Abilities, past, count));
+            }
+            let (lo, hi) = (index.min(to), index.max(to));
+            let mut order: Vec<usize> = (lo..=hi).collect();
+            if index < to {
+                order.rotate_left(1);
+            } else {
+                order.rotate_right(1);
+            }
+            // The effects before the first moved ability's and after the last one's stay where they are; between
+            // them, each moved ability's effects in its new place. Bounds clamp as the TypeScript slices do.
+            let effects = parts.effect_count();
+            let (first, last) = (ranges.range(Owner::Ability(lo))?, ranges.range(Owner::Ability(hi))?);
+            let bytes = |run: Range<usize>| run.start * EFFECT.size..run.end * EFFECT.size;
+            let mut laid = parts.effects[bytes(0..clamp(first.0, effects))].to_vec();
+            for &i in &order {
+                let run = span(ranges.range(Owner::Ability(i))?, effects);
+                laid.extend_from_slice(&parts.effects[bytes(run)]);
+            }
+            laid.extend_from_slice(&parts.effects[bytes(clamp(last.0 + last.1, effects)..effects)]);
+            parts.effects = laid;
+            let record: Vec<u8> = parts
+                .abilities
+                .drain(index * ABILITY.size..(index + 1) * ABILITY.size)
+                .collect();
+            parts.abilities.splice(to * ABILITY.size..to * ABILITY.size, record);
+            let range = ranges.abilities.remove(index);
+            ranges.abilities.insert(to, range);
+            ranges.relink();
             parts.store(&ranges)
         })
     }
@@ -381,23 +526,95 @@ impl Doc {
     pub fn add_effect(&mut self, owner: Owner) -> Result<usize, Diagnostic> {
         self.edit(|parts| {
             let mut ranges = parts.ranges()?;
-            let (start, count) = match owner {
-                Owner::Equipping => ranges.equipping,
-                Owner::Ability(i) => *ranges
-                    .abilities
-                    .get(i)
-                    .ok_or_else(|| no_record(SectionId::Abilities, i, ranges.abilities.len()))?,
-            };
+            let (start, count) = ranges.range(owner)?;
+            parts.insert_effect(&mut ranges, owner, start + count, std::iter::repeat_n(0, EFFECT.size))
+        })
+    }
+
+    /// Inserts a zeroed effect at position `at` of `owner`'s range (its count appends, as [`Doc::add_effect`]),
+    /// with the same shift of the other ranges. Returns the new effect's index in the flat list. The TypeScript
+    /// editor reaches the same bytes by inserting before or after an effect of that owner.
+    ///
+    /// # Errors
+    ///
+    /// A diagnostic when a section is unreadable, the owner does not exist, `at` is past its count, or the ranges
+    /// would not tile the effect list; the document is then unchanged.
+    pub fn insert_effect(&mut self, owner: Owner, at: usize) -> Result<usize, Diagnostic> {
+        self.edit(|parts| {
+            let mut ranges = parts.ranges()?;
+            let (start, count) = ranges.range(owner)?;
+            let at = as_i64(at);
+            if at > count {
+                return Err(Diagnostic::error(
+                    Code::IndexOutOfRange,
+                    Some(section_path(SectionId::Effects)),
+                    format!("{owner:?} owns {count} effects, no position {at} to insert at"),
+                ));
+            }
+            parts.insert_effect(&mut ranges, owner, start + at, std::iter::repeat_n(0, EFFECT.size))
+        })
+    }
+
+    /// Inserts a copy of effect `index` right after it, owned by the range that owns it, with the same shift of the
+    /// other ranges as [`Doc::add_effect`]. Returns the copy's index.
+    ///
+    /// # Errors
+    ///
+    /// A diagnostic when a section is unreadable, the effect does not exist or no range owns it, or the ranges
+    /// would not tile the effect list; the document is then unchanged.
+    pub fn duplicate_effect(&mut self, index: usize) -> Result<usize, Diagnostic> {
+        self.edit(|parts| {
             let effects = parts.effect_count();
-            let at = start + count;
-            // Past the list, the zeroed effect lands at its end, as the TypeScript splice puts it.
-            let splice = clamp(at, effects) * EFFECT.size;
-            parts
+            if index >= effects {
+                return Err(no_record(SectionId::Effects, index, effects));
+            }
+            let mut ranges = parts.ranges()?;
+            let owner = ranges
+                .owner_of(index)
+                .ok_or_else(|| partition_error(format!("effect {index} is owned by no range")))?;
+            let copy = parts.effects[index * EFFECT.size..(index + 1) * EFFECT.size].to_vec();
+            parts.insert_effect(&mut ranges, owner, as_i64(index + 1), copy)
+        })
+    }
+
+    /// Moves effect `index` of the flat list to flat position `to` inside the range that owns it; no range changes.
+    /// A move by one is the TypeScript reorder's swap with a neighbour of the same owner.
+    ///
+    /// # Errors
+    ///
+    /// A diagnostic when a section is unreadable, the effect does not exist or no range owns it, or `to` lies
+    /// outside its owner's range; the document is then unchanged.
+    pub fn move_effect(&mut self, index: usize, to: usize) -> Result<(), Diagnostic> {
+        self.edit(|parts| {
+            let effects = parts.effect_count();
+            if let Some(&past) = [index, to].iter().find(|&&i| i >= effects) {
+                return Err(no_record(SectionId::Effects, past, effects));
+            }
+            let ranges = parts.ranges()?;
+            let owner = ranges
+                .owner_of(index)
+                .ok_or_else(|| partition_error(format!("effect {index} is owned by no range")))?;
+            let (start, count) = ranges.range(owner)?;
+            if !(start..start + count).contains(&as_i64(to)) {
+                return Err(Diagnostic::error(
+                    Code::IndexOutOfRange,
+                    Some(Path {
+                        section: SectionId::Effects,
+                        index: Some(to),
+                        field: None,
+                    }),
+                    format!(
+                        "effect {to} is outside the effects {start}..{} {owner:?} owns",
+                        start + count
+                    ),
+                ));
+            }
+            let record: Vec<u8> = parts
                 .effects
-                .splice(splice..splice, std::iter::repeat_n(0, EFFECT.size));
-            ranges.shift(owner, at, 1, effects + 1);
-            parts.store(&ranges)?;
-            Ok(clamp(at, effects))
+                .drain(index * EFFECT.size..(index + 1) * EFFECT.size)
+                .collect();
+            parts.effects.splice(to * EFFECT.size..to * EFFECT.size, record);
+            parts.store(&ranges)
         })
     }
 
@@ -654,6 +871,24 @@ impl Parts {
         Ok(Ranges { equipping, abilities })
     }
 
+    /// Inserts one effect record at flat position `at` for `owner`: the owner's count grows by one and every other
+    /// range starting at or after `at` moves up by one. Returns the record's index.
+    fn insert_effect(
+        &mut self,
+        ranges: &mut Ranges,
+        owner: Owner,
+        at: i64,
+        record: impl IntoIterator<Item = u8>,
+    ) -> Result<usize, Diagnostic> {
+        let effects = self.effect_count();
+        // Past the list, the record lands at its end, as the TypeScript splice puts it.
+        let splice = clamp(at, effects) * EFFECT.size;
+        self.effects.splice(splice..splice, record);
+        ranges.shift(owner, at, 1, effects + 1);
+        self.store(ranges)?;
+        Ok(clamp(at, effects))
+    }
+
     /// Checks the ranges tile the effect list, then writes them into the header and ability records.
     fn store(&mut self, ranges: &Ranges) -> Result<(), Diagnostic> {
         ranges.check(self.effect_count())?;
@@ -691,6 +926,29 @@ impl Ranges {
                 .enumerate()
                 .map(|(i, &range)| (Owner::Ability(i), range)),
         )
+    }
+
+    /// The range `owner` stores.
+    fn range(&self, owner: Owner) -> Result<(i64, i64), Diagnostic> {
+        match owner {
+            Owner::Equipping => Ok(self.equipping),
+            Owner::Ability(i) => self
+                .abilities
+                .get(i)
+                .copied()
+                .ok_or_else(|| no_record(SectionId::Abilities, i, self.abilities.len())),
+        }
+    }
+
+    /// Re-derives every range as a running offset: the equipping range at 0, then each ability's after the one
+    /// before it. An ability operation moves whole runs of effects, so the counts alone fix the layout.
+    fn relink(&mut self) {
+        self.equipping.0 = 0;
+        let mut running = self.equipping.1;
+        for ability in &mut self.abilities {
+            ability.0 = running;
+            running += ability.1;
+        }
     }
 
     /// The first range, equipping before abilities, that owns effect `index`.
@@ -778,6 +1036,21 @@ fn partition_error(message: String) -> Diagnostic {
 /// A signed range bound held to `0..=len`, as a JavaScript `slice` holds its arguments.
 fn clamp(at: i64, len: usize) -> usize {
     usize::try_from(at.max(0)).map_or(len, |at| at.min(len))
+}
+
+/// The records `start..start + count` of a list of `len`, as a JavaScript `slice` takes them: each bound held to the
+/// list, and an end before the start an empty run.
+fn span((start, count): (i64, i64), len: usize) -> Range<usize> {
+    let from = clamp(start, len);
+    from..clamp(start + count, len).max(from)
+}
+
+fn no_position(section: SectionId, at: usize, count: usize) -> Diagnostic {
+    Diagnostic::error(
+        Code::IndexOutOfRange,
+        Some(section_path(section)),
+        format!("{section:?} has {count} records, no position {at} to insert at"),
+    )
 }
 
 #[cfg(test)]

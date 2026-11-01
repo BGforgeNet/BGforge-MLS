@@ -14,4 +14,5 @@ pub mod itm;
 mod json;
 pub mod record;
 pub mod sto;
+pub mod store;
 pub mod table;

@@ -97,6 +97,24 @@ pub enum SectionId {
     Containers,
 }
 
+impl SectionId {
+    /// The section's name in a canonical-document path and across the boundary.
+    #[must_use]
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Header => "header",
+            Self::Abilities => "abilities",
+            Self::Effects => "effects",
+            Self::KnownSpells => "knownSpells",
+            Self::SpellMemInfo => "spellMemInfo",
+            Self::MemorizedSpells => "memorizedSpells",
+            Self::Items => "items",
+            Self::ItemSlots => "itemSlots",
+            Self::Containers => "containers",
+        }
+    }
+}
+
 /// Where a diagnostic applies: a section, optionally one record of it, optionally one field.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Path {
@@ -144,18 +162,7 @@ impl Diagnostic {
 impl fmt::Display for Path {
     /// `header.price`, `abilities[1].range`, `effects` (a whole section), as a canonical-document path reads.
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        let section = match self.section {
-            SectionId::Header => "header",
-            SectionId::Abilities => "abilities",
-            SectionId::Effects => "effects",
-            SectionId::KnownSpells => "knownSpells",
-            SectionId::SpellMemInfo => "spellMemInfo",
-            SectionId::MemorizedSpells => "memorizedSpells",
-            SectionId::Items => "items",
-            SectionId::ItemSlots => "itemSlots",
-            SectionId::Containers => "containers",
-        };
-        f.write_str(section)?;
+        f.write_str(self.section.as_str())?;
         if let Some(index) = self.index {
             write!(f, "[{index}]")?;
         }

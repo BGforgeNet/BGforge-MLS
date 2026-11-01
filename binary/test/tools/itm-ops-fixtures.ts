@@ -8,8 +8,13 @@ import {
     EFFECTS_SECTION,
     buildItmAddEffectBytes,
     buildItmAddEffectToAbilityBytes,
+    buildItmDuplicateAbilityBytes,
+    buildItmDuplicateEffectBytes,
+    buildItmInsertEffectBytes,
     buildItmRemoveAbilityBytes,
     buildItmRemoveEffectBytes,
+    buildItmReorderAbilityBytes,
+    buildItmReorderEffectBytes,
 } from "../../src/itm/entity-ops";
 import { itmParser } from "../../src/itm/index";
 
@@ -59,6 +64,11 @@ const outputs: Record<string, Uint8Array | undefined> = {
     "two-abilities.remove-effect-2.itm": buildItmRemoveEffectBytes(parsed, [EFFECTS_SECTION], 2),
     "two-abilities.add-effect-equipping.itm": buildItmAddEffectBytes(parsed, [EFFECTS_SECTION]),
     "two-abilities.add-effect-ability-1.itm": buildItmAddEffectToAbilityBytes(parsed, [ABILITIES_SECTION], 1),
+    "two-abilities.duplicate-ability-0.itm": buildItmDuplicateAbilityBytes(parsed, [ABILITIES_SECTION], 0),
+    "two-abilities.reorder-ability-0-down.itm": buildItmReorderAbilityBytes(parsed, [ABILITIES_SECTION], 0, "down"),
+    "two-abilities.duplicate-effect-0.itm": buildItmDuplicateEffectBytes(parsed, [EFFECTS_SECTION], 0),
+    "two-abilities.reorder-effect-2-up.itm": buildItmReorderEffectBytes(parsed, [EFFECTS_SECTION], 2, "up"),
+    "two-abilities.insert-effect-before-2.itm": buildItmInsertEffectBytes(parsed, [EFFECTS_SECTION], 2, "before"),
 };
 
 fs.mkdirSync(OUT_DIR, { recursive: true });
