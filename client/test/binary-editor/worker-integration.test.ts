@@ -71,7 +71,7 @@ describe.skipIf(!builtArtifactsPresent([CORE_MODULE], "pnpm core:build"))("worke
         expect(loaded.type).toBe("opened");
     });
 
-    // The first request reaches a worker whose core is still instantiating; it must wait for it, not miss it.
+    // The first request reaches a worker whose core is ready before the listener is registered.
     it("instantiates the core in a fresh worker and opens an ITM through it", async () => {
         const fresh = new Worker(OUT);
         const freshBridge = new WorkerBridge(workerPort(fresh));

@@ -31,13 +31,12 @@ sparse `Partial<Document>` and merge over defaults.
   `toBytes()`, `toSnapshot()`, `validate()`. Static factories: `fromBytes(bytes)`, `fromSnapshot(json)`.
 - **Sub-record factory functions**: `makeAbility(opts?)`, `makeEffect(opts?)`, `makeHeader(opts?)`.
   Plain typed objects with default-merging factories; class-wrapping every sub-record is heavier
-  than it earns. Default sub-records already exist for what the binary editor can add - `defaultItmAbility`,
-  `defaultSplAbility`, `defaultCreItem`, `defaultIeEffect`, `defaultMapObject` and their siblings, beside each
-  format's entity and structure ops - and the factories share one source of defaults with them (see
-  Prerequisites).
+  than it earns. Default sub-records already exist for what the binary editor can add - `defaultSplAbility`,
+  `defaultCreItem`, `defaultIeEffect`, `defaultMapObject` and their siblings, beside each format's structure ops -
+  and the factories share one source of defaults with them (see Prerequisites).
 - **Collection helpers**: `item.abilities.add(opts?)`, `item.abilities.remove(idx)`,
   `item.abilities.move(from, to)`, etc. Backed by the same entity operations the binary editor uses:
-  `EntryOpKind` and `applyEntryMutation` in `binary/src/spec/entity-ops.ts`, and each format's `entity-ops.ts`.
+  `EntryOpKind` and `applyEntryMutation` in the remaining TypeScript format adapters.
 - **Validation timing**: construction is permissive (zero-default everything, allow free
   mutation); strict gate runs at `toBytes()` / `toSnapshot()`. Aligns with the existing
   read-permissive-write-strict architectural rule.

@@ -7,6 +7,7 @@ import { itmParser } from "../src/itm";
 import { itmDocument, itmBytes } from "../src/itm/index";
 import { defaultItmAbility, defaultItmEffect } from "./itm-fixtures";
 import type { ParseResult } from "../src/types";
+import { defaultCore } from "../src/core/runtime";
 
 const itm = formatAdapterRegistry.get("itm")!;
 
@@ -45,6 +46,35 @@ function makeTwoAbilityBase(): ParseResult {
 }
 
 describe("itm adapter structure-op surface", () => {
+    it("serializes readable sections despite non-blocking diagnostics", () => {
+        const bytes = new Uint8Array(
+            fs.readFileSync(path.join(REPO_ROOT, "crates/formats-ie/tests/fixtures/two-abilities.itm")),
+        );
+        new DataView(bytes.buffer).setUint16(0x70, 0xffff, true);
+        const parsed = itmParser.parse(bytes);
+        expect(parsed.errors).toEqual([expect.stringContaining("past")]);
+        expect(parsed.unreadableSections).toBeUndefined();
+        const opened = defaultCore().open(bytes, "itm");
+        if (!opened.ok) throw new Error(opened.diagnostics.map((d) => d.message).join("; "));
+        try {
+            const written = opened.value.write();
+            if (!written.ok) throw new Error(written.diagnostics.map((d) => d.message).join("; "));
+            expect([...itmParser.serialize!(parsed)]).toEqual([...written.value]);
+        } finally {
+            opened.value.free();
+        }
+    });
+
+    it("refuses serialization when a section is unreadable", () => {
+        const bytes = new Uint8Array(
+            fs.readFileSync(path.join(REPO_ROOT, "crates/formats-ie/tests/fixtures/two-abilities.itm")),
+        );
+        new DataView(bytes.buffer).setUint16(0x64, 0xffff, true);
+        const parsed = itmParser.parse(bytes);
+        expect(parsed.unreadableSections).toEqual(["abilities"]);
+        expect(() => itmDocument(parsed)).toThrow("abilities section could not be read");
+    });
+
     it("recognizes ability and effect entry paths as removable", () => {
         expect(itm.isRemovableEntry!(["Abilities", "Ability 1"])).toBe(true);
         expect(itm.isRemovableEntry!(["Effects", "Effect 1"])).toBe(true);

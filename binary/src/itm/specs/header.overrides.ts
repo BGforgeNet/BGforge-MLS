@@ -117,9 +117,8 @@ export const itmHeaderSpecAnnotated = {
         derivedFrom: { section: "effects" } as const,
     },
     // The equipped (global) effect range: its start, always 0, and the size of that subset - NOT the total
-    // effect count, which is why neither can come from a sibling array's length. The effect partition owns
-    // both (ie-common/effect-partition.ts, via entity-ops); `reserved` locks the editor input and leaves the
-    // write-time recompute alone, so the partition stays the single writer of these values.
+    // effect count, which is why neither can come from a sibling array's length. The core derives both values;
+    // `reserved` locks the editor input and leaves the write-time recompute alone.
     featureBlocksIndex: {
         ...itmHeaderSpec.featureBlocksIndex,
         role: "reserved" as const,

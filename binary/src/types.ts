@@ -169,6 +169,8 @@ export interface ParseResult extends ParseDisplayModel, ParseSerializationContex
      * tabs fallback is retired - see binary-editor's `buildLayout`).
      */
     variantId?: string;
+    /** Names of sections whose records could not be decoded and would be lost by a write. */
+    unreadableSections?: string[];
 }
 
 /**

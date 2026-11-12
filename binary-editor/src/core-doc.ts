@@ -67,8 +67,12 @@ export function coreParseResult(core: CoreState, diagnostics: readonly CoreDiagn
         diagnostics.filter((d) => d.severity === severity).map((d) => d.message);
     const warnings = messages("warning");
     const errors = messages("error");
+    const unreadableSections = sections
+        .filter((section) => section.state === "unreadable")
+        .map((section) => section.name);
     if (warnings.length > 0) result.warnings = warnings;
     if (errors.length > 0) result.errors = errors;
+    if (unreadableSections.length > 0) result.unreadableSections = unreadableSections;
     return result;
 }
 

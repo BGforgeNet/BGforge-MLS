@@ -1,7 +1,7 @@
 /**
  * Order-agnostic owner+slice structure-op core.
  *
- * The sibling `structure-ops.ts` serves ITM/SPL, whose effect partition is
+ * The sibling `structure-ops.ts` serves SPL, whose effect partition is
  * proven (over every real fixture) to be equipping-first and contiguous IN
  * OWNER ORDER - so its ability ops relink via running-offset re-derivation.
  *

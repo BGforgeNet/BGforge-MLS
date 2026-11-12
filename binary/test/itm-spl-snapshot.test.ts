@@ -236,9 +236,8 @@ describe("SPL corruption handling", () => {
         expect(result.errors![0]).toMatch(/misaligned/i);
     });
 
-    // SPL and ITM share one parser factory, so SPL's corrupt-file diagnostics now
-    // carry the same detailed wording ITM emits (computed end offset + actual file
-    // size). These pin that wording: the pre-factory SPL messages were terser
+    // SPL's corrupt-file diagnostics carry detailed wording (computed end offset +
+    // actual file size). These pin that wording: the older SPL messages were terser
     // ("Abilities extend past EOF: 0x.. + ..*0x.. > size", "bytes past 0x.. not a
     // multiple of") and would not match the patterns below.
     test("abilities-past-EOF error carries the detailed offset/size wording", () => {

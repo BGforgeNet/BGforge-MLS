@@ -22,7 +22,9 @@ export function coreValue<T>(outcome: Outcome<T>): T {
 
 /** The snapshot's data projection, including the legacy display-tree-only representation. */
 export function itmDocument(result: ParseResult): ItmCanonicalDocument {
-    if (result.errors?.length) throw new Error(result.errors.join("; "));
+    if (result.unreadableSections?.length) {
+        throw new Error(`The ${result.unreadableSections.join(", ")} section could not be read`);
+    }
     const raw =
         result.document ??
         rebuildAbilityEffectsDocument(result, {
@@ -97,8 +99,12 @@ export function itmCoreTree(doc: CoreDoc): ParseResult {
     const result = itmTree.build(doc.bytes(), run(1), run(2));
     const warnings = doc.openDiagnostics.filter((d) => d.severity === "warning").map((d) => d.message);
     const errors = doc.openDiagnostics.filter((d) => d.severity === "error").map((d) => d.message);
+    const unreadableSections = sections
+        .filter((section) => section.state === "unreadable")
+        .map((section) => section.name);
     if (warnings.length) result.warnings = warnings;
     if (errors.length) result.errors = errors;
+    if (unreadableSections.length) result.unreadableSections = unreadableSections;
     return result;
 }
 

@@ -231,10 +231,10 @@ export function validateCore(session: EditorSession, core: CoreState): Diagnosti
 }
 
 /** The canonical JSON snapshot; refused while a section is unreadable, which the snapshot would silently drop. */
-export function snapshotCore(session: EditorSession, core: CoreState): string {
-    const unreadable = core.doc.layout().sections.filter((s) => s.state === "unreadable");
-    if (unreadable.length > 0) {
-        throw new Error(`No JSON snapshot: the ${unreadable.map((s) => s.name).join(", ")} could not be read`);
+export function snapshotCore(session: EditorSession, _core: CoreState): string {
+    const unreadable = session.model.parseResult.unreadableSections;
+    if (unreadable?.length) {
+        throw new Error(`No JSON snapshot: the ${unreadable.join(", ").toLowerCase()} could not be read`);
     }
     const adapter = formatAdapterRegistry.get(session.parserId);
     if (!adapter) throw new Error(`No format adapter for ${session.parserId}`);

@@ -68,9 +68,8 @@ export const itmAbilitySpecAnnotated = {
     isBolt: { ...itmAbilitySpec.isBolt, enum: YesNo },
     isBullet: { ...itmAbilitySpec.isBullet, enum: YesNo },
     // Per-ability slice into the global effect table - this ability's own effect count and its start, a running
-    // offset over the preceding owners' counts. Neither is a sibling array's length; the effect partition
-    // derives them (ie-common/effect-partition.ts, via entity-ops), so `reserved` locks the editor input and
-    // keeps the write-time recompute out of it.
+    // offset over the preceding owners' counts. Neither is a sibling array's length; the core derives both
+    // values, so `reserved` locks the editor input and keeps the write-time recompute out of it.
     featureBlockCount: {
         ...itmAbilitySpec.featureBlockCount,
         role: "reserved" as const,
