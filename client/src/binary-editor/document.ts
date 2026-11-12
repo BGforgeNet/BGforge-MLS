@@ -9,8 +9,7 @@ import { errorText } from "@bgforge/shared/error-text";
 
 /**
  * Bytes to parse: the hot-exit backup when one is readable, otherwise the file itself. The unreadable-backup
- * policy and its message are shared with the other custom editors (see `warnBackupUnreadable`). The scope here
- * is deliberately the read alone: with no backup in play, an unreadable file still fails the open.
+ * policy and its message are shared with the other custom editors (see `warnBackupUnreadable`).
  */
 async function readDocumentBytes(uri: vscode.Uri, backup?: vscode.Uri): Promise<Uint8Array> {
     if (!backup) return vscode.workspace.fs.readFile(uri);
@@ -98,7 +97,9 @@ export class BinaryEditorDocument implements vscode.CustomDocument {
                 this.applyOpenResult(response.result);
                 // Only now, so the spare's startup never competes with this parse.
                 this.pool.prestart();
-            } else if (response.type === "opened" && response.result.errors.length > 0) {
+            } else if (response.type === "opened") {
+                // An empty session id is the protocol's declared failed-open result. Errors on a result that
+                // has a session are read diagnostics and must not discard the document.
                 this.openResult = response.result;
             } else {
                 this.openResult = failedOpenResult(

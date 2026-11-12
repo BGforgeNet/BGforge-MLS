@@ -185,6 +185,16 @@
                 </button>
             {/if}
         </div>
+        {#if view?.unreadableSections?.length}
+            <div class="banner warning" role="status">
+                <span class="banner-header"><Icon name="warning" /><span class="banner-summary">Unreadable sections are read-only</span></span>
+                <ul class="banner-list">
+                    {#each view.unreadableSections as section (section)}
+                        <li>{section}: could not be fully decoded; its records cannot be edited or saved.</li>
+                    {/each}
+                </ul>
+            </div>
+        {/if}
         {#if !view || view.empty}
             <p class="placeholder">No abilities or effects in this record.</p>
         {:else if visualRows.length === 0}

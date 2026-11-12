@@ -952,6 +952,36 @@ check(
     }
 }
 
+// ============================================================
+// DAMAGED CORE FILES: a session with read findings still renders the editor.
+// ============================================================
+const damagedDir = process.env.GRACEFUL_ITM_DIR;
+if (damagedDir === undefined) throw new Error("GRACEFUL_ITM_DIR is required for the damaged ITM harness pass");
+for (const name of ["malformed-count.itm", "malformed-truncated.itm"]) {
+    const bytes = new Uint8Array(fs.readFileSync(path.join(damagedDir, name)));
+    const r = dispatch({ type: "open", uri: `file:///${name}`, bytes });
+    if (r.type !== "opened") {
+        check(`damaged ${name}: protocol opened`, false, `type=${r.type}`);
+        continue;
+    }
+    check(`damaged ${name}: session exists`, r.result.sessionId !== "", `sessionId=${r.result.sessionId}`);
+    check(`damaged ${name}: findings are reported`, r.result.errors.length > 0, r.result.errors.join("; "));
+    sessionId = r.result.sessionId;
+    await page.evaluate((open) => window.postMessage({ type: "init", open }, "*"), r.result);
+    await page.waitForTimeout(100);
+    check(
+        `damaged ${name}: editor is rendered`,
+        (await page.locator(".error-state").count()) === 0,
+        "fatal state absent",
+    );
+    check(
+        `damaged ${name}: findings banner is visible`,
+        (await page.locator(".banner-list li").count()) > 0,
+        "banner list",
+    );
+    await page.screenshot({ path: shotPath(`shot-${name.replace(".itm", "")}.png`), fullPage: true });
+}
+
 await browser.close();
 
 console.log("\n=== ITM layout harness results ===");

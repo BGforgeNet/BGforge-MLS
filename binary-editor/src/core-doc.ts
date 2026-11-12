@@ -72,7 +72,23 @@ export function coreParseResult(core: CoreState, diagnostics: readonly CoreDiagn
         .map((section) => section.name);
     if (warnings.length > 0) result.warnings = warnings;
     if (errors.length > 0) result.errors = errors;
-    if (unreadableSections.length > 0) result.unreadableSections = unreadableSections;
+    if (unreadableSections.length > 0) {
+        result.unreadableSections = unreadableSections;
+        // Keep the section in the display tree, but lock its decoded prefix so the view marks the exact region
+        // that cannot be safely edited. The core preserves those bytes for a later successful write.
+        const lockedGroups = new Set(
+            unreadableSections.map((section) => core.tree.groups[section as IeAbilityEffectsSection]),
+        );
+        const mark = (group: { name: string; fields: readonly unknown[]; editingLocked?: boolean }): void => {
+            if (lockedGroups.has(group.name)) group.editingLocked = true;
+            for (const child of group.fields) {
+                if (typeof child === "object" && child !== null && "fields" in child) {
+                    mark(child as { name: string; fields: readonly unknown[]; editingLocked?: boolean });
+                }
+            }
+        };
+        mark(result.root);
+    }
     return result;
 }
 

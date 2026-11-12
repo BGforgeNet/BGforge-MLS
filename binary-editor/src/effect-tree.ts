@@ -79,6 +79,8 @@ export interface EffectTreeView {
     readonly effectCount: number;
     readonly abilitiesNodeId?: NodeId;
     readonly effectsNodeId?: NodeId;
+    /** Sections kept visible but locked because the core could not decode them completely. */
+    readonly unreadableSections?: readonly string[];
 }
 
 const EMPTY: EffectTreeView = { groups: [], unassigned: [], empty: true, abilityCount: 0, effectCount: 0 };
@@ -167,5 +169,6 @@ export function projectEffectTree(model: Model): EffectTreeView {
         effectCount: entries.length,
         abilitiesNodeId: abilitiesGroup?.id,
         effectsNodeId: effectsGroup.id,
+        unreadableSections: model.parseResult.unreadableSections,
     };
 }

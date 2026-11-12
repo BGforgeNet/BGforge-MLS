@@ -47,6 +47,9 @@
             if (bridge.handle(m)) return; // resolved a pending request, or surfaced an unmatched error
             if (m.type === "init") {
                 open = m.open;
+                // The host sends the open result before validate completes. Keep read findings visible during
+                // that gap; validate then replaces these file-level entries with path-aware diagnostics.
+                diagnostics = m.open.errors.map((message) => ({ nodeId: "", severity: "error", message }));
                 clearSelectionMemory(); // a fresh file load drops any remembered per-section list selections
                 opError = undefined;
                 version++;
@@ -99,7 +102,7 @@
     {:else}
         <p class="placeholder">Loading...</p>
     {/if}
-{:else if open.errors.length > 0}
+{:else if !open.sessionId}
     <div class="error-state">
         <h2>Could not open file</h2>
         <p>{open.errors.join("; ")}</p>

@@ -151,6 +151,45 @@ describe.skipIf(!builtArtifactsPresent([MODULE], "pnpm core:build"))("ITM throug
         });
     });
 
+    test("opens an ITM with a damaged effects count and keeps its diagnostic", () => {
+        const bytes = new Uint8Array(fixture);
+        new DataView(bytes.buffer).setUint16(0x70, 0xffff, true);
+        const result = openResult(bytes);
+
+        expect(result.sessionId).not.toBe("");
+        expect(result.errors).toContain("effects 0..65535 past the 4 effects of the file");
+        expect(result.layout.layout).toBeDefined();
+    });
+
+    test("opens a truncated effects section as a locked, unreadable section", () => {
+        const result = openResult(fixture.slice(0, 0xfa));
+
+        expect(result.sessionId).not.toBe("");
+        expect(result.errors).toContain(
+            "24 bytes from the effects offset 0xe2 to the end of the file are not a multiple of 0x30",
+        );
+        const effects = result.rootWindow.find((row) => row.name === "Effects");
+        expect(effects).toMatchObject({ editingLocked: true });
+    });
+
+    test("a damaged count remains writable, while a truncated section refuses save", () => {
+        const countBytes = new Uint8Array(fixture);
+        new DataView(countBytes.buffer).setUint16(0x70, 0xffff, true);
+        const count = openResult(countBytes);
+        expect(dispatch({ type: "serialize", sessionId: count.sessionId }).type).toBe("serialized");
+
+        const truncatedResult = openResult(fixture.slice(0, 0xfa));
+        expect(dispatch({ type: "serialize", sessionId: truncatedResult.sessionId })).toEqual({
+            type: "error",
+            message:
+                "The file cannot be saved: 24 bytes from the effects offset 0xe2 to the end of the file are not a multiple of 0x30",
+        });
+        expect(dispatch({ type: "snapshot", sessionId: truncatedResult.sessionId })).toEqual({
+            type: "error",
+            message: "No JSON snapshot: the effects could not be read",
+        });
+    });
+
     test("an unchanged document saves to the fixture bytes", () => {
         for (const bytes of [fixture, misc8j]) {
             expect(bytesOf(open(bytes))).toEqual(bytes);
