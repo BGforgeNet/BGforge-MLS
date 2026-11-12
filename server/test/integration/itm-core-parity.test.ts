@@ -1,5 +1,5 @@
 /**
- * Parity tier (b): the Rust core against the TypeScript ITM codec over every ITM an installed game's index lists,
+ * Tier (b): core-only open, stable-write and validator invariants over every ITM an installed game's index lists,
  * override and BIFs alike, each read once through `openGame`. The checks are
  * `binary/test/core/itm-parity-check.ts`'s, shared with tier (a) (`binary/test/core/itm-parity.test.ts`).
  *
@@ -7,28 +7,26 @@
  * CI has no install to point it at. Set it to a local install to run this suite.
  */
 import fs from "node:fs";
-import { beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { openGame, type Game, type GameResourceRef } from "@bgforge/binary/archive";
 import { builtArtifactsPresent } from "@bgforge/shared/cli/test/built-artifacts";
 import { instantiateCore } from "../../../binary/src/core/index";
 import {
     CORE_MODULE,
-    comparedPerOp,
-    createItmParity,
+    createItmInvariants,
     emptyTally,
     formatTally,
-    type ItmParity,
+    type ItmInvariants,
 } from "../../../binary/test/core/itm-parity-check";
 
 /** An installed IE game directory. Unset means "skip". */
 const GAME = process.env.BGFORGE_IE_GAME;
 
-/** Validator errors accepted on a file both sides read, by `<resref>.itm` and with the reviewed reason. None so far. */
+/** Accepted validator errors, by `<resref>.itm` and with the technical reason. None so far. */
 const ALLOWLIST: ReadonlyMap<string, string> = new Map();
 
 /**
- * A hang detector, not a stopwatch: the sweep is one synchronous loop over a few thousand files, each opened
- * several times by the core (once per structure op) and parsed as often by TypeScript.
+ * A hang detector: the synchronous sweep opens and writes a few thousand files twice each.
  */
 const SWEEP_TIMEOUT_MS = 600_000;
 
@@ -36,7 +34,7 @@ const SWEEP_TIMEOUT_MS = 600_000;
  * Checks every listed ITM. A resource the index lists whose bytes are not installed (a KEY naming an absent BIF)
  * is counted and named, never dropped silently.
  */
-function sweep(game: Game, items: readonly GameResourceRef[], parity: ItmParity) {
+function sweep(game: Game, items: readonly GameResourceRef[], parity: ItmInvariants) {
     const tally = emptyTally();
     const notInstalled: string[] = [];
     for (const ref of items) {
@@ -50,7 +48,7 @@ function sweep(game: Game, items: readonly GameResourceRef[], parity: ItmParity)
 describe.skipIf(!GAME || !builtArtifactsPresent([CORE_MODULE], "pnpm core:build"))("ITM parity on an install", () => {
     let game: Game;
     let items: GameResourceRef[];
-    let parity: ItmParity;
+    let parity: ItmInvariants;
 
     beforeAll(async () => {
         // The describe is skipped without GAME, so this runs only with it set.
@@ -60,11 +58,12 @@ describe.skipIf(!GAME || !builtArtifactsPresent([CORE_MODULE], "pnpm core:build"
             .list()
             .filter((ref) => ref.ext === "itm")
             .sort((a, b) => (a.resref < b.resref ? -1 : a.resref > b.resref ? 1 : 0));
-        parity = createItmParity(await instantiateCore(fs.readFileSync(CORE_MODULE)));
+        parity = createItmInvariants(await instantiateCore(fs.readFileSync(CORE_MODULE)));
     });
+    afterAll(() => game?.close());
 
     it(
-        "agrees on every ITM the install lists",
+        "opens every ITM the install lists and writes stable bytes",
         () => {
             const { tally, notInstalled } = sweep(game, items, parity);
             console.log(formatTally(`${GAME} (${items.length} listed, ${notInstalled.length} not installed)`, tally));
@@ -74,10 +73,11 @@ describe.skipIf(!GAME || !builtArtifactsPresent([CORE_MODULE], "pnpm core:build"
                 count: 0,
                 first: [],
             });
-            // Population floors, so a collapsed sweep cannot pass vacuously: files judged, and each op compared.
+            // Population floors prevent a collapsed sweep from passing vacuously.
             expect(tally.files).toBe(items.length - notInstalled.length);
-            expect(tally.openedBoth).toBeGreaterThan(0);
-            expect(Object.values(comparedPerOp(tally)).every((compared) => compared > 0)).toBe(true);
+            expect(tally.opened).toBeGreaterThan(0);
+            expect(tally.refused).toBe(0);
+            expect(tally.writesCompared + tally.gracefulRead).toBe(tally.opened);
         },
         SWEEP_TIMEOUT_MS,
     );

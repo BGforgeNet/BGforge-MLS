@@ -32,6 +32,7 @@ const config: KnipConfig = {
             // unused-export detection on everything they reach, scripts/utils/src included.
             entry: [
                 "scripts/build-webviews.mjs",
+                "scripts/embed-core.mts",
                 "scripts/verify-vsix-runtime-deps.mjs",
                 "scripts/fallout-update/src/fallout-update.ts",
                 "scripts/ie-binary-update/src/main.ts",

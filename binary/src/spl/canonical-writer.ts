@@ -5,8 +5,7 @@
  * (`ie-common/ability-effects-writer.ts`). Recomputes derived header fields
  * (`extendedHeadersOffset/Count`, `featureBlocksOffset`) from the doc shape;
  * feature-block subset metadata is preserved as the user supplied it (no
- * derivation source). See `itm/canonical-writer.ts` for the parallel shape and
- * rationale.
+ * derivation source).
  */
 
 import { createIeAbilityEffectsWriter } from "../ie-common/ability-effects-writer";

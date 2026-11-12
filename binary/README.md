@@ -10,6 +10,12 @@ Round-trips bytes <-> structured data <-> canonical JSON snapshots, suitable for
 diff-friendly version control of binary fixtures and for the BGforge MLS
 binary editor.
 
+ITM uses the bundled Rust core for parsing, writing and structural edits. `itmParser` remains synchronous and
+needs no initialization or separate wasm download. The editor uses the core's undo journal. ITM snapshots keep
+their existing JSON shape; loading reconstructs the records in the core, including raw string bytes and effect
+ownership. Malformed sections open with diagnostics while readable fields remain available; an unreadable
+section prevents saving.
+
 ## Install
 
 ```bash

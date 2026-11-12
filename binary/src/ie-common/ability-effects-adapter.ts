@@ -1,5 +1,5 @@
 /**
- * The format adapter of an IE format whose abilities slice a shared flat effects table (ITM, SPL). Every
+ * The TypeScript format adapter of an IE format whose abilities slice a shared flat effects table (SPL). Every
  * other layer of those formats is already a binding of an ie-common factory; this is the adapter's.
  */
 

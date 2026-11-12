@@ -1,5 +1,5 @@
 //! Encode and the structure operations, against what the TypeScript writer and structure ops produce. The fixtures
-//! under `tests/fixtures/` come from `pnpm exec tsx binary/test/tools/itm-ops-fixtures.ts`.
+//! under `tests/fixtures/` were captured from the TypeScript codec before its removal.
 
 use std::path::Path;
 

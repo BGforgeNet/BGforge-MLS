@@ -1,5 +1,5 @@
 /**
- * Shared parser factory for the IE "ability + effects" formats (ITM, SPL).
+ * Shared display-tree projection for ITM and SPL, plus the TypeScript SPL parser factory.
  *
  * ITM v1 and SPL v1 decode identically: a fixed header, a variable-length
  * abilities array (extended headers, `abilitySize` each) at
@@ -7,8 +7,8 @@
  * `EFFECT_SIZE` each) filling the rest of the file from
  * `header.featureBlocksOffset`. Only the header/ability layouts and the format
  * identity differ; the effects layout is shared via `ie-common/specs/effect`.
- * Each format's `index.ts` binds its schemas/specs/sizes and gets a ready
- * `BinaryParser` instead of restating the parse discipline twice.
+ * SPL binds its schemas/specs/sizes to the parser factory. ITM uses only the tree projection;
+ * the Rust core discovers its sections.
  */
 
 import { group, iePreambleError, readerAt } from "./parse-helpers";

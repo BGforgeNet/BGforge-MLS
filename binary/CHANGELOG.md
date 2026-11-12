@@ -2,6 +2,12 @@
 
 Notable changes to `@bgforge/binary` (the library and the `fgbin` CLI). Binary-editor UI changes ship in the extension changelog, not here.
 
+## Unreleased
+
+### Changed
+
+- ITM uses the Rust core throughout the library, CLI and editor, preserving JSON snapshots and opening malformed sections with diagnostics.
+
 ## 0.10.0
 
 ### Added

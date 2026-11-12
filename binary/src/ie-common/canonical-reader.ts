@@ -1,8 +1,8 @@
 /**
- * Shared canonical-reader factory for the IE binary formats (ITM, SPL, EFF).
+ * Shared canonical-reader factory for the TypeScript IE codecs (SPL, EFF).
  *
  * Each format's `<format>/canonical-reader.ts` calls `createIeCanonicalReader`
- * to get the three operations every IE format needs:
+ * to get three document operations:
  *   - `getDocument(result)`     - pull the canonical doc off `result.document`
  *                                 with permissive schema validation, undefined
  *                                 if absent.
@@ -13,10 +13,7 @@
  *                                 (`schemaVersion: 1`, `format`, `formatName`,
  *                                 optional `opaqueRanges` / `warnings`).
  *
- * The body of each operation was byte-identical across the three formats
- * (`s/itm/spl/eff/`); only the schema types and the format-id discriminant
- * varied. Hand-rolling the same shape per format guaranteed they'd drift -
- * one format could grow a snapshot field the others didn't get.
+ * A shared envelope keeps snapshot fields consistent across formats.
  */
 
 import type { z } from "zod";
@@ -34,14 +31,14 @@ interface IeSnapshotEnvelope<Doc> {
 
 export interface IeCanonicalReaderConfig<Doc, Snap extends IeSnapshotEnvelope<Doc>> {
     readonly formatId: IeFormatId;
-    /** Display label used in error messages (`"ITM"`, `"SPL"`, `"EFF"`). */
+    /** Display label used in error messages. */
     readonly formatLabel: string;
     readonly documentSchemaPermissive: z.ZodType<Doc>;
     readonly snapshotSchemaPermissive: z.ZodType<Snap>;
     /**
      * Rebuild the canonical document from a display tree when `result.document`
-     * is absent. Supplied by formats that support display-tree-only saves (ITM,
-     * SPL). If omitted, `rebuildDocument` throws with the original "not
+     * is absent. Supplied by formats that support display-tree-only saves (SPL).
+     * If omitted, `rebuildDocument` throws with the original "not
      * implemented" error so callers that never strip `document` remain unaffected.
      */
     readonly rebuildFromDisplay?: (result: ParseResult) => Doc;

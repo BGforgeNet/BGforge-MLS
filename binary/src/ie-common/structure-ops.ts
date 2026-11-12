@@ -1,6 +1,6 @@
 /**
  * Generalized IE structure-op byte-builders for the ability+effects formats
- * (ITM, SPL), produced by a per-format factory.
+ * still using TypeScript codecs (SPL), produced by a per-format factory.
  *
  * Approach: zero-construct from the spec shape (approach A). The shared default
  * effect (defaultIeEffect) assigns each field its natural zero/empty value based
@@ -22,8 +22,7 @@
  * count adjusts around one edit point (owner-aware surgical shift).
  *
  * Every effect-range field read/write is parameterized through IeEffectRangeFields
- * and the guarded readNum accessor (see effect-partition.ts), so one body serves
- * ITM and SPL; the format-specific dependencies (canonical doc accessor,
+ * and the guarded readNum accessor (see effect-partition.ts); the dependencies (canonical doc accessor,
  * canonical serializer, default ability/effect factories) are injected via the
  * factory config.
  */

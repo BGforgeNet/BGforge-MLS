@@ -2,7 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { itmParser } from "../src/itm";
-import { getItmCanonicalDocument, rebuildItmCanonicalDocument } from "../src/itm/canonical-reader";
+import { itmDocument } from "../src/itm/index";
 import { splParser } from "../src/spl";
 import { rebuildSplCanonicalDocument } from "../src/spl/canonical-reader";
 import { serializeSplCanonicalDocument } from "../src/spl/canonical-writer";
@@ -23,7 +23,7 @@ describe("ITM rebuild from display", () => {
         const result = itmParser.parse(original);
 
         // Strip the eager document to force rebuild from the display tree.
-        const rebuilt = rebuildItmCanonicalDocument({ ...result, document: undefined });
+        const rebuilt = itmDocument({ ...result, document: undefined });
 
         // The rebuilt document must pass the permissive schema (structurally
         // valid ITM canonical doc).
@@ -37,7 +37,7 @@ describe("ITM rebuild from display", () => {
         // strings on write). This is a known display-layer limitation: the wire
         // canonical doc stores full bytes including trailing NULs while the
         // display tree stores trimmed strings.
-        const eager = getItmCanonicalDocument(result)!;
+        const eager = itmDocument(result)!;
         expect(rebuilt.abilities.length).toBe(eager.abilities.length);
         expect(rebuilt.effects.length).toBe(eager.effects.length);
         // Numeric fields on the header must agree.
@@ -53,7 +53,7 @@ describe("ITM rebuild from display", () => {
         // and rebuild again to get the same document.
         const bytes2 = itmParser.serialize!({ ...result, document: rebuilt });
         const reparsed = itmParser.parse(bytes2);
-        const rebuilt2 = rebuildItmCanonicalDocument({ ...reparsed, document: undefined });
+        const rebuilt2 = itmDocument({ ...reparsed, document: undefined });
         expect(rebuilt2).toEqual(rebuilt);
     });
 });

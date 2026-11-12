@@ -28,6 +28,7 @@
  * | `out_ptr() -> ptr`, `out_len() -> u32`              | (not a Status call)       |
  * | `core_info()`                                       | JSON `CoreInfo`           |
  * | `doc_open(bytes, len, format, formatLen)`           | JSON `Opened`             |
+ * | `doc_create(format, formatLen, records, len)`     | JSON `Opened`             |
  * | `doc_free(h)`                                       | empty                     |
  * | `doc_bytes(h)`                                      | the working bytes, raw    |
  * | `doc_layout(h)`                                     | JSON `Layout`             |
@@ -89,6 +90,8 @@ export interface CoreExports {
     out_len(): number;
     core_info(): Status;
     doc_open(bytes: number, len: number, format: number, formatLen: number): Status;
+    /** Creates from JSON Records. Raw chars and ownership survive; derived offsets/counts are recomputed. */
+    doc_create(format: number, formatLen: number, records: number, len: number): Status;
     doc_free(h: number): Status;
     doc_bytes(h: number): Status;
     doc_layout(h: number): Status;
@@ -196,6 +199,9 @@ export type Value =
     | { readonly kind: "int"; readonly value: number }
     | { readonly kind: "chars"; readonly bytes: readonly number[] }
     | { readonly kind: "ints"; readonly values: readonly number[] };
+
+/** Section arrays of field-name/value maps. Empty creates an empty document; omitted fields use zero except identity. */
+export type Records = readonly (readonly Readonly<Record<string, Value>>[])[];
 
 export interface DocState {
     readonly layout: Layout;

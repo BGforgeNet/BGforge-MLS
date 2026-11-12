@@ -1,5 +1,5 @@
 import { parserRegistry, type ParseOptions, type ParseResult } from "@bgforge/binary";
-import type { Core, FormatInfo } from "@bgforge/binary/core";
+import { defaultCore, type Core, type FormatInfo } from "@bgforge/binary/core";
 import { coreParseResult, coreTreeFor, createCoreState, type CoreState } from "./core-doc";
 import { buildLayout } from "./layout";
 import { buildModel, type Model } from "./model";
@@ -40,8 +40,8 @@ export const sessionStore = new Map<SessionId, EditorSession>();
 let configuredCore: { readonly core: Core; readonly formats: ReadonlyMap<string, FormatInfo> } | undefined;
 
 /**
- * Opens every format both `core` and the editor serve through the core; `undefined` opens every format through
- * its TypeScript parser. Sessions already open keep the path they opened on.
+ * Injects the core instance for supported formats; `undefined` restores the package's default instance on
+ * the next supported open. Documents already open keep their instance.
  */
 export function configureCore(core: Core | undefined): void {
     configuredCore =
@@ -115,8 +115,10 @@ export function openSession(uri: string, bytes: Uint8Array, options: ParseOption
     });
     let parseResult: ParseResult;
     let core: CoreState | undefined;
-    const coreFormat = configuredCore?.formats.get(parser.id);
     const tree = coreTreeFor(parser.id);
+    if (tree !== undefined && configuredCore === undefined) configureCore(defaultCore());
+    const coreFormat = configuredCore?.formats.get(parser.id);
+    if (tree !== undefined && coreFormat === undefined) return failed([`Core does not support ${parser.id}`]);
     if (configuredCore !== undefined && coreFormat !== undefined && tree !== undefined) {
         // The core refuses only bytes that are not the format at all; anything else opens, with its findings.
         const opened = configuredCore.core.open(bytes, parser.id);

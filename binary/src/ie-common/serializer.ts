@@ -1,7 +1,7 @@
 /**
  * Shared factory for IE format binary serializers.
  *
- * Every IE format (ITM, SPL, EFF, CRE) serializes the same way:
+ * The TypeScript IE codecs (SPL, EFF, CRE) serialize the same way:
  *   1. Pull the canonical document off the ParseResult if present
  *      (it's the source of truth and was already validated on parse).
  *   2. Otherwise rebuild it from the parsed-field tree (post-edit case).

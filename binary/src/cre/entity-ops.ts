@@ -15,8 +15,7 @@
  *     - NOT the ITM/SPL running-offset core, because 2 real fixtures lay the
  *     slices out of owner order (see slice-structure-ops.ts).
  *
- * Every default is zero-constructed from the spec shape (approach A, matching
- * itm/entity-ops.ts) so no fixture byte leaks into a "new entry" default.
+ * Every default is zero-constructed from the spec shape so no fixture byte leaks into a new entry.
  */
 
 import { createFlatListOps, type FlatListOps } from "../ie-common/flat-list-ops";

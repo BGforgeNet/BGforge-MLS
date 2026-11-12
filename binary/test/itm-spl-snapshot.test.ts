@@ -106,7 +106,7 @@ describe("ITM/SPL parser error paths", () => {
     test("ITM rejects too-small input", () => {
         const result = itmParser.parse(new Uint8Array(4));
         expect(result.errors).toBeDefined();
-        expect(result.errors![0]).toMatch(/too small/i);
+        expect(result.errors![0]).toBe("4 bytes, the ITM header needs 114");
     });
 
     test("SPL rejects non-SPL signature", () => {
@@ -164,7 +164,8 @@ describe("ITM corruption handling", () => {
         });
         const result = itmParser.parse(bytes);
         expect(result.errors).toBeDefined();
-        expect(result.errors![0]).toMatch(/abilities extend past eof/i);
+        expect(result.errors![0]).toBe("1000 abilities of 0x38 bytes at 0x72 extend past the end of the file (0x72)");
+        expect(result.root.fields).toHaveLength(3);
     });
 
     test("rejects effects region misaligned to EFFECT_SIZE", () => {
@@ -178,7 +179,9 @@ describe("ITM corruption handling", () => {
         const bytes = concatBytes(header, new Uint8Array(0x10));
         const result = itmParser.parse(bytes);
         expect(result.errors).toBeDefined();
-        expect(result.errors![0]).toMatch(/misaligned/i);
+        expect(result.errors![0]).toBe(
+            "16 bytes from the effects offset 0x72 to the end of the file are not a multiple of 0x30",
+        );
     });
 
     test("rejects featureBlocksOffset past EOF", () => {
@@ -190,7 +193,7 @@ describe("ITM corruption handling", () => {
         });
         const result = itmParser.parse(bytes);
         expect(result.errors).toBeDefined();
-        expect(result.errors![0]).toMatch(/misaligned/i);
+        expect(result.errors![0]).toBe("effects offset 0xffffffff is past the end of the file (0x72)");
     });
 });
 

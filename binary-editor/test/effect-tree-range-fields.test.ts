@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ITM_FIELDS } from "../../binary/src/itm/entity-ops";
+import { ITM_FIELDS } from "../../binary/src/itm/format-adapter";
 import { SPL_FIELDS } from "../../binary/src/spl/entity-ops";
 import { RANGE_FIELDS } from "../src/effect-tree";
 

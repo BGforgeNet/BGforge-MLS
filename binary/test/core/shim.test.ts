@@ -110,6 +110,26 @@ describe.skipIf(!builtArtifactsPresent([MODULE], "pnpm core:build"))("wasm core 
         for (const doc of opened.splice(0)) doc.free();
     });
 
+    test("creates an empty document with a clean journal and no seeded effects", () => {
+        const outcome = core.create("itm");
+        if (!outcome.ok) throw new Error(JSON.stringify(outcome.diagnostics));
+        opened.push(outcome.value);
+        expect(outcome.value.layout()).toEqual(canonical(0));
+        expect(outcome.value.journal()).toEqual({ dirty: false, canUndo: false, canRedo: false });
+        expect(outcome.value.op({ op: "add", section: 1 }).ok).toBe(true);
+        expect(outcome.value.layout()).toEqual(canonical(0, 0));
+    });
+
+    test("construction restores raw fields, while ordinary edits still refuse them", () => {
+        const outcome = core.create("itm", [[{ inventoryIcon: { kind: "chars", bytes: [65, 0, 255] } }], [], []]);
+        if (!outcome.ok) throw new Error(JSON.stringify(outcome.diagnostics));
+        opened.push(outcome.value);
+        expect(outcome.value.bytes().slice(0x3a, 0x42)).toEqual(new Uint8Array([65, 0, 255, 0, 0, 0, 0, 0]));
+        expect(outcome.value.set(0, 0, "inventoryIcon", { kind: "chars", bytes: [65, 0, 255] }).ok).toBe(false);
+        expect(core.create("itm", [[{ price: { kind: "int", value: -1 } }], [], []]).ok).toBe(false);
+        expect(() => core.create("unsupported")).toThrow("unknown format");
+    });
+
     test("info lists itm with the spec export's hash and its sections", () => {
         const spec = JSON.parse(fs.readFileSync(SPEC, "utf8")) as { hash: string };
         expect(core.info()).toEqual({

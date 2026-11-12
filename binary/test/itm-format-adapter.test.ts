@@ -4,15 +4,8 @@ import { describe, expect, it } from "vitest";
 import "../src/register-formats";
 import { formatAdapterRegistry } from "../src/format-adapter";
 import { itmParser } from "../src/itm";
-import { getItmCanonicalDocument, rebuildItmCanonicalDocument } from "../src/itm/canonical-reader";
-import { serializeItmCanonicalDocument } from "../src/itm/canonical-writer";
-import {
-    defaultItmAbility,
-    defaultItmEffect,
-    isItmAddableArray,
-    isItmListSection,
-    isItmModifiableArray,
-} from "../src/itm/entity-ops";
+import { itmDocument, itmBytes } from "../src/itm/index";
+import { defaultItmAbility, defaultItmEffect } from "./itm-fixtures";
 import type { ParseResult } from "../src/types";
 
 const itm = formatAdapterRegistry.get("itm")!;
@@ -32,7 +25,7 @@ const hasFixture = fs.existsSync(FIXTURE);
 function makeTwoAbilityBase(): ParseResult {
     const parsed = itmParser.parse(new Uint8Array(fs.readFileSync(FIXTURE)));
     if (parsed.errors) throw new Error(parsed.errors.join(", "));
-    const doc = getItmCanonicalDocument(parsed) ?? rebuildItmCanonicalDocument(parsed);
+    const doc = itmDocument(parsed);
     if (!doc) throw new Error("no canonical doc");
 
     const effect = (opcode: number) => ({ ...defaultItmEffect(), opcode });
@@ -46,25 +39,12 @@ function makeTwoAbilityBase(): ParseResult {
         effects: [effect(10), effect(20), effect(21)],
     };
 
-    const reparsed = itmParser.parse(serializeItmCanonicalDocument(base));
+    const reparsed = itmParser.parse(itmBytes(base));
     if (reparsed.errors) throw new Error(`base reparse errors: ${reparsed.errors.join(", ")}`);
     return reparsed;
 }
 
 describe("itm adapter structure-op surface", () => {
-    it("classifies Abilities and Effects as modifiable list sections", () => {
-        expect(isItmListSection(["Abilities"])).toBe(true);
-        expect(isItmListSection(["Effects"])).toBe(true);
-        expect(isItmListSection(["ITM Header"])).toBe(false);
-        expect(isItmModifiableArray(["Abilities"])).toBe(true);
-        expect(isItmModifiableArray(["Effects"])).toBe(true);
-    });
-
-    it("offers section-level add on both Abilities and Effects (Effects add appends a global effect)", () => {
-        expect(isItmAddableArray(["Abilities"])).toBe(true);
-        expect(isItmAddableArray(["Effects"])).toBe(true);
-    });
-
     it("recognizes ability and effect entry paths as removable", () => {
         expect(itm.isRemovableEntry!(["Abilities", "Ability 1"])).toBe(true);
         expect(itm.isRemovableEntry!(["Effects", "Effect 1"])).toBe(true);
@@ -72,9 +52,6 @@ describe("itm adapter structure-op surface", () => {
     });
 
     it("rejects non-list-section paths for all predicates", () => {
-        expect(isItmListSection(["ITM File"])).toBe(false);
-        expect(isItmModifiableArray(["ITM File"])).toBe(false);
-        expect(isItmAddableArray(["ITM File"])).toBe(false);
         expect(itm.isRemovableEntry!(["ITM File", "Abilities"])).toBe(false);
     });
 

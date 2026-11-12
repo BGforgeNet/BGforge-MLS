@@ -1,0 +1,98 @@
+[
+    {
+        "file": "crates/formats-ie/tests/fixtures/two-abilities.add-effect-ability-1.itm",
+        "inputSha256": "52e4398bede9e21fbfacdc08a927861d272869c0705d1aecbdbf7f6ecffec150",
+        "counts": [1, 2, 5],
+        "fields": 175,
+        "valuesSha256": "c23925954b03f2fdf60a3907646a632eacf6dc9b6e01480522d0e06b3226344c",
+        "writtenSha256": "52e4398bede9e21fbfacdc08a927861d272869c0705d1aecbdbf7f6ecffec150"
+    },
+    {
+        "file": "crates/formats-ie/tests/fixtures/two-abilities.add-effect-equipping.itm",
+        "inputSha256": "9eafeef83ff4e066c4a80caa30795f3e826fe5bf47257f7fd3e8a5a0f2086bc0",
+        "counts": [1, 2, 5],
+        "fields": 175,
+        "valuesSha256": "989ec7d7e8cb43264732fa70bc22bd89b4c394c702e88e1c3d926ae7999de0a9",
+        "writtenSha256": "9eafeef83ff4e066c4a80caa30795f3e826fe5bf47257f7fd3e8a5a0f2086bc0"
+    },
+    {
+        "file": "crates/formats-ie/tests/fixtures/two-abilities.duplicate-ability-0.itm",
+        "inputSha256": "68afbad21a0e8ec78ea3c11e72e39a3ba41ad7a4e92ec2f207a64983b2127700",
+        "counts": [1, 3, 6],
+        "fields": 220,
+        "valuesSha256": "7fa2fe6d8b073142955c7fab4d118ee75922cf03ed447cb271581dd02ac8237a",
+        "writtenSha256": "68afbad21a0e8ec78ea3c11e72e39a3ba41ad7a4e92ec2f207a64983b2127700"
+    },
+    {
+        "file": "crates/formats-ie/tests/fixtures/two-abilities.duplicate-effect-0.itm",
+        "inputSha256": "e2bc919c34cfe2494c00e5b6cfc58717065d20eeb800aabeb36dc1e2b73d10c2",
+        "counts": [1, 2, 5],
+        "fields": 175,
+        "valuesSha256": "c690b616aa42fcc0b4788c9aeffb84f783576896e6cba3c1c3d8f80bb545fe90",
+        "writtenSha256": "e2bc919c34cfe2494c00e5b6cfc58717065d20eeb800aabeb36dc1e2b73d10c2"
+    },
+    {
+        "file": "crates/formats-ie/tests/fixtures/two-abilities.insert-effect-before-2.itm",
+        "inputSha256": "b68681c01308ce678ed5fbed71204eafeecef3e109463a1e272e3b884ef0b6d1",
+        "counts": [1, 2, 5],
+        "fields": 175,
+        "valuesSha256": "4508708b66c6aa0fc4611ab13fc5d1a548b9a25831233af57e66a532e0c65e00",
+        "writtenSha256": "b68681c01308ce678ed5fbed71204eafeecef3e109463a1e272e3b884ef0b6d1"
+    },
+    {
+        "file": "crates/formats-ie/tests/fixtures/two-abilities.itm",
+        "inputSha256": "82b52e22a538dc354308628054d067f5801e52bc4c6b48fd077c7649c62e2159",
+        "counts": [1, 2, 4],
+        "fields": 159,
+        "valuesSha256": "e15325dad6ce777b7f6add391898f8f233099f6c2d81a82f3a7a1950486e747d",
+        "writtenSha256": "82b52e22a538dc354308628054d067f5801e52bc4c6b48fd077c7649c62e2159"
+    },
+    {
+        "file": "crates/formats-ie/tests/fixtures/two-abilities.remove-ability-0.itm",
+        "inputSha256": "c435c219a2fb47d5b9a4e22ee56b4826c3bd0fa8b4ddbd96ceb60928f8fcbc44",
+        "counts": [1, 1, 2],
+        "fields": 98,
+        "valuesSha256": "d0b767e048ca6353f72d1fac2f02a1f385f7685b6990e06bfec128dcf1eed367",
+        "writtenSha256": "c435c219a2fb47d5b9a4e22ee56b4826c3bd0fa8b4ddbd96ceb60928f8fcbc44"
+    },
+    {
+        "file": "crates/formats-ie/tests/fixtures/two-abilities.remove-effect-0.itm",
+        "inputSha256": "8955b29490a19e345fe5e37f71862a5803b675ae4e72e0804ae863cd7797bbd0",
+        "counts": [1, 2, 3],
+        "fields": 143,
+        "valuesSha256": "f135f40476ad910255b632286a91ada7253b38e7b23f5959e6e19b41ea560dd9",
+        "writtenSha256": "8955b29490a19e345fe5e37f71862a5803b675ae4e72e0804ae863cd7797bbd0"
+    },
+    {
+        "file": "crates/formats-ie/tests/fixtures/two-abilities.remove-effect-2.itm",
+        "inputSha256": "65f3d3b7a9ffc9116a3a1df79cc9d269373bcc31ba7371139c1cfac54f80e454",
+        "counts": [1, 2, 3],
+        "fields": 143,
+        "valuesSha256": "d3123367961eaaf1da7cde43bb731ae7dc2cf02786ba687f7e843abefefabc2f",
+        "writtenSha256": "65f3d3b7a9ffc9116a3a1df79cc9d269373bcc31ba7371139c1cfac54f80e454"
+    },
+    {
+        "file": "crates/formats-ie/tests/fixtures/two-abilities.reorder-ability-0-down.itm",
+        "inputSha256": "0ee689d72e16c09df110c06565a8223627d4493b28eceb387f6b051b34adb662",
+        "counts": [1, 2, 4],
+        "fields": 159,
+        "valuesSha256": "914e28fa9430e86874029a8d4663f928a96c170474e65e39404a67cec32aac00",
+        "writtenSha256": "0ee689d72e16c09df110c06565a8223627d4493b28eceb387f6b051b34adb662"
+    },
+    {
+        "file": "crates/formats-ie/tests/fixtures/two-abilities.reorder-effect-2-up.itm",
+        "inputSha256": "48322d052709c305ef924f9be3925241ecc6adc8fb0a9458a7fee714d7ef18f9",
+        "counts": [1, 2, 4],
+        "fields": 159,
+        "valuesSha256": "137c5af9a65a7febff7022e68a92c90ac1f684be2b27b0c7f91e335d14b07a0e",
+        "writtenSha256": "48322d052709c305ef924f9be3925241ecc6adc8fb0a9458a7fee714d7ef18f9"
+    },
+    {
+        "file": "grammars/weidu-tp2/test/samples/core/items/misc8j.itm",
+        "inputSha256": "7b136ec591a15eebb5c0dc0a27cec2d70262e3abb2920b7a78220b383b947292",
+        "counts": [1, 0, 5],
+        "fields": 117,
+        "valuesSha256": "3375cf233019cb7899f4f95013774a0e19a2c604ac75f057c69150000a2bee55",
+        "writtenSha256": "7b136ec591a15eebb5c0dc0a27cec2d70262e3abb2920b7a78220b383b947292"
+    }
+]

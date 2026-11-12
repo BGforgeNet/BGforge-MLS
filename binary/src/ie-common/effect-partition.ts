@@ -22,7 +22,7 @@
  *
  * --- Characterization findings (real fixtures) ------------------------------
  * These findings are ITM-specific: sampled all 151 .itm fixtures under
- * external/infinity-engine/ (parsed via itmParser -> getItmCanonicalDocument).
+ * external/infinity-engine/ through the ITM document projection.
  * SPL shares the same engine model (an equipping/casting-first contiguous
  * feature-block layout) and is expected to hold the same invariant; it is
  * characterized separately against real .spl fixtures by a later step. For every

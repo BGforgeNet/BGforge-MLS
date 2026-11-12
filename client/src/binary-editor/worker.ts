@@ -1,7 +1,6 @@
 import { parentPort } from "node:worker_threads";
-import { instantiateCore } from "@bgforge/binary/core";
+import { defaultCore } from "@bgforge/binary/core";
 import { configureCore, isCoreTrap, type Response } from "@bgforge/binary-editor";
-import coreModule from "../../../binary/wasm/formats-ie.wasm";
 import { createWorkerHandler, type WorkerRequest } from "./worker-core";
 import { errorText } from "@bgforge/shared/error-text";
 
@@ -22,18 +21,11 @@ function serve(msg: WorkerRequest): void {
     port.postMessage({ id: msg.id, response });
 }
 
-// One core instance per worker, instantiated before the first request is served: the port queues messages until
-// a listener is attached, so requests that arrive meanwhile wait and are then served in order. A pool's spare
-// worker instantiates while it is parked.
-void instantiateCore(coreModule).then(
-    (core) => {
-        configureCore(core);
-        port.on("message", serve);
-    },
-    (error: unknown) => {
-        const message = `The format core did not load: ${errorText(error)}`;
-        port.on("message", (msg: WorkerRequest) =>
-            port.postMessage({ id: msg.id, response: { type: "error", message } }),
-        );
-    },
-);
+// One core instance per worker, ready before the port serves its first queued request.
+try {
+    configureCore(defaultCore());
+    port.on("message", serve);
+} catch (error) {
+    const message = `The format core did not load: ${errorText(error)}`;
+    port.on("message", (msg: WorkerRequest) => port.postMessage({ id: msg.id, response: { type: "error", message } }));
+}

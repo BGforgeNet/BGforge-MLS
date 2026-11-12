@@ -11,3 +11,4 @@ cd "$SCRIPT_DIR/.."
 cargo build --target wasm32-unknown-unknown --profile wasm-size -p formats-ie-wasm --locked
 mkdir -p binary/wasm
 cp target/wasm32-unknown-unknown/wasm-size/formats_ie_wasm.wasm binary/wasm/formats-ie.wasm
+pnpm exec tsx scripts/embed-core.mts

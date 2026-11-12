@@ -27,8 +27,7 @@ import { creItemSpecAnnotated } from "../../binary/src/cre/specs/item.overrides"
 import { effBodySpecAnnotated } from "../../binary/src/eff/specs/body.overrides";
 import { effectSpecAnnotated } from "../../binary/src/ie-common/specs/effect.overrides";
 import { readDlg } from "../../binary/src/dlg/index";
-import { getItmCanonicalDocument } from "../../binary/src/itm/canonical-reader";
-import { itmParser } from "../../binary/src/itm/index";
+import { itmDocument, itmParser } from "../../binary/src/itm/index";
 import { itmHeaderSpecAnnotated } from "../../binary/src/itm/specs/header.overrides";
 import { itmAbilitySpecAnnotated } from "../../binary/src/itm/specs/ability.overrides";
 import { loadAddon } from "../../crates/core-node/ts/addon.ts";
@@ -347,7 +346,7 @@ export function creRustCanonical(bytes: Uint8Array): Plain {
 export function normalizeItm(bytes: Uint8Array): Plain {
     const parsed = itmParser.parse(bytes);
     if (parsed.errors?.length) throw new Error(`ITM parse: ${parsed.errors.join("; ")}`);
-    return foldResrefs(without(plain(getItmCanonicalDocument(parsed)), ITM_DERIVED), ITM_RESREFS);
+    return foldResrefs(without(plain(itmDocument(parsed)), ITM_DERIVED), ITM_RESREFS);
 }
 
 interface ExportedField {

@@ -1,9 +1,10 @@
 //! ITM v1: a tolerant decoder, and field access by name over the decoded document.
 //!
-//! Layout, as the TypeScript parser reads it: a fixed header, the ability records at the header's abilities offset
+//! Layout: a fixed header, the ability records at the header's abilities offset
 //! (count from the header), then the effect records from the header's effects offset to the end of the file. The
 //! header and each ability own a range of that flat effect list.
 
+use std::collections::BTreeMap;
 use std::fmt;
 use std::ops::Range;
 
@@ -144,6 +145,66 @@ pub struct Doc {
     bytes: Vec<u8>,
     abilities: SectionState,
     effects: SectionState,
+}
+
+/// Constructs an ITM from boundary field values, in section order (header, abilities, effects).
+/// An empty section list creates an empty ITM. Missing fields are zero, except the signature and version.
+/// Raw string bytes and effect ownership are preserved; section offsets and the ability count are derived.
+///
+/// # Errors
+///
+/// Refuses an invalid section shape, unknown field, wrong value kind, value outside its wire width, invalid
+/// identity, or a document larger than the ITM construction budget (256 KiB).
+pub fn create(sections: &[Vec<BTreeMap<String, Value>>]) -> Result<Vec<u8>, Diagnostic> {
+    let invalid = |message: &str| Diagnostic::error(Code::WrongKind, None, message.to_owned());
+    if !sections.is_empty() && (sections.len() != 3 || sections[0].len() != 1) {
+        return Err(invalid("expected one header and abilities and effects sections"));
+    }
+    let layouts = [
+        (&HEADER, SectionId::Header),
+        (&ABILITY, SectionId::Abilities),
+        (&EFFECT, SectionId::Effects),
+    ];
+    let mut total = 0usize;
+    for (i, (layout, _)) in layouts.iter().enumerate() {
+        let count = sections.get(i).map_or(usize::from(i == 0), Vec::len);
+        total = count
+            .checked_mul(layout.size)
+            .and_then(|n| total.checked_add(n))
+            .filter(|&n| n <= 256 * 1024)
+            .ok_or_else(|| Diagnostic::error(Code::TooLarge, None, "ITM exceeds 256 KiB".to_owned()))?;
+    }
+    let mut records = [vec![0; HEADER.size], Vec::new(), Vec::new()];
+    records[0][SIGNATURE_FIELD.offset..SIGNATURE_FIELD.offset + SIGNATURE.len()].copy_from_slice(SIGNATURE);
+    records[0][VERSION_FIELD.offset..VERSION_FIELD.offset + VERSION.len()].copy_from_slice(VERSION);
+    for (i, (layout, section)) in layouts.iter().enumerate() {
+        let Some(rows) = sections.get(i) else { continue };
+        records[i].resize(rows.len() * layout.size, 0);
+        for (index, row) in rows.iter().enumerate() {
+            for (name, value) in row {
+                let field = layout
+                    .fields
+                    .iter()
+                    .find(|field| field.name == name)
+                    .ok_or_else(|| Diagnostic::error(Code::UnknownField, None, format!("unknown field {name}")))?;
+                let path = Path {
+                    section: *section,
+                    index: (i != 0).then_some(index),
+                    field: Some(field.name),
+                };
+                record::restore(&mut records[i], index * layout.size, field, value, path)?;
+            }
+        }
+    }
+    let [header, abilities, effects] = records;
+    let bytes = Parts {
+        header,
+        abilities,
+        effects,
+    }
+    .assemble()?;
+    decode(&bytes).map_err(|error| Diagnostic::error(Code::NotFormat, None, error.to_string()))?;
+    Ok(bytes)
 }
 
 /// Decodes an ITM v1 file. Refuses only bytes that are not one (wrong signature or version, shorter than the

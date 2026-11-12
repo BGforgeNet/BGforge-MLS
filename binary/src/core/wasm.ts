@@ -18,6 +18,7 @@ import {
     type Op,
     type OpResult,
     type Opened,
+    type Records,
     type Value,
 } from "./boundary";
 
@@ -46,6 +47,8 @@ export interface Core {
     info(): CoreInfo;
     /** Opens `bytes` as a document of `format` (a `FormatInfo.id`); refused only for bytes that are not the format. */
     open(bytes: Uint8Array, format: string): Outcome<CoreDoc>;
+    /** Constructs wire records, preserving raw chars. Refuses wrong shapes, widths, identity or oversized data. */
+    create(format: string, records?: Records): Outcome<CoreDoc>;
 }
 
 /** An open document. Every call but `free` throws `CoreError` with `Status.BadHandle` once it is freed. */
@@ -79,8 +82,18 @@ type ModuleSource = ArrayBuffer | ArrayBufferView | object;
 
 /** The members of the `WebAssembly` global the shim calls. */
 interface WebAssemblyApi {
+    Module: new (bytes: ArrayBuffer | ArrayBufferView) => object;
+    Instance: new (module: object, imports: object) => { readonly exports: object };
     compile(bytes: ArrayBuffer | ArrayBufferView): Promise<object>;
     instantiate(module: object, imports: object): Promise<{ readonly exports: object }>;
+}
+
+/** Synchronous construction for the synchronous BinaryParser API. */
+export function instantiateCoreSync(bytes: Uint8Array): Core {
+    const api = webAssembly();
+    const instance = new api.Instance(new api.Module(bytes), {});
+    // The bundled module is built from the exports the boundary declares.
+    return createCore(instance.exports as CoreExports);
 }
 
 /**
@@ -205,6 +218,13 @@ export function createCore(exports: CoreExports): Core {
 
     return {
         info: () => unwrap(callJson<CoreInfo>([], () => exports.core_info())),
+        create: (format, records = []) =>
+            mapOutcome(
+                callJson<Opened>([encoder.encode(format), encoder.encode(JSON.stringify(records))], (f, n, r, m) =>
+                    exports.doc_create(f, n, r, m),
+                ),
+                document,
+            ),
         open: (bytes, format) =>
             mapOutcome(
                 callJson<Opened>([bytes, encoder.encode(format)], (b, n, f, m) => exports.doc_open(b, n, f, m)),

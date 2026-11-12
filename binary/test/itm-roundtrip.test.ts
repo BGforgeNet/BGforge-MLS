@@ -85,11 +85,10 @@ describe.skipIf(!hasFixture)("itmParser - round-trip on real ITM v1 fixtures", (
         // abilities offset, abilities.length for the count, abilities-end for
         // the effects offset). featureBlocksIndex/Count are equipping-subset
         // metadata the helper has no truth source for and are preserved as-is.
-        const { serializeItmCanonicalDocument } = await import("../src/itm/canonical-writer");
-        const { getItmCanonicalDocument } = await import("../src/itm/canonical-reader");
+        const { itmBytes, itmDocument } = await import("../src/itm/index");
         const bytes = new Uint8Array(fs.readFileSync(FIRST_FIXTURE));
         const result = itmParser.parse(bytes);
-        const doc = getItmCanonicalDocument(result);
+        const doc = itmDocument(result);
         if (!doc) throw new Error("no canonical doc");
 
         const corrupted = {
@@ -101,7 +100,7 @@ describe.skipIf(!hasFixture)("itmParser - round-trip on real ITM v1 fixtures", (
                 featureBlocksOffset: 99999,
             },
         };
-        const reserialized = serializeItmCanonicalDocument(corrupted);
+        const reserialized = itmBytes(corrupted);
         expect([...reserialized]).toEqual([...bytes]);
     });
 });

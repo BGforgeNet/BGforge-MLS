@@ -6,9 +6,8 @@
 // Usage: pnpm exec tsx binary/test/tools/itm-validate-compare.ts <corpus-dir> <rust-validate-report.json>
 import fs from "node:fs";
 import path from "node:path";
-import { getItmCanonicalDocument } from "../../src/itm/canonical-reader";
+import { itmDocument, itmParser } from "../../src/itm/index";
 import { itmCanonicalDocumentSchema } from "../../src/itm/canonical-schemas";
-import { itmParser } from "../../src/itm/index";
 
 interface RustFinding {
     readonly severity: "error" | "warning";
@@ -45,7 +44,7 @@ for (const source of fs.readdirSync(corpusDir).sort()) {
         }
         totals.files++;
         const parsed = itmParser.parse(new Uint8Array(fs.readFileSync(path.join(corpusDir, source, file))));
-        const doc = parsed.errors?.length ? undefined : getItmCanonicalDocument(parsed);
+        const doc = parsed.errors?.length ? undefined : itmDocument(parsed);
         if ("refused" in rust || doc === undefined) {
             if (!("refused" in rust && doc === undefined)) failures.push(`${key}: only one side could read the file`);
             continue;

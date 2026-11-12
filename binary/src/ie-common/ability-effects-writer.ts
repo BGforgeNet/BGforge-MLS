@@ -1,15 +1,13 @@
 /**
- * Shared canonical-document writer factory for the IE "ability + effects"
- * formats (ITM, SPL).
+ * Canonical-document writer factory for TypeScript IE "ability + effects" codecs (SPL).
  *
- * Both formats serialize the same way: recompute the derived header fields
+ * Recompute the derived header fields
  * (`extendedHeadersOffset/Count`, `featureBlocksOffset`) from the doc shape via
  * `enforceDerivedFields` so a hand-edited canonical doc with stale offsets
  * cannot produce a corrupt file, then lay out header + abilities + effects at
  * their computed offsets. Feature-block subset metadata
  * (`featureBlocksIndex`/`featureBlocksCount`, the *equipping* effect range) has
- * no derivation source and passes through as the user supplied it. Only the
- * header/ability layouts and sizes differ between the two formats.
+ * no derivation source and passes through as the user supplied it.
  */
 
 import { BufferWriter } from "typed-binary";
@@ -35,7 +33,7 @@ export interface IeAbilityEffectsWriterConfig<HeaderData extends Record<string, 
     readonly abilitySchema: SpecCodec<AbilityData>;
     /** Annotated header spec, used to recompute derived structural fields. */
     readonly headerSpec: Record<string, FieldSpec>;
-    /** Registry format id ("itm" / "spl"), used to look up the format's MAX_FILE_SIZES budget. */
+    /** Registry format id, used to look up the format's MAX_FILE_SIZES budget. */
     readonly formatId: string;
 }
 

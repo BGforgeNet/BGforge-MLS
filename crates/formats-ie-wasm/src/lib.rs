@@ -17,6 +17,7 @@
 
 use std::alloc::Layout;
 use std::cell::RefCell;
+use std::collections::BTreeMap;
 
 use formats_ie::diagnostic::{Diagnostic, Severity};
 use formats_ie::itm::{SectionState, Value, decode};
@@ -155,6 +156,43 @@ pub unsafe extern "C" fn doc_open(bytes: *const u8, len: usize, format: *const u
     let format = unsafe { input(format, format_len) };
     reply(with_store(|store| {
         let (handle, diagnostics) = store.open(text(format)?, bytes)?;
+        json(&WireOpened {
+            handle,
+            layout: wire_layout(store, handle)?,
+            diagnostics: wire_diagnostics(&diagnostics),
+        })
+    }))
+}
+
+/// Creates a document from section arrays of field-name/value maps, or an empty document from `[]`.
+/// The values are wire values, not a JSON snapshot envelope. Returns JSON `Opened`.
+///
+/// # Safety
+///
+/// Both input ranges must be live allocations filled by the host through [`alloc`].
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn doc_create(format: *const u8, format_len: usize, records: *const u8, len: usize) -> u32 {
+    // SAFETY: forwarded contract.
+    let format = unsafe { input(format, format_len) };
+    // SAFETY: forwarded contract.
+    let records = unsafe { input(records, len) };
+    reply(with_store(|store| {
+        let format = text(format)?;
+        if format != "itm" {
+            return Err(Failure::BadInput(format!("unknown format {format:?}")));
+        }
+        let records: Vec<Vec<BTreeMap<String, WireValue>>> =
+            serde_json::from_slice(records).map_err(|error| Failure::BadInput(error.to_string()))?;
+        let records: Vec<Vec<BTreeMap<String, Value>>> = records
+            .into_iter()
+            .map(|rows| {
+                rows.into_iter()
+                    .map(|row| row.into_iter().map(|(name, value)| (name, value.into())).collect())
+                    .collect()
+            })
+            .collect();
+        let bytes = formats_ie::itm::create(&records).map_err(|error| Failure::Refused(vec![error]))?;
+        let (handle, diagnostics) = store.open(format, &bytes)?;
         json(&WireOpened {
             handle,
             layout: wire_layout(store, handle)?,
@@ -681,5 +719,45 @@ mod tests {
         assert_eq!(Value::from(value), Value::Chars(vec![83, 87, 1]));
         let out = serde_json::to_string(&WireValue::from(Value::Ints(vec![1, -2]))).unwrap();
         assert_eq!(out, r#"{"kind":"ints","values":[1,-2]}"#);
+    }
+
+    #[test]
+    fn constructor_accepts_records_and_rejects_invalid_wire_values() {
+        fn create(records: &[u8]) -> u32 {
+            let format = b"itm";
+            let f = super::alloc(format.len());
+            let r = super::alloc(records.len());
+            assert!(!f.is_null() && !r.is_null());
+            // SAFETY: the new allocation is disjoint from the source and sized for it.
+            unsafe { std::ptr::copy_nonoverlapping(format.as_ptr(), f, format.len()) };
+            // SAFETY: the new allocation is disjoint from the source and sized for it.
+            unsafe { std::ptr::copy_nonoverlapping(records.as_ptr(), r, records.len()) };
+            // SAFETY: both allocations are initialized and live for the call.
+            let status = unsafe { super::doc_create(f, format.len(), r, records.len()) };
+            // SAFETY: this frees the allocation once, with its original size.
+            unsafe { super::dealloc(f, format.len()) };
+            // SAFETY: this frees the allocation once, with its original size.
+            unsafe { super::dealloc(r, records.len()) };
+            status
+        }
+        for records in [
+            b"[]".as_slice(),
+            br#"[[{"price":{"kind":"int","value":42},"inventoryIcon":{"kind":"chars","bytes":[65,0,255]}}],[],[]]"#,
+        ] {
+            assert_eq!(create(records), super::OK);
+            let opened: serde_json::Value = super::OUT.with(|out| serde_json::from_slice(&out.borrow()).unwrap());
+            let handle = u32::try_from(opened["handle"].as_u64().unwrap()).unwrap();
+            assert_eq!(super::doc_write(handle), super::OK);
+            assert_eq!(super::doc_free(handle), super::OK);
+        }
+        assert_eq!(
+            create(br#"[[{"price":{"kind":"int","value":-1}}],[],[]]"#),
+            super::REFUSED
+        );
+        assert_eq!(
+            create(br#"[[{"inventoryIcon":{"kind":"chars","bytes":[256]}}],[],[]]"#),
+            super::BAD_INPUT
+        );
+        assert_eq!(create(br#"{}"#), super::BAD_INPUT);
     }
 }

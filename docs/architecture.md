@@ -352,6 +352,11 @@ The CLIs are bins of the same library packages the extension uses, so there is n
 formatting, transpiling, parsing or compiling. The binary editor and `fgbin` share one canonical JSON snapshot
 format ([binary/INTERNALS.md](../binary/INTERNALS.md)).
 
+ITM parsing, writing and structural edits run in the Rust core (`crates/formats-ie`) through its wasm boundary.
+`@bgforge/binary` embeds the module and keeps its synchronous `itmParser` API; the editor keeps a core document
+and uses its undo journal. TypeScript retains the specs, display tree, layout and JSON snapshot envelope. Snapshot
+load passes field values to the core's record constructor, which preserves raw bytes and derives the binary layout.
+
 ### TypeScript Plugins for the TypeScript-Based Languages
 
 `.tssl` and `.td` files are valid TypeScript. TS plugins intercept tsserver to suppress false errors and inject

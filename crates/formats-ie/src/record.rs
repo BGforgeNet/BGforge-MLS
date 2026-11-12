@@ -39,6 +39,31 @@ pub(crate) fn write(bytes: &mut [u8], base: usize, field: &Field, value: &Value,
     if field.role != Role::Data {
         return refuse(Code::ReadOnly, format!("{name} is {:?} and cannot be set", field.role));
     }
+    if let (Kind::Chars(n), Value::Chars(text)) = (field.kind, value)
+        && (text.len() > n || !text.iter().all(|byte| (0x21..=0x7e).contains(byte)))
+    {
+        return refuse(
+            Code::Charset,
+            format!(
+                "{name} = {:?} is not up to {n} printable ASCII bytes",
+                text.escape_ascii().to_string()
+            ),
+        );
+    }
+    restore(bytes, base, field, value, path)
+}
+
+/// Restores a field from a stored representation. Unlike an edit, this preserves raw character bytes and
+/// structural metadata; the format constructor checks identity and derives section offsets afterwards.
+pub(crate) fn restore(
+    bytes: &mut [u8],
+    base: usize,
+    field: &Field,
+    value: &Value,
+    path: Path,
+) -> Result<(), Diagnostic> {
+    let name = field.name;
+    let refuse = |code, message: String| Err(Diagnostic::error(code, Some(path), message));
     let at = base + field.offset;
     match (field.kind, value) {
         (Kind::Int(int), &Value::Int(v)) => {
@@ -46,7 +71,7 @@ pub(crate) fn write(bytes: &mut [u8], base: usize, field: &Field, value: &Value,
             int.write(bytes, at, v).ok_or_else(|| outside(path))
         }
         (Kind::Chars(n), Value::Chars(text)) => {
-            if text.len() > n || !text.iter().all(|byte| (0x21..=0x7e).contains(byte)) {
+            if text.len() > n {
                 return refuse(
                     Code::Charset,
                     format!(

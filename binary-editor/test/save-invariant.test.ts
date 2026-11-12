@@ -5,6 +5,7 @@ import { formatAdapterRegistry, type ParsedField } from "@bgforge/binary";
 import { openSession, sessionStore } from "../src/session";
 import { serializeSession } from "../src/serialize";
 import { editField } from "../src/edit";
+import { dispatch } from "../src/protocol";
 import { setExpanded, type FlatNode } from "../src/model";
 
 const ITM_FIXTURE = path.resolve(__dirname, "../../grammars/weidu-tp2/test/samples/core/items/misc8j.itm");
@@ -29,9 +30,6 @@ describe("save invariant - relationship model is presentation-only", () => {
         expect(Buffer.from(out).equals(Buffer.from(bytes))).toBe(true);
     });
 
-    // Skipped pending Plan 4b: IE formats need a display-tree -> canonical-document rebuild so editor
-    // edits reach the serializer (the IE serializer currently reads the stale parse-time document).
-    // Re-enabled (it -> it) by Plan 4b Task B5 once the rebuild + on-edit document invalidation land.
     it("an edit survives serialize + reparse (single save path, no overlay leakage)", () => {
         if (!fs.existsSync(ITM_FIXTURE)) return;
         const { res, session } = openItm();
@@ -49,7 +47,9 @@ describe("save invariant - relationship model is presentation-only", () => {
         const originalValue = (weightNode.source as ParsedField).value as number;
         const newValue = originalValue + 1;
 
-        editField(session, weightNode.id, newValue);
+        expect(
+            dispatch({ type: "editField", sessionId: session.id, nodeId: weightNode.id, value: newValue }).type,
+        ).toBe("edited");
         const out = serializeSession(session);
 
         // Reparse the serialized bytes through a fresh session and verify the
@@ -67,10 +67,11 @@ describe("save invariant - relationship model is presentation-only", () => {
         if (!reparsedWeight) return;
         expect((reparsedWeight.source as ParsedField).value).toBe(newValue);
 
-        // A second edit on the same session must also survive: document
-        // invalidation must work repeatedly, not just on the first mutation.
+        // Repeated edits must reach the core, not a stale display projection.
         const newValue2 = newValue + 1;
-        editField(session, weightNode.id, newValue2);
+        expect(
+            dispatch({ type: "editField", sessionId: session.id, nodeId: weightNode.id, value: newValue2 }).type,
+        ).toBe("edited");
         const out2 = serializeSession(session);
 
         const reparsed2 = openSession("file:///misc8j-reparsed2.itm", out2);

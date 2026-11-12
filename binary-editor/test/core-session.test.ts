@@ -1,7 +1,6 @@
 /**
- * An ITM opened through the format core, driven through the protocol as the worker drives it. Where the core's
- * semantics are the TypeScript path's, each result is compared with that path's result for the same request:
- * that comparison is the parity a user sees. One module instance for the file; each test opens its own sessions.
+ * An ITM opened through the format core, driven through the worker protocol. Structural output is checked
+ * against committed byte fixtures from the retired codec; field edits, snapshots and history use the real core.
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -53,8 +52,8 @@ function openResult(bytes: Uint8Array) {
     return result;
 }
 
-/** As `openResult`, on the TypeScript path. */
-function openLegacyResult(bytes: Uint8Array) {
+/** As `openResult`, with the package's default core instead of an injected instance. */
+function openDefaultResult(bytes: Uint8Array) {
     configureCore(undefined);
     try {
         return openResult(bytes);
@@ -70,8 +69,8 @@ function sessionOf(result: ReturnType<typeof openResult>): EditorSession {
 }
 
 const open = (bytes: Uint8Array) => sessionOf(openResult(bytes));
-/** A session on the TypeScript path, for the comparison. */
-const openLegacy = (bytes: Uint8Array) => sessionOf(openLegacyResult(bytes));
+const expectedBytes = (suffix: string) =>
+    new Uint8Array(fs.readFileSync(path.join(REPO, `crates/formats-ie/tests/fixtures/two-abilities.${suffix}.itm`)));
 
 function nodeAt(session: EditorSession, ...names: string[]): NodeId {
     const node = session.model.nodes.find((n) => n.namePath.join("\0") === names.join("\0"));
@@ -126,15 +125,15 @@ describe.skipIf(!builtArtifactsPresent([MODULE], "pnpm core:build"))("ITM throug
     test.each([
         ["the fixture", fixture],
         ["a real item", misc8j],
-    ])("opening %s builds what the TypeScript parser builds", (_what, bytes) => {
+    ])("opening %s uses the core even without an injected instance", (_what, bytes) => {
         const viaCore = openResult(bytes);
-        const legacy = openLegacyResult(bytes);
+        const automatic = openDefaultResult(bytes);
         const session = sessionStore.get(viaCore.sessionId)!;
         expect(session.core).toBeDefined();
-        expect(sessionStore.get(legacy.sessionId)!.core).toBeUndefined();
+        expect(sessionStore.get(automatic.sessionId)!.core).toBeDefined();
         // Layout, root window rows, warnings and errors: everything but the session's own id.
-        expect({ ...viaCore, sessionId: "" }).toEqual({ ...legacy, sessionId: "" });
-        expect(session.model.parseResult).toEqual(sessionStore.get(legacy.sessionId)!.model.parseResult);
+        expect({ ...viaCore, sessionId: "" }).toEqual({ ...automatic, sessionId: "" });
+        expect(session.model.parseResult).toEqual(sessionStore.get(automatic.sessionId)!.model.parseResult);
     });
 
     test("bytes that are not an ITM fail the open with the core's reason", () => {
@@ -152,9 +151,9 @@ describe.skipIf(!builtArtifactsPresent([MODULE], "pnpm core:build"))("ITM throug
         });
     });
 
-    test("an unchanged document saves to the TypeScript serializer's bytes", () => {
+    test("an unchanged document saves to the fixture bytes", () => {
         for (const bytes of [fixture, misc8j]) {
-            expect(bytesOf(open(bytes))).toEqual(bytesOf(openLegacy(bytes)));
+            expect(bytesOf(open(bytes))).toEqual(bytes);
         }
     });
 
@@ -251,49 +250,65 @@ describe.skipIf(!builtArtifactsPresent([MODULE], "pnpm core:build"))("ITM throug
         expect(bytesOf(session)).toEqual(fixture);
     });
 
-    // Each pair: the request on a core session, and the TypeScript request whose result it must equal. Ability add
-    // and insert are not here: a new ability owns no effects on the core, where the TypeScript ops seed one.
-    const sameAsTypeScript: [string, (s: EditorSession) => StructureOpRequest][] = [
-        ["remove an ability", (s) => ({ op: "remove", entryId: entry(s, "Abilities", 0) })],
-        ["move an ability down", (s) => ({ op: "reorder", entryId: entry(s, "Abilities", 0), direction: "down" })],
-        ["move an ability up", (s) => ({ op: "reorder", entryId: entry(s, "Abilities", 1), direction: "up" })],
-        ["duplicate an ability", (s) => ({ op: "duplicate", entryId: entry(s, "Abilities", 0) })],
-        ["insert an effect before one", (s) => ({ op: "insert", entryId: entry(s, "Effects", 1), position: "before" })],
+    const fixtureOps: [string, (s: EditorSession) => StructureOpRequest, string][] = [
+        ["remove an ability", (s) => ({ op: "remove", entryId: entry(s, "Abilities", 0) }), "remove-ability-0"],
+        [
+            "move an ability down",
+            (s) => ({ op: "reorder", entryId: entry(s, "Abilities", 0), direction: "down" }),
+            "reorder-ability-0-down",
+        ],
+        [
+            "move an ability up",
+            (s) => ({ op: "reorder", entryId: entry(s, "Abilities", 1), direction: "up" }),
+            "reorder-ability-0-down",
+        ],
+        [
+            "duplicate an ability",
+            (s) => ({ op: "duplicate", entryId: entry(s, "Abilities", 0) }),
+            "duplicate-ability-0",
+        ],
+        [
+            "insert an effect before one",
+            (s) => ({ op: "insert", entryId: entry(s, "Effects", 2), position: "before" }),
+            "insert-effect-before-2",
+        ],
         [
             "insert an effect after its owner's last",
-            (s) => ({ op: "insert", entryId: entry(s, "Effects", 2), position: "after" }),
+            (s) => ({ op: "insert", entryId: entry(s, "Effects", 0), position: "after" }),
+            "add-effect-equipping",
         ],
-        ["remove an effect", (s) => ({ op: "remove", entryId: entry(s, "Effects", 2) })],
+        ["remove an effect", (s) => ({ op: "remove", entryId: entry(s, "Effects", 2) }), "remove-effect-2"],
         [
             "move an effect up within its owner",
             (s) => ({ op: "reorder", entryId: entry(s, "Effects", 2), direction: "up" }),
+            "reorder-effect-2-up",
         ],
-        ["duplicate an effect", (s) => ({ op: "duplicate", entryId: entry(s, "Effects", 0) })],
+        ["duplicate an effect", (s) => ({ op: "duplicate", entryId: entry(s, "Effects", 0) }), "duplicate-effect-0"],
         [
             "add an effect to an ability",
             (s) => ({ op: "addChild", entryId: entry(s, "Abilities", 1), childSection: "Effects" }),
+            "add-effect-ability-1",
         ],
-        ["add an effect to the list, which the header owns", (s) => ({ op: "add", sectionId: nodeAt(s, "Effects") })],
+        [
+            "add an effect to the list, which the header owns",
+            (s) => ({ op: "add", sectionId: nodeAt(s, "Effects") }),
+            "add-effect-equipping",
+        ],
     ];
 
-    test.each(sameAsTypeScript)("%s: the same file, tree and changeSet as the TypeScript op", (_what, request) => {
+    test.each(fixtureOps)("%s: matches the committed byte fixture", (_what, request, suffix) => {
         const session = open(fixture);
-        const legacy = openLegacy(fixture);
         const result = op(session, request(session));
         expect(result.undoStep).toBeUndefined();
-        expect(result).toEqual(op(legacy, request(legacy)));
-        expect(bytesOf(session)).toEqual(bytesOf(legacy));
-        expect(session.model.parseResult.root).toEqual(legacy.model.parseResult.root);
+        expect(bytesOf(session)).toEqual(expectedBytes(suffix));
     });
 
     test("removing an ability's effect removes that flat effect", () => {
         const session = open(fixture);
-        const legacy = openLegacy(fixture);
         const ability = entry(session, "Abilities", 0);
         // The ability's second effect is flat effect 2: its range is [1, 3).
         const result = op(session, { op: "removeChild", entryId: ability, childSection: "Effects", childIndex: 1 });
-        op(legacy, { op: "remove", entryId: entry(legacy, "Effects", 2) });
-        expect(bytesOf(session)).toEqual(bytesOf(legacy));
+        expect(bytesOf(session)).toEqual(expectedBytes("remove-effect-2"));
         expect(result.selection).toBe(ability);
     });
 
@@ -378,6 +393,18 @@ describe.skipIf(!builtArtifactsPresent([MODULE], "pnpm core:build"))("ITM throug
         expect(bytesOf(session)).toEqual(fixture);
     });
 
+    test("JSON load preserves raw string bytes that ordinary edits refuse", () => {
+        const bytes = new Uint8Array(fixture);
+        bytes.set([65, 0, 255], 0x3a);
+        const session = open(bytes);
+        const { json } = call({ type: "snapshot", sessionId: session.id }, "snapshot");
+        edit(session, nodeAt(session, "ITM Header", "Inventory Icon"), "SW1H01");
+        call({ type: "loadJson", sessionId: session.id, json }, "opened");
+        expect(bytesOf(session)).toEqual(bytes);
+        call({ type: "undo", sessionId: session.id }, "structure");
+        expect(value(session, "ITM Header", "Inventory Icon")).toBe("SW1H01");
+    });
+
     test("validate puts the core's finding on the node its path names", () => {
         const session = open(fixture);
         const attackType = nodeAt(session, "Abilities", "Ability 2", "Attack Type");
@@ -395,11 +422,7 @@ describe.skipIf(!builtArtifactsPresent([MODULE], "pnpm core:build"))("ITM throug
         ]);
     });
 
-    test("a file whose abilities lie past its end opens on the core, where the TypeScript parser fails it", () => {
-        // The TypeScript parser reads nothing of such a file: an empty tree and the reason.
-        const legacy = openLegacyResult(truncated());
-        expect(legacy.errors).toEqual(["Abilities extend past EOF: offset 0x1000 + 2*0x38 = 0x1070 > size 0x1a2"]);
-        expect(sessionOf(legacy).model.nodes).toEqual([]);
+    test("a file whose abilities lie past its end opens with readable fields editable", () => {
         const session = open(truncated());
         const message = "2 abilities of 0x38 bytes at 0x1000 extend past the end of the file (0x1a2)";
         expect(session.model.parseResult.errors).toEqual([message]);

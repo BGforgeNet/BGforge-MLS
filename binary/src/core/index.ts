@@ -17,6 +17,7 @@ export type {
     Op,
     OpResult,
     Opened,
+    Records,
     Section,
     SectionInfo,
     Severity,
@@ -24,3 +25,4 @@ export type {
 } from "./boundary";
 export { CoreError, createCore, instantiateCore } from "./wasm";
 export type { Core, CoreDoc, Outcome } from "./wasm";
+export { defaultCore } from "./runtime";

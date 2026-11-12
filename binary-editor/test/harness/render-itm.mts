@@ -28,9 +28,8 @@ import { collectClipViolations } from "./clip-gate";
 import { installPageGate } from "./page-gate";
 import { shotPath } from "./out-dir";
 import { itmParser } from "@bgforge/binary";
-import { getItmCanonicalDocument, rebuildItmCanonicalDocument } from "../../../binary/src/itm/canonical-reader";
-import { serializeItmCanonicalDocument } from "../../../binary/src/itm/canonical-writer";
-import { defaultItmAbility, defaultItmEffect } from "../../../binary/src/itm/entity-ops";
+import { itmDocument, itmBytes as writeItm } from "../../../binary/src/itm/index";
+import { defaultItmAbility, defaultItmEffect } from "../../../binary/test/itm-fixtures";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 
@@ -38,7 +37,7 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const FIXTURE = path.join(here, "../../../external/infinity-engine/bg2-wildmage/wildmage/wild_spells/itm/wm_sbook.itm");
 const baseParsed = itmParser.parse(new Uint8Array(fs.readFileSync(FIXTURE)));
 if (baseParsed.errors) throw new Error("fixture parse errors: " + baseParsed.errors.join(", "));
-const baseDoc = getItmCanonicalDocument(baseParsed) ?? rebuildItmCanonicalDocument(baseParsed);
+const baseDoc = itmDocument(baseParsed);
 if (!baseDoc) throw new Error("no canonical doc from fixture");
 
 const mkEffect = (opcode: number) => ({ ...defaultItmEffect(), opcode });
@@ -51,7 +50,7 @@ const syntheticDoc = {
     ],
     effects: [mkEffect(10), mkEffect(20), mkEffect(21)],
 };
-const itmBytes = serializeItmCanonicalDocument(syntheticDoc);
+const itmBytes = writeItm(syntheticDoc);
 
 // ---- Session state shared between browser page and Node ----
 let sessionId = "";
@@ -875,7 +874,7 @@ check(
         abilities: [{ ...defaultItmAbility(), featureBlockIndex: 0, featureBlockCount: 150 }],
         effects: Array.from({ length: 150 }, (_, i) => mkEffect(i % 60)),
     };
-    const r = dispatch({ type: "open", uri: "file:///big.itm", bytes: serializeItmCanonicalDocument(bigDoc) });
+    const r = dispatch({ type: "open", uri: "file:///big.itm", bytes: writeItm(bigDoc) });
     if (r.type !== "opened") {
         check("virtualization: big doc open", false, `type=${r.type}`);
     } else {

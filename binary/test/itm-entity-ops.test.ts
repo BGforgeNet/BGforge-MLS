@@ -2,26 +2,11 @@ import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { itmParser } from "../src/itm";
-import { getItmCanonicalDocument, rebuildItmCanonicalDocument } from "../src/itm/canonical-reader";
-import { serializeItmCanonicalDocument } from "../src/itm/canonical-writer";
-import {
-    buildItmAddAbilityBytes,
-    buildItmAddEffectBytes,
-    buildItmAddEffectToAbilityBytes,
-    buildItmDuplicateAbilityBytes,
-    buildItmDuplicateEffectBytes,
-    buildItmInsertAbilityBytes,
-    buildItmInsertEffectBytes,
-    buildItmRemoveAbilityBytes,
-    buildItmRemoveEffectBytes,
-    buildItmReorderAbilityBytes,
-    buildItmReorderEffectBytes,
-    defaultItmAbility,
-    defaultItmEffect,
-    itmAbilitiesCollection,
-    itmEffectsCollection,
-    validateEffectPartition,
-} from "../src/itm/entity-ops";
+import { itmDocument, itmBytes } from "../src/itm/index";
+import { defaultItmAbility, defaultItmEffect } from "./itm-fixtures";
+import { itmFormatAdapter as itm, ITM_FIELDS } from "../src/itm/format-adapter";
+import { createEffectPartition } from "../src/ie-common/effect-partition";
+const { validateEffectPartition } = createEffectPartition(ITM_FIELDS);
 import type { ParseResult } from "../src/types";
 
 const REPO_ROOT = path.resolve(__dirname, "..", "..");
@@ -40,7 +25,7 @@ const hasFixture = fs.existsSync(FIXTURE);
 function makeTwoAbilityBase(): ParseResult {
     const parsed = itmParser.parse(new Uint8Array(fs.readFileSync(FIXTURE)));
     if (parsed.errors) throw new Error(parsed.errors.join(", "));
-    const doc = getItmCanonicalDocument(parsed) ?? rebuildItmCanonicalDocument(parsed);
+    const doc = itmDocument(parsed);
     if (!doc) throw new Error("no canonical doc");
 
     const effect = (opcode: number) => ({ ...defaultItmEffect(), opcode });
@@ -54,7 +39,7 @@ function makeTwoAbilityBase(): ParseResult {
         effects: [effect(10), effect(20), effect(21)],
     };
 
-    const reparsed = itmParser.parse(serializeItmCanonicalDocument(base));
+    const reparsed = itmParser.parse(itmBytes(base));
     if (reparsed.errors) throw new Error(`base reparse errors: ${reparsed.errors.join(", ")}`);
     return reparsed;
 }
@@ -71,7 +56,7 @@ function makeTwoAbilityBase(): ParseResult {
 function makeEquippingPlusTwoAbilityBase(): ParseResult {
     const parsed = itmParser.parse(new Uint8Array(fs.readFileSync(FIXTURE)));
     if (parsed.errors) throw new Error(parsed.errors.join(", "));
-    const doc = getItmCanonicalDocument(parsed) ?? rebuildItmCanonicalDocument(parsed);
+    const doc = itmDocument(parsed);
     if (!doc) throw new Error("no canonical doc");
 
     const effect = (opcode: number) => ({ ...defaultItmEffect(), opcode });
@@ -85,7 +70,7 @@ function makeEquippingPlusTwoAbilityBase(): ParseResult {
         effects: [effect(99), effect(10), effect(20), effect(21)],
     };
 
-    const reparsed = itmParser.parse(serializeItmCanonicalDocument(base));
+    const reparsed = itmParser.parse(itmBytes(base));
     if (reparsed.errors) throw new Error(`base reparse errors: ${reparsed.errors.join(", ")}`);
     return reparsed;
 }
@@ -97,7 +82,7 @@ function makeEquippingPlusTwoAbilityBase(): ParseResult {
 function makeEmptyEffectsBase(): ParseResult {
     const parsed = itmParser.parse(new Uint8Array(fs.readFileSync(FIXTURE)));
     if (parsed.errors) throw new Error(parsed.errors.join(", "));
-    const doc = getItmCanonicalDocument(parsed) ?? rebuildItmCanonicalDocument(parsed);
+    const doc = itmDocument(parsed);
     if (!doc) throw new Error("no canonical doc");
     const base = {
         ...doc,
@@ -105,7 +90,7 @@ function makeEmptyEffectsBase(): ParseResult {
         abilities: [{ ...defaultItmAbility(), featureBlockIndex: 0, featureBlockCount: 0 }],
         effects: [],
     };
-    const reparsed = itmParser.parse(serializeItmCanonicalDocument(base));
+    const reparsed = itmParser.parse(itmBytes(base));
     if (reparsed.errors) throw new Error(`base reparse errors: ${reparsed.errors.join(", ")}`);
     return reparsed;
 }
@@ -118,7 +103,7 @@ function makeEmptyEffectsBase(): ParseResult {
 function makeTrailingEmptyAbilityBase(): ParseResult {
     const parsed = itmParser.parse(new Uint8Array(fs.readFileSync(FIXTURE)));
     if (parsed.errors) throw new Error(parsed.errors.join(", "));
-    const doc = getItmCanonicalDocument(parsed) ?? rebuildItmCanonicalDocument(parsed);
+    const doc = itmDocument(parsed);
     if (!doc) throw new Error("no canonical doc");
     const base = {
         ...doc,
@@ -129,7 +114,7 @@ function makeTrailingEmptyAbilityBase(): ParseResult {
         ],
         effects: [{ ...defaultItmEffect(), opcode: 10 }],
     };
-    const reparsed = itmParser.parse(serializeItmCanonicalDocument(base));
+    const reparsed = itmParser.parse(itmBytes(base));
     if (reparsed.errors) throw new Error(`base reparse errors: ${reparsed.errors.join(", ")}`);
     return reparsed;
 }
@@ -137,21 +122,17 @@ function makeTrailingEmptyAbilityBase(): ParseResult {
 function reparse(bytes: Uint8Array) {
     const result = itmParser.parse(bytes);
     if (result.errors) throw new Error(result.errors.join(", "));
-    const doc = getItmCanonicalDocument(result) ?? rebuildItmCanonicalDocument(result);
+    const doc = itmDocument(result);
     if (!doc) throw new Error("no canonical doc after reparse");
     return doc;
 }
 
+const addAbilityEffect = (result: ParseResult, sectionPath: readonly string[], index: number) =>
+    itm.buildAddChildEntryBytes!(result, sectionPath, index, "Effects");
+
 const opcodes = (effects: Array<{ opcode: number }>) => effects.map((e) => e.opcode);
 
 describe("ITM default elements + collections", () => {
-    it("collection descriptors expose the right capabilities", () => {
-        expect(itmAbilitiesCollection.addable).toBe(true);
-        expect(itmAbilitiesCollection.removable).toBe(true);
-        expect(itmEffectsCollection.addable).toBe(false); // owner-ambiguous; gated off
-        expect(itmEffectsCollection.removable).toBe(true);
-    });
-
     it("defaultItmAbility has featureBlockCount 0 and featureBlockIndex 0", () => {
         const a = defaultItmAbility();
         expect(a.featureBlockCount).toBe(0);
@@ -161,13 +142,13 @@ describe("ITM default elements + collections", () => {
     it.skipIf(!hasFixture)("a default ability appended to a real ITM round-trips with featureBlockCount 0", () => {
         const parsed = itmParser.parse(new Uint8Array(fs.readFileSync(FIXTURE)));
         if (parsed.errors) throw new Error(parsed.errors.join(", "));
-        const doc = getItmCanonicalDocument(parsed);
+        const doc = itmDocument(parsed);
         if (!doc) throw new Error("no canonical doc");
         const origLen = doc.abilities.length;
         const next = { ...doc, abilities: [...doc.abilities, defaultItmAbility()] };
-        const reparsed = itmParser.parse(serializeItmCanonicalDocument(next));
+        const reparsed = itmParser.parse(itmBytes(next));
         if (reparsed.errors) throw new Error(reparsed.errors.join(", "));
-        const reparsedDoc = getItmCanonicalDocument(reparsed);
+        const reparsedDoc = itmDocument(reparsed);
         if (!reparsedDoc) throw new Error("no canonical doc after reparse");
         expect(reparsedDoc.abilities.length).toBe(origLen + 1);
         const newAbility = reparsedDoc.abilities.at(-1);
@@ -179,7 +160,7 @@ describe("ITM default elements + collections", () => {
     it.skipIf(!hasFixture)("default effect round-trips when appended with a default ability that owns it", () => {
         const parsed = itmParser.parse(new Uint8Array(fs.readFileSync(FIXTURE)));
         if (parsed.errors) throw new Error(parsed.errors.join(", "));
-        const doc = getItmCanonicalDocument(parsed);
+        const doc = itmDocument(parsed);
         if (!doc) throw new Error("no canonical doc");
         // Append a default effect to doc.effects and a new ability whose
         // featureBlockIndex points at it and featureBlockCount is 1.
@@ -192,34 +173,14 @@ describe("ITM default elements + collections", () => {
             abilities: [...doc.abilities, newAbility],
             effects: [...doc.effects, defaultItmEffect()],
         };
-        const reparsed = itmParser.parse(serializeItmCanonicalDocument(next));
+        const reparsed = itmParser.parse(itmBytes(next));
         if (reparsed.errors) throw new Error(reparsed.errors.join(", "));
-        const reparsedDoc = getItmCanonicalDocument(reparsed);
+        const reparsedDoc = itmDocument(reparsed);
         if (!reparsedDoc) throw new Error("no canonical doc after reparse");
         expect(reparsedDoc.effects.length).toBe(doc.effects.length + 1);
         const reparsedAbility = reparsedDoc.abilities.at(-1);
         expect(reparsedAbility).toBeDefined();
         expect(reparsedAbility?.featureBlockCount).toBe(1);
-    });
-
-    it.skipIf(!hasFixture)("collection read/write round-trip preserves the array via itmAbilitiesCollection", () => {
-        const parsed = itmParser.parse(new Uint8Array(fs.readFileSync(FIXTURE)));
-        if (parsed.errors) throw new Error(parsed.errors.join(", "));
-        const doc = getItmCanonicalDocument(parsed);
-        if (!doc) throw new Error("no canonical doc");
-        const abilities = itmAbilitiesCollection.read(doc);
-        const rebuilt = itmAbilitiesCollection.write(doc, abilities);
-        expect(rebuilt.abilities.length).toBe(doc.abilities.length);
-    });
-
-    it.skipIf(!hasFixture)("collection read/write round-trip preserves the array via itmEffectsCollection", () => {
-        const parsed = itmParser.parse(new Uint8Array(fs.readFileSync(FIXTURE)));
-        if (parsed.errors) throw new Error(parsed.errors.join(", "));
-        const doc = getItmCanonicalDocument(parsed);
-        if (!doc) throw new Error("no canonical doc");
-        const effects = itmEffectsCollection.read(doc);
-        const rebuilt = itmEffectsCollection.write(doc, effects);
-        expect(rebuilt.effects.length).toBe(doc.effects.length);
     });
 });
 
@@ -234,22 +195,20 @@ describe("ITM ability structure-ops with effect-slice relinking", () => {
         expect(validateEffectPartition(doc)).toEqual([]);
     });
 
-    it.skipIf(!hasFixture)("add appends an ability seeded with one effect (usable at once)", () => {
-        const bytes = buildItmAddAbilityBytes(makeTwoAbilityBase(), ["Abilities"]);
+    it.skipIf(!hasFixture)("add appends an ability with no effects", () => {
+        const bytes = itm.buildAddEntryBytes!(makeTwoAbilityBase(), ["Abilities"]);
         expect(bytes).toBeDefined();
         const doc = reparse(bytes!);
         expect(doc.abilities.length).toBe(3);
-        // The new ability is seeded with one default (opcode 0) effect at the tail so it is not an
-        // effect-less dead end; its slice sits at the end (running offset == old effects.length).
-        expect(doc.abilities[2]).toMatchObject({ featureBlockIndex: 3, featureBlockCount: 1 });
-        expect(opcodes(doc.effects)).toEqual([10, 20, 21, 0]);
+        expect(doc.abilities[2]).toMatchObject({ featureBlockIndex: 3, featureBlockCount: 0 });
+        expect(opcodes(doc.effects)).toEqual([10, 20, 21]);
         expect(validateEffectPartition(doc)).toEqual([]);
     });
 
     it.skipIf(!hasFixture)("remove drops the ability and its owned effect slice; survivor re-anchors", () => {
         // Remove ability0 (index 0); its single effect (opcode 10) goes,
         // leaving ability1's two effects (20, 21) starting at the equipping-end index 0.
-        const bytes = buildItmRemoveAbilityBytes(makeTwoAbilityBase(), ["Abilities"], 0);
+        const bytes = itm.buildRemoveEntryBytes!(makeTwoAbilityBase(), ["Abilities"], 0);
         expect(bytes).toBeDefined();
         const doc = reparse(bytes!);
         expect(doc.abilities.length).toBe(1);
@@ -261,7 +220,7 @@ describe("ITM ability structure-ops with effect-slice relinking", () => {
     it.skipIf(!hasFixture)("reorder down swaps abilities AND their adjacent effect slices", () => {
         // Move ability0 (index 0) down: ability1 (slice [20,21]) now precedes
         // ability0 (slice [10]); the physical effect order proves the slice moved.
-        const bytes = buildItmReorderAbilityBytes(makeTwoAbilityBase(), ["Abilities"], 0, "down");
+        const bytes = itm.buildMoveEntryBytes!(makeTwoAbilityBase(), ["Abilities"], 0, "down");
         expect(bytes).toBeDefined();
         const doc = reparse(bytes!);
         expect(doc.abilities.length).toBe(2);
@@ -273,7 +232,7 @@ describe("ITM ability structure-ops with effect-slice relinking", () => {
     });
 
     it.skipIf(!hasFixture)("reorder up on the second ability mirrors reorder down on the first", () => {
-        const bytes = buildItmReorderAbilityBytes(makeTwoAbilityBase(), ["Abilities"], 1, "up");
+        const bytes = itm.buildMoveEntryBytes!(makeTwoAbilityBase(), ["Abilities"], 1, "up");
         expect(bytes).toBeDefined();
         const doc = reparse(bytes!);
         expect(doc.abilities[0]).toMatchObject({ featureBlockIndex: 0, featureBlockCount: 2 });
@@ -283,14 +242,14 @@ describe("ITM ability structure-ops with effect-slice relinking", () => {
     });
 
     it.skipIf(!hasFixture)("reorder at the boundary is a no-op (returns undefined)", () => {
-        expect(buildItmReorderAbilityBytes(makeTwoAbilityBase(), ["Abilities"], 0, "up")).toBeUndefined();
-        expect(buildItmReorderAbilityBytes(makeTwoAbilityBase(), ["Abilities"], 1, "down")).toBeUndefined();
+        expect(itm.buildMoveEntryBytes!(makeTwoAbilityBase(), ["Abilities"], 0, "up")).toBeUndefined();
+        expect(itm.buildMoveEntryBytes!(makeTwoAbilityBase(), ["Abilities"], 1, "down")).toBeUndefined();
     });
 
     it.skipIf(!hasFixture)("duplicate clones the ability and its effect slice right after the source", () => {
         // Duplicate ability1 (index 1, owns [20,21]); the clone + its cloned slice
         // are inserted right after the original slice (at s_k + c_k == 3).
-        const bytes = buildItmDuplicateAbilityBytes(makeTwoAbilityBase(), ["Abilities"], 1);
+        const bytes = itm.buildDuplicateEntryBytes!(makeTwoAbilityBase(), ["Abilities"], 1);
         expect(bytes).toBeDefined();
         const doc = reparse(bytes!);
         expect(doc.abilities.length).toBe(3);
@@ -303,36 +262,34 @@ describe("ITM ability structure-ops with effect-slice relinking", () => {
         expect(validateEffectPartition(doc)).toEqual([]);
     });
 
-    it.skipIf(!hasFixture)("insert before adds an ability seeded with one effect at the slot", () => {
-        const bytes = buildItmInsertAbilityBytes(makeTwoAbilityBase(), ["Abilities"], 0, "before");
+    it.skipIf(!hasFixture)("insert before adds an empty ability at the slot", () => {
+        const bytes = itm.buildInsertEntryBytes!(makeTwoAbilityBase(), ["Abilities"], 0, "before");
         expect(bytes).toBeDefined();
         const doc = reparse(bytes!);
         expect(doc.abilities.length).toBe(3);
-        // New seeded ability at slot 0 owns the new effect at index 0; the two real abilities shift up.
-        expect(doc.abilities[0]).toMatchObject({ featureBlockIndex: 0, featureBlockCount: 1 });
-        expect(doc.abilities[1]).toMatchObject({ featureBlockIndex: 1, featureBlockCount: 1 });
-        expect(doc.abilities[2]).toMatchObject({ featureBlockIndex: 2, featureBlockCount: 2 });
-        expect(opcodes(doc.effects)).toEqual([0, 10, 20, 21]);
+        expect(doc.abilities[0]).toMatchObject({ featureBlockIndex: 0, featureBlockCount: 0 });
+        expect(doc.abilities[1]).toMatchObject({ featureBlockIndex: 0, featureBlockCount: 1 });
+        expect(doc.abilities[2]).toMatchObject({ featureBlockIndex: 1, featureBlockCount: 2 });
+        expect(opcodes(doc.effects)).toEqual([10, 20, 21]);
         expect(validateEffectPartition(doc)).toEqual([]);
     });
 
-    it.skipIf(!hasFixture)("insert after adds an ability seeded with one effect after the slot", () => {
-        const bytes = buildItmInsertAbilityBytes(makeTwoAbilityBase(), ["Abilities"], 0, "after");
+    it.skipIf(!hasFixture)("insert after adds an empty ability after the slot", () => {
+        const bytes = itm.buildInsertEntryBytes!(makeTwoAbilityBase(), ["Abilities"], 0, "after");
         expect(bytes).toBeDefined();
         const doc = reparse(bytes!);
         expect(doc.abilities.length).toBe(3);
         expect(doc.abilities[0]).toMatchObject({ featureBlockIndex: 0, featureBlockCount: 1 });
-        // New seeded ability at slot 1 (after ability0) owns the new effect spliced after ability0's slice.
-        expect(doc.abilities[1]).toMatchObject({ featureBlockIndex: 1, featureBlockCount: 1 });
-        expect(doc.abilities[2]).toMatchObject({ featureBlockIndex: 2, featureBlockCount: 2 });
-        expect(opcodes(doc.effects)).toEqual([10, 0, 20, 21]);
+        expect(doc.abilities[1]).toMatchObject({ featureBlockIndex: 1, featureBlockCount: 0 });
+        expect(doc.abilities[2]).toMatchObject({ featureBlockIndex: 1, featureBlockCount: 2 });
+        expect(opcodes(doc.effects)).toEqual([10, 20, 21]);
         expect(validateEffectPartition(doc)).toEqual([]);
     });
 
     it.skipIf(!hasFixture)("rejects a non-ability path (returns undefined)", () => {
-        expect(buildItmAddAbilityBytes(makeTwoAbilityBase(), ["Header", "Signature"])).toBeUndefined();
-        expect(buildItmRemoveAbilityBytes(makeTwoAbilityBase(), ["Header"], 0)).toBeUndefined();
-        expect(buildItmRemoveAbilityBytes(makeTwoAbilityBase(), ["Abilities"], 98)).toBeUndefined();
+        expect(itm.buildAddEntryBytes!(makeTwoAbilityBase(), ["Header", "Signature"])).toBeUndefined();
+        expect(itm.buildRemoveEntryBytes!(makeTwoAbilityBase(), ["Header"], 0)).toBeUndefined();
+        expect(itm.buildRemoveEntryBytes!(makeTwoAbilityBase(), ["Abilities"], 98)).toBeUndefined();
     });
 });
 
@@ -348,7 +305,7 @@ describe("ITM effect structure-ops with owner-aware relinking", () => {
 
     it.skipIf(!hasFixture)("insert before an ability-owned effect grows that ability and shifts later ranges", () => {
         // effects[2] (opcode 20), owned by ability1.
-        const bytes = buildItmInsertEffectBytes(makeEquippingPlusTwoAbilityBase(), ["Effects"], 2, "before");
+        const bytes = itm.buildInsertEntryBytes!(makeEquippingPlusTwoAbilityBase(), ["Effects"], 2, "before");
         expect(bytes).toBeDefined();
         const doc = reparse(bytes!);
         // A default (opcode 0) effect lands before opcode 20.
@@ -361,7 +318,7 @@ describe("ITM effect structure-ops with owner-aware relinking", () => {
 
     it.skipIf(!hasFixture)("insert after an ability-owned effect grows that ability and shifts later ranges", () => {
         // effects[1] (opcode 10), the sole effect of ability0.
-        const bytes = buildItmInsertEffectBytes(makeEquippingPlusTwoAbilityBase(), ["Effects"], 1, "after");
+        const bytes = itm.buildInsertEntryBytes!(makeEquippingPlusTwoAbilityBase(), ["Effects"], 1, "after");
         expect(bytes).toBeDefined();
         const doc = reparse(bytes!);
         expect(opcodes(doc.effects)).toEqual([99, 10, 0, 20, 21]);
@@ -373,7 +330,7 @@ describe("ITM effect structure-ops with owner-aware relinking", () => {
 
     it.skipIf(!hasFixture)("insert after the equipping effect grows the header and shifts all ability indices", () => {
         // effects[0] (opcode 99), the equipping effect.
-        const bytes = buildItmInsertEffectBytes(makeEquippingPlusTwoAbilityBase(), ["Effects"], 0, "after");
+        const bytes = itm.buildInsertEntryBytes!(makeEquippingPlusTwoAbilityBase(), ["Effects"], 0, "after");
         expect(bytes).toBeDefined();
         const doc = reparse(bytes!);
         expect(opcodes(doc.effects)).toEqual([99, 0, 10, 20, 21]);
@@ -387,7 +344,7 @@ describe("ITM effect structure-ops with owner-aware relinking", () => {
     it.skipIf(!hasFixture)("insert before the equipping effect grows the header and shifts all ability indices", () => {
         // effects[0] (opcode 99), the equipping effect. "before" inserts at index 0;
         // the equipping range absorbs the new effect and every ability range shifts +1.
-        const bytes = buildItmInsertEffectBytes(makeEquippingPlusTwoAbilityBase(), ["Effects"], 0, "before");
+        const bytes = itm.buildInsertEntryBytes!(makeEquippingPlusTwoAbilityBase(), ["Effects"], 0, "before");
         expect(bytes).toBeDefined();
         const doc = reparse(bytes!);
         expect(opcodes(doc.effects)).toEqual([0, 99, 10, 20, 21]);
@@ -399,7 +356,7 @@ describe("ITM effect structure-ops with owner-aware relinking", () => {
 
     it.skipIf(!hasFixture)("remove an ability-owned effect shrinks that ability and shifts later ranges", () => {
         // effects[2] (opcode 20), the first of ability1's two effects.
-        const bytes = buildItmRemoveEffectBytes(makeEquippingPlusTwoAbilityBase(), ["Effects"], 2);
+        const bytes = itm.buildRemoveEntryBytes!(makeEquippingPlusTwoAbilityBase(), ["Effects"], 2);
         expect(bytes).toBeDefined();
         const doc = reparse(bytes!);
         expect(opcodes(doc.effects)).toEqual([99, 10, 21]); // opcode 20 gone
@@ -411,7 +368,7 @@ describe("ITM effect structure-ops with owner-aware relinking", () => {
 
     it.skipIf(!hasFixture)("remove the equipping effect shrinks the header and shifts ability indices down", () => {
         // effects[0] (opcode 99), the equipping effect.
-        const bytes = buildItmRemoveEffectBytes(makeEquippingPlusTwoAbilityBase(), ["Effects"], 0);
+        const bytes = itm.buildRemoveEntryBytes!(makeEquippingPlusTwoAbilityBase(), ["Effects"], 0);
         expect(bytes).toBeDefined();
         const doc = reparse(bytes!);
         expect(opcodes(doc.effects)).toEqual([10, 20, 21]); // opcode 99 gone
@@ -425,7 +382,7 @@ describe("ITM effect structure-ops with owner-aware relinking", () => {
         "duplicate an ability-owned effect grows that ability and clones the opcode adjacently",
         () => {
             // effects[2] (opcode 20), owned by ability1.
-            const bytes = buildItmDuplicateEffectBytes(makeEquippingPlusTwoAbilityBase(), ["Effects"], 2);
+            const bytes = itm.buildDuplicateEntryBytes!(makeEquippingPlusTwoAbilityBase(), ["Effects"], 2);
             expect(bytes).toBeDefined();
             const doc = reparse(bytes!);
             // The clone (opcode 20) lands right after the source.
@@ -441,7 +398,7 @@ describe("ITM effect structure-ops with owner-aware relinking", () => {
         "duplicate an equipping-owned effect grows the header and clones the opcode adjacently",
         () => {
             // effects[0] (opcode 99), the equipping effect.
-            const bytes = buildItmDuplicateEffectBytes(makeEquippingPlusTwoAbilityBase(), ["Effects"], 0);
+            const bytes = itm.buildDuplicateEntryBytes!(makeEquippingPlusTwoAbilityBase(), ["Effects"], 0);
             expect(bytes).toBeDefined();
             const doc = reparse(bytes!);
             // The clone (opcode 99) lands right after the source; header count grows.
@@ -456,9 +413,9 @@ describe("ITM effect structure-ops with owner-aware relinking", () => {
 
     it.skipIf(!hasFixture)("the duplicated effect is a distinct object (deep clone, no aliasing)", () => {
         const base = makeEquippingPlusTwoAbilityBase();
-        const doc = getItmCanonicalDocument(base) ?? rebuildItmCanonicalDocument(base);
+        const doc = itmDocument(base);
         if (!doc) throw new Error("no canonical doc");
-        const bytes = buildItmDuplicateEffectBytes(base, ["Effects"], 2);
+        const bytes = itm.buildDuplicateEntryBytes!(base, ["Effects"], 2);
         expect(bytes).toBeDefined();
         const result = reparse(bytes!);
         // Two distinct effects carry opcode 20 (source + clone); reparse yields
@@ -471,7 +428,7 @@ describe("ITM effect structure-ops with owner-aware relinking", () => {
     it.skipIf(!hasFixture)("reorder within the same owner swaps opcodes without changing counts or indices", () => {
         // ability1 owns effects[2,3] (opcodes 20, 21). Reorder effects[2] (opcode 20)
         // down swaps it with its same-owner neighbor opcode 21.
-        const bytes = buildItmReorderEffectBytes(makeEquippingPlusTwoAbilityBase(), ["Effects"], 2, "down");
+        const bytes = itm.buildMoveEntryBytes!(makeEquippingPlusTwoAbilityBase(), ["Effects"], 2, "down");
         expect(bytes).toBeDefined();
         const doc = reparse(bytes!);
         expect(opcodes(doc.effects)).toEqual([99, 10, 21, 20]);
@@ -483,7 +440,7 @@ describe("ITM effect structure-ops with owner-aware relinking", () => {
 
     it.skipIf(!hasFixture)("reorder up mirrors reorder down within the same owner", () => {
         // effects[3] (opcode 21) up swaps with same-owner neighbor opcode 20.
-        const bytes = buildItmReorderEffectBytes(makeEquippingPlusTwoAbilityBase(), ["Effects"], 3, "up");
+        const bytes = itm.buildMoveEntryBytes!(makeEquippingPlusTwoAbilityBase(), ["Effects"], 3, "up");
         expect(bytes).toBeDefined();
         const doc = reparse(bytes!);
         expect(opcodes(doc.effects)).toEqual([99, 10, 21, 20]);
@@ -494,20 +451,20 @@ describe("ITM effect structure-ops with owner-aware relinking", () => {
         // ability0 owns the single effect[1] (opcode 10). Reordering it "down"
         // would cross into ability1; "up" would cross into equipping. Both rejected.
         const base = makeEquippingPlusTwoAbilityBase;
-        expect(buildItmReorderEffectBytes(base(), ["Effects"], 1, "down")).toBeUndefined();
-        expect(buildItmReorderEffectBytes(base(), ["Effects"], 1, "up")).toBeUndefined();
+        expect(itm.buildMoveEntryBytes!(base(), ["Effects"], 1, "down")).toBeUndefined();
+        expect(itm.buildMoveEntryBytes!(base(), ["Effects"], 1, "up")).toBeUndefined();
         // The equipping effect[0] has no lower neighbor and "down" crosses into ability0.
-        expect(buildItmReorderEffectBytes(base(), ["Effects"], 0, "up")).toBeUndefined();
-        expect(buildItmReorderEffectBytes(base(), ["Effects"], 0, "down")).toBeUndefined();
+        expect(itm.buildMoveEntryBytes!(base(), ["Effects"], 0, "up")).toBeUndefined();
+        expect(itm.buildMoveEntryBytes!(base(), ["Effects"], 0, "down")).toBeUndefined();
     });
 
     it.skipIf(!hasFixture)("rejects a non-effects path or out-of-range effect (returns undefined)", () => {
         const base = makeEquippingPlusTwoAbilityBase;
-        expect(buildItmInsertEffectBytes(base(), ["Abilities"], 0, "before")).toBeUndefined();
-        expect(buildItmRemoveEffectBytes(base(), ["Header"], 0)).toBeUndefined();
-        expect(buildItmRemoveEffectBytes(base(), ["Effects"], 98)).toBeUndefined();
-        expect(buildItmDuplicateEffectBytes(base(), ["Effects"], -1)).toBeUndefined();
-        expect(buildItmReorderEffectBytes(base(), ["Effects"], 98, "up")).toBeUndefined();
+        expect(itm.buildInsertEntryBytes!(base(), ["Invalid"], 0, "before")).toBeUndefined();
+        expect(itm.buildRemoveEntryBytes!(base(), ["Header"], 0)).toBeUndefined();
+        expect(itm.buildRemoveEntryBytes!(base(), ["Effects"], 98)).toBeUndefined();
+        expect(itm.buildDuplicateEntryBytes!(base(), ["Effects"], -1)).toBeUndefined();
+        expect(itm.buildMoveEntryBytes!(base(), ["Effects"], 98, "up")).toBeUndefined();
     });
 
     it.skipIf(!hasFixture)("removes the first effect of an equipping-free real item without throwing", () => {
@@ -516,12 +473,12 @@ describe("ITM effect structure-ops with owner-aware relinking", () => {
         // shift; the clamp keeps it at 0 so serialization succeeds (regression).
         const pr = itmParser.parse(new Uint8Array(fs.readFileSync(FIXTURE)));
         if (pr.errors) throw new Error(pr.errors.join(", "));
-        const before = getItmCanonicalDocument(pr) ?? rebuildItmCanonicalDocument(pr);
+        const before = itmDocument(pr);
         if (!before) throw new Error("no canonical doc");
         expect(before.header.featureBlocksCount).toBe(0); // no equipping effects
         expect(before.effects.length).toBe(1); // single ability-owned effect
 
-        const bytes = buildItmRemoveEffectBytes(pr, ["Effects"], 0);
+        const bytes = itm.buildRemoveEntryBytes!(pr, ["Effects"], 0);
         expect(bytes).toBeDefined();
         const doc = reparse(bytes!);
         expect(doc.effects.length).toBe(0);
@@ -533,7 +490,7 @@ describe("ITM effect add (section + per-ability)", () => {
     it.skipIf(!hasFixture)("section add appends a new effect to the equipping (global) range", () => {
         // The flat-list toolbar "+ add": a new effect with no ability is a global/equipping effect.
         // Equipping range is [0,1) over [99,...], so the new opcode-0 effect lands at index 1.
-        const bytes = buildItmAddEffectBytes(makeEquippingPlusTwoAbilityBase(), ["Effects"]);
+        const bytes = itm.buildAddEntryBytes!(makeEquippingPlusTwoAbilityBase(), ["Effects"]);
         expect(bytes).toBeDefined();
         const doc = reparse(bytes!);
         expect(opcodes(doc.effects)).toEqual([99, 0, 10, 20, 21]);
@@ -545,7 +502,7 @@ describe("ITM effect add (section + per-ability)", () => {
     });
 
     it.skipIf(!hasFixture)("section add creates the FIRST effect on an effect-less item (1.2a)", () => {
-        const bytes = buildItmAddEffectBytes(makeEmptyEffectsBase(), ["Effects"]);
+        const bytes = itm.buildAddEntryBytes!(makeEmptyEffectsBase(), ["Effects"]);
         expect(bytes).toBeDefined();
         const doc = reparse(bytes!);
         expect(opcodes(doc.effects)).toEqual([0]); // a single default effect, owned by equipping
@@ -556,7 +513,7 @@ describe("ITM effect add (section + per-ability)", () => {
 
     it.skipIf(!hasFixture)("per-ability add appends to that ability's slice and shifts later ranges", () => {
         // ability0 owns [10] at [0,1). Adding to ability0 appends a default effect at its end (index 1).
-        const bytes = buildItmAddEffectToAbilityBytes(makeTwoAbilityBase(), ["Abilities"], 0);
+        const bytes = addAbilityEffect(makeTwoAbilityBase(), ["Abilities"], 0);
         expect(bytes).toBeDefined();
         const doc = reparse(bytes!);
         expect(opcodes(doc.effects)).toEqual([10, 0, 20, 21]);
@@ -567,7 +524,7 @@ describe("ITM effect add (section + per-ability)", () => {
 
     it.skipIf(!hasFixture)("per-ability add gives a PRE-EXISTING empty ability its first effect", () => {
         // ability1 is empty (count 0, start 1). Adding to it appends a default effect at index 1.
-        const bytes = buildItmAddEffectToAbilityBytes(makeTrailingEmptyAbilityBase(), ["Abilities"], 1);
+        const bytes = addAbilityEffect(makeTrailingEmptyAbilityBase(), ["Abilities"], 1);
         expect(bytes).toBeDefined();
         const doc = reparse(bytes!);
         expect(opcodes(doc.effects)).toEqual([10, 0]);
@@ -577,8 +534,8 @@ describe("ITM effect add (section + per-ability)", () => {
     });
 
     it.skipIf(!hasFixture)("rejects bad paths / out-of-range ability (returns undefined)", () => {
-        expect(buildItmAddEffectBytes(makeTwoAbilityBase(), ["Abilities"])).toBeUndefined();
-        expect(buildItmAddEffectToAbilityBytes(makeTwoAbilityBase(), ["Effects"], 0)).toBeUndefined();
-        expect(buildItmAddEffectToAbilityBytes(makeTwoAbilityBase(), ["Abilities"], 98)).toBeUndefined();
+        expect(itm.buildAddEntryBytes!(makeTwoAbilityBase(), ["Invalid"])).toBeUndefined();
+        expect(addAbilityEffect(makeTwoAbilityBase(), ["Effects"], 0)).toBeUndefined();
+        expect(addAbilityEffect(makeTwoAbilityBase(), ["Abilities"], 98)).toBeUndefined();
     });
 });
