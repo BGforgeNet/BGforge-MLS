@@ -137,6 +137,7 @@ export function openSession(uri: string, bytes: Uint8Array, options: ParseOption
         } catch (error) {
             return failed([error instanceof Error ? error.message : String(error)]);
         }
+        if (parseResult.errors?.length) return failed(parseResult.errors);
     }
     const model = buildModel(parseResult);
     const relationshipModel = getRelationshipModel(parser.id, engine);

@@ -159,6 +159,11 @@ describe.skipIf(!builtArtifactsPresent([MODULE], "pnpm core:build"))("ITM throug
         expect(result.sessionId).not.toBe("");
         expect(result.errors).toContain("effects 0..65535 past the 4 effects of the file");
         expect(result.layout.layout).toBeDefined();
+        expect(call({ type: "validate", sessionId: result.sessionId }, "diagnostics").diagnostics).toContainEqual({
+            nodeId: nodeAt(sessionOf(result), "ITM Header", "Feature Blocks Index"),
+            severity: "error",
+            message: "effects 0..65535 past the 4 effects of the file",
+        });
     });
 
     test("opens a truncated effects section as a locked, unreadable section", () => {
@@ -170,6 +175,11 @@ describe.skipIf(!builtArtifactsPresent([MODULE], "pnpm core:build"))("ITM throug
         );
         const effects = result.rootWindow.find((row) => row.name === "Effects");
         expect(effects).toMatchObject({ editingLocked: true });
+        expect(call({ type: "validate", sessionId: result.sessionId }, "diagnostics").diagnostics).toContainEqual({
+            nodeId: effects!.id,
+            severity: "error",
+            message: "24 bytes from the effects offset 0xe2 to the end of the file are not a multiple of 0x30",
+        });
     });
 
     test("a damaged count remains writable, while a truncated section refuses save", () => {

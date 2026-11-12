@@ -955,10 +955,15 @@ check(
 // ============================================================
 // DAMAGED CORE FILES: a session with read findings still renders the editor.
 // ============================================================
-const damagedDir = process.env.GRACEFUL_ITM_DIR;
-if (damagedDir === undefined) throw new Error("GRACEFUL_ITM_DIR is required for the damaged ITM harness pass");
-for (const name of ["malformed-count.itm", "malformed-truncated.itm"]) {
-    const bytes = new Uint8Array(fs.readFileSync(path.join(damagedDir, name)));
+const committedItm = new Uint8Array(
+    fs.readFileSync(path.join(here, "../../../crates/formats-ie/tests/fixtures/two-abilities.itm")),
+);
+const countItm = new Uint8Array(committedItm);
+new DataView(countItm.buffer).setUint16(0x70, 0xffff, true);
+for (const { name, bytes } of [
+    { name: "malformed-count.itm", bytes: countItm },
+    { name: "malformed-truncated.itm", bytes: committedItm.slice(0, 0xfa) },
+]) {
     const r = dispatch({ type: "open", uri: `file:///${name}`, bytes });
     if (r.type !== "opened") {
         check(`damaged ${name}: protocol opened`, false, `type=${r.type}`);
@@ -968,18 +973,44 @@ for (const name of ["malformed-count.itm", "malformed-truncated.itm"]) {
     check(`damaged ${name}: findings are reported`, r.result.errors.length > 0, r.result.errors.join("; "));
     sessionId = r.result.sessionId;
     await page.evaluate((open) => window.postMessage({ type: "init", open }, "*"), r.result);
-    await page.waitForTimeout(100);
+    await page.locator(".layout-root .bb-tabs").waitFor({ state: "visible" });
+    // Complete the same validation exchange as the host before inspecting the banner. The receipt marker is
+    // set after the message handlers' microtasks, so the open banner cannot satisfy the validation assertion.
+    const validated = dispatch({ type: "validate", sessionId });
+    if (validated.type !== "diagnostics") throw new Error(`Expected diagnostics, got ${validated.type}`);
+    await page.evaluate(`
+        delete document.documentElement.dataset.validated;
+        window.addEventListener("message", function received(event) {
+            if (event.data.type !== "diagnostics") return;
+            window.removeEventListener("message", received);
+            queueMicrotask(() => { document.documentElement.dataset.validated = "true"; });
+        });
+        window.postMessage(${JSON.stringify(validated)}, "*");
+    `);
+    await page.waitForFunction('document.documentElement.dataset.validated === "true"');
     check(
         `damaged ${name}: editor is rendered`,
         (await page.locator(".error-state").count()) === 0,
         "fatal state absent",
     );
-    check(
-        `damaged ${name}: findings banner is visible`,
-        (await page.locator(".banner-list li").count()) > 0,
-        "banner list",
-    );
-    await page.screenshot({ path: shotPath(`shot-${name.replace(".itm", "")}.png`), fullPage: true });
+    for (const message of r.result.errors) {
+        await page.locator(".banner-list li").filter({ hasText: message }).first().waitFor({ state: "visible" });
+        check(
+            `damaged ${name}: finding remains after validate`,
+            validated.diagnostics.some((d) => d.message === message && d.severity === "error" && d.nodeId !== ""),
+            message,
+        );
+    }
+    await clickTab("Abilities & Effects");
+    await page.locator(".eff-tree").waitFor({ state: "visible" });
+    if (name === "malformed-truncated.itm") {
+        await page.getByText("effects: could not be fully decoded; its records cannot be edited or saved.").waitFor();
+        check("damaged effects: unreadable section is marked", true, "effects are read-only");
+    }
+    const screenshot = shotPath(`shot-${name.replace(".itm", "")}.png`);
+    await page.screenshot({ path: screenshot, fullPage: true });
+    console.log(`Screenshot: ${screenshot}`);
+    dispatch({ type: "close", sessionId });
 }
 
 await browser.close();
