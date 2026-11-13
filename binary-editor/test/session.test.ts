@@ -11,7 +11,7 @@ function bytes() {
 
 describe("openSession", () => {
     it.each([
-        ["spl", "File too small: 3 bytes, need at least 114 for header"],
+        ["spl", "3 bytes, the SPL header needs 114"],
         ["cre", "File too small: 3 bytes, need at least 724 for header"],
     ])("rejects a broken %s without creating a session", (extension, message) => {
         const before = sessionStore.size;

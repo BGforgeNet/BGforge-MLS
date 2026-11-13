@@ -40,8 +40,8 @@ describe("SPL spec export and topology", () => {
         for (const section of topology.sections) {
             expect(structs[section.struct]).toBeDefined();
             expect(field("header", section.offsetField)?.codec).toBe("uint32");
-            if (section.countField) expect(field("header", section.countField)?.codec).toBe("uint16");
         }
+        expect(field("header", "extendedHeadersCount")?.codec).toBe("uint16");
         for (const range of topology.effectRanges) {
             expect(field(range.owner, range.indexField)?.codec).toBe("uint16");
             expect(field(range.owner, range.countField)?.codec).toBe("uint16");

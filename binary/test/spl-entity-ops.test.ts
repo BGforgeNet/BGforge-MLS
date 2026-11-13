@@ -8,8 +8,8 @@ import { defaultSplAbility, defaultSplEffect } from "./spl-fixtures";
 import { createEffectPartition, type IeEffectRangeFields } from "../src/ie-common/effect-partition";
 import type { ParseResult } from "../src/types";
 
-const addAbilityEffect = (result: ParseResult, path: readonly string[], index: number) =>
-    spl.buildAddChildEntryBytes!(result, path, index, "Effects");
+const addAbilityEffect = (result: ParseResult, sectionPath: readonly string[], index: number) =>
+    spl.buildAddChildEntryBytes!(result, sectionPath, index, "Effects");
 
 const REPO_ROOT = path.resolve(__dirname, "..", "..");
 const SPL_FIELDS: IeEffectRangeFields = {

@@ -123,7 +123,7 @@ pub enum Owner {
     Ability(usize),
 }
 
-/// A section as a host numbers it: its id is its position in [`sections`].
+/// A section in host order: header, abilities, then effects.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct SectionInfo {
     /// Which section.

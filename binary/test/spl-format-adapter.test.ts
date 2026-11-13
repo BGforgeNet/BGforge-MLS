@@ -4,8 +4,7 @@ import { describe, expect, it } from "vitest";
 import "../src/register-formats";
 import { formatAdapterRegistry } from "../src/format-adapter";
 import { splParser } from "../src/spl";
-import { splDocument } from "../src/spl/core";
-import { splBytes } from "../src/spl/core";
+import { splDocument, splBytes } from "../src/spl/core";
 import { defaultSplAbility, defaultSplEffect } from "./spl-fixtures";
 import type { ParseResult } from "../src/types";
 

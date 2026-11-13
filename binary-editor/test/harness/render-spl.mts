@@ -23,8 +23,7 @@ import type { HostToWebview, WebviewToHost } from "../../../client/src/binary-ed
 import { installPageGate } from "./page-gate";
 import { shotPath } from "./out-dir";
 import { splParser } from "@bgforge/binary";
-import { splDocument } from "../../../binary/src/spl/core";
-import { splBytes as writeSpl } from "../../../binary/src/spl/core";
+import { splDocument, splBytes as writeSpl } from "../../../binary/src/spl/core";
 import { defaultSplAbility, defaultSplEffect } from "../../../binary/test/spl-fixtures";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
