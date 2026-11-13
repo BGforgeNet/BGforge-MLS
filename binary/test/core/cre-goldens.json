@@ -1,0 +1,2387 @@
+[
+    {
+        "file": "crates/formats-ie/tests/fixtures/four-items.cre",
+        "inputSha256": "aa34e568bb29432e2745205824304c0b7d2406efc57124c45eb118008b5e3cfb",
+        "counts": [1, 1, 0, 0, 1, 4, 40],
+        "effectKind": "v1",
+        "fields": 229,
+        "valuesSha256": "dc43cad8323e003d179812b763961731c782c77a0e047a37b885ae7b199d8b56",
+        "writtenSha256": "aa34e568bb29432e2745205824304c0b7d2406efc57124c45eb118008b5e3cfb"
+    },
+    {
+        "file": "crates/formats-ie/tests/fixtures/four-items.remove-item-1.cre",
+        "inputSha256": "40500aa44e68c8a736d78921cf0e8317d620412be2eeb32cc3d5e71583eec978",
+        "counts": [1, 1, 0, 0, 1, 3, 40],
+        "effectKind": "v1",
+        "fields": 223,
+        "valuesSha256": "0f7ca2cb40d6c35067101a93e2ddc37cf07ed7864027f082ed05d8eaf2df6e5b",
+        "writtenSha256": "40500aa44e68c8a736d78921cf0e8317d620412be2eeb32cc3d5e71583eec978"
+    },
+    {
+        "file": "external/infinity-engine/Ascension/ascension/ascensionmain/demon/finaluf.CRE",
+        "inputSha256": "c6b599eae1972e250ac12eabfa987fa9c5a316d71805062e4a5e3ccfdc2ec628",
+        "counts": [1, 7, 17, 19, 7, 6, 40],
+        "effectKind": "v2",
+        "fields": 684,
+        "valuesSha256": "e5d947e177fb2561637eb1e972ae2e28506d252cd83c9bb7069b6c28db9b8df0",
+        "writtenSha256": "c6b599eae1972e250ac12eabfa987fa9c5a316d71805062e4a5e3ccfdc2ec628"
+    },
+    {
+        "file": "external/infinity-engine/Ascension/ascension/ascensionmain/demon/finbabau.CRE",
+        "inputSha256": "7b9ed62da8c52695e03376a310155ae48630ea38aed9a14601ceddabe4e3fb8c",
+        "counts": [1, 1, 17, 1, 8, 3, 40],
+        "effectKind": "v2",
+        "fields": 655,
+        "valuesSha256": "8e4d087d1c30eea4b00a6bca9a9ca0b00bed9bef86e2e8cdf4f66920d30f48f4",
+        "writtenSha256": "7b9ed62da8c52695e03376a310155ae48630ea38aed9a14601ceddabe4e3fb8c"
+    },
+    {
+        "file": "external/infinity-engine/Ascension/ascension/ascensionmain/demon/finbalor.CRE",
+        "inputSha256": "ce4207c07de351250349fe7257c2b1d9d78ae79ac89b9e19c7eeb24fada0506e",
+        "counts": [1, 1, 17, 4, 5, 3, 40],
+        "effectKind": "v2",
+        "fields": 532,
+        "valuesSha256": "effc159962e7e705a3f715d01f4794c968571f3948089892a1c4d46979628c1b",
+        "writtenSha256": "ce4207c07de351250349fe7257c2b1d9d78ae79ac89b9e19c7eeb24fada0506e"
+    },
+    {
+        "file": "external/infinity-engine/Ascension/ascension/ascensionmain/demon/fincamb2.CRE",
+        "inputSha256": "db3eca025a7af4b8bf93aebee200a2f9fd9f02b896790cb2b385c31d83730a5a",
+        "counts": [1, 2, 17, 5, 6, 7, 40],
+        "effectKind": "v2",
+        "fields": 604,
+        "valuesSha256": "1d0485bcc600f9ecbc58f0877f1f42c0f1f06d67d826b056fcea7476fe44bbd3",
+        "writtenSha256": "db3eca025a7af4b8bf93aebee200a2f9fd9f02b896790cb2b385c31d83730a5a"
+    },
+    {
+        "file": "external/infinity-engine/Ascension/ascension/ascensionmain/demon/finglab.CRE",
+        "inputSha256": "f99ca4a59277d8fdc091ed3a4887fe299b1ed62a6353743601ade7f7070d87cd",
+        "counts": [1, 2, 17, 8, 8, 3, 40],
+        "effectKind": "v2",
+        "fields": 672,
+        "valuesSha256": "de65758fee054645d55ba5aac4fc9eeb0c79bdeeb1990711f7b1585810863728",
+        "writtenSha256": "f99ca4a59277d8fdc091ed3a4887fe299b1ed62a6353743601ade7f7070d87cd"
+    },
+    {
+        "file": "external/infinity-engine/Ascension/ascension/ascensionmain/demon/finmaril.CRE",
+        "inputSha256": "9edd0e69ef5a40e2b24a8309a8f54257f84a63ea334e7b5df9eb61491da724f6",
+        "counts": [1, 3, 17, 7, 9, 3, 40],
+        "effectKind": "v2",
+        "fields": 716,
+        "valuesSha256": "733d3b94f8c6c74aef72cfdb9fe49ec19eb4095f2ebde46d37608370c9b9ce31",
+        "writtenSha256": "9edd0e69ef5a40e2b24a8309a8f54257f84a63ea334e7b5df9eb61491da724f6"
+    },
+    {
+        "file": "external/infinity-engine/Ascension/ascension/ascensionmain/demon/finnabas.CRE",
+        "inputSha256": "f8027920a72d2c8976aaf7f02809cab15dcb2c16b47284c1b024f6f67e10d5ff",
+        "counts": [1, 2, 17, 5, 6, 3, 40],
+        "effectKind": "v2",
+        "fields": 580,
+        "valuesSha256": "68d1345f50f46d5d622caefa74e578a7db79a4f189bd3b9ab2c24f0e9060c17c",
+        "writtenSha256": "f8027920a72d2c8976aaf7f02809cab15dcb2c16b47284c1b024f6f67e10d5ff"
+    },
+    {
+        "file": "external/infinity-engine/Ascension/ascension/ascensionmain/demon/finsucc.CRE",
+        "inputSha256": "fe13ba77e40ce4c0d4a093c16b0600b6464efe23e286f6d766a4473c0888d9bf",
+        "counts": [1, 1, 17, 1, 4, 3, 40],
+        "effectKind": "v2",
+        "fields": 483,
+        "valuesSha256": "3893e749710b00c9b0a46a0a367edb31cd06170897e012f357b5038069780fbc",
+        "writtenSha256": "fe13ba77e40ce4c0d4a093c16b0600b6464efe23e286f6d766a4473c0888d9bf"
+    },
+    {
+        "file": "external/infinity-engine/Ascension/ascension/ascensionmain/irenbodhi/finbodh.CRE",
+        "inputSha256": "5e0307827d956a968c2c1d93747d0b6115f5dd0918002252bc500c059f4b4698",
+        "counts": [1, 0, 17, 0, 7, 4, 40],
+        "effectKind": "v2",
+        "fields": 613,
+        "valuesSha256": "dbcf51da6bc042971ddf2bf1f6b71f5fcdb63db4c0083f05ff787160a58ee756",
+        "writtenSha256": "5e0307827d956a968c2c1d93747d0b6115f5dd0918002252bc500c059f4b4698"
+    },
+    {
+        "file": "external/infinity-engine/Ascension/ascension/ascensionmain/irenbodhi/finimoen.CRE",
+        "inputSha256": "8855b1b06365d236a5767ff29669bead551e0e41c4b29c55a2c71c770a805b75",
+        "counts": [1, 45, 17, 22, 4, 7, 40],
+        "effectKind": "v2",
+        "fields": 681,
+        "valuesSha256": "1154d991d94c6026bef782f00195463a3e8aefe81dd7f2da9560fe0e604ba74e",
+        "writtenSha256": "8855b1b06365d236a5767ff29669bead551e0e41c4b29c55a2c71c770a805b75"
+    },
+    {
+        "file": "external/infinity-engine/Ascension/ascension/ascensionmain/irenbodhi/finiren.CRE",
+        "inputSha256": "4b374527a95318bbc43d149ccd3c4d38419a82fccf5d39082f00a404b662c1e6",
+        "counts": [1, 61, 17, 97, 14, 7, 40],
+        "effectKind": "v2",
+        "fields": 1309,
+        "valuesSha256": "cc56d95089ae319e359b628f58a3d5df60b450c8a12fafb82a324eed92b6bb7b",
+        "writtenSha256": "4b374527a95318bbc43d149ccd3c4d38419a82fccf5d39082f00a404b662c1e6"
+    },
+    {
+        "file": "external/infinity-engine/Ascension/ascension/ascensionmain/melissan/melrat.CRE",
+        "inputSha256": "d466908d54dddc689529ad96d11dd84fb761e354eea3b8f7b4e44d81883c827d",
+        "counts": [1, 0, 17, 0, 6, 3, 40],
+        "effectKind": "v2",
+        "fields": 564,
+        "valuesSha256": "7a79dc85380225e5cbb3ec58067474616590dd663f0aa1df5a9025075bff249c",
+        "writtenSha256": "d466908d54dddc689529ad96d11dd84fb761e354eea3b8f7b4e44d81883c827d"
+    },
+    {
+        "file": "external/infinity-engine/Ascension/ascension/ascensionmain/thefive/finsarev.cre",
+        "inputSha256": "43eca247eadbdf2a217e14265fcbd2174c972799d4944dca5c31bb564af4ddad",
+        "counts": [1, 3, 17, 7, 10, 5, 40],
+        "effectKind": "v2",
+        "fields": 771,
+        "valuesSha256": "642d8db6c9554ac3e0ef6c3c790fafc8784753e8891059d03f26cadcab663426",
+        "writtenSha256": "43eca247eadbdf2a217e14265fcbd2174c972799d4944dca5c31bb564af4ddad"
+    },
+    {
+        "file": "external/infinity-engine/Ascension/ascension/tougher/abazigal/abazdg02.cre",
+        "inputSha256": "22167191603712fb4e4505e6550488f452757672d323785125b300786493d630",
+        "counts": [1, 11, 17, 25, 17, 5, 40],
+        "effectKind": "v2",
+        "fields": 1132,
+        "valuesSha256": "d7194af39aaa1f823ffd9dec9b317c36130082a05239b3a425527e58e701ca45",
+        "writtenSha256": "22167191603712fb4e4505e6550488f452757672d323785125b300786493d630"
+    },
+    {
+        "file": "external/infinity-engine/Ascension/ascension/tougher/abazigal/drake01.cre",
+        "inputSha256": "89a0390935d10b81dd985360f848036355e9e49d499ecf638293a19788aabccb",
+        "counts": [1, 0, 17, 0, 5, 2, 40],
+        "effectKind": "v2",
+        "fields": 515,
+        "valuesSha256": "91f79c949650f46230853f51b20ae924911ff82569638dd638ea06fe20cfb035",
+        "writtenSha256": "89a0390935d10b81dd985360f848036355e9e49d499ecf638293a19788aabccb"
+    },
+    {
+        "file": "external/infinity-engine/Ascension/ascension/tougher/gromnir/grommin.cre",
+        "inputSha256": "41107f0ffbe2b2dec86ce7fc5906dd2a18d07cfee91c92b682bbd1314c63839e",
+        "counts": [1, 20, 17, 29, 4, 4, 40],
+        "effectKind": "v2",
+        "fields": 602,
+        "valuesSha256": "d3f3ef4b06c826e47e22ed66626dbbe6c22874948166f12ddd7be7291fec432d",
+        "writtenSha256": "41107f0ffbe2b2dec86ce7fc5906dd2a18d07cfee91c92b682bbd1314c63839e"
+    },
+    {
+        "file": "external/infinity-engine/Ascension/ascension/tougher/gromnir/jumjum.cre",
+        "inputSha256": "b765057c94e8be182e8d6c0bf12bf0c64d7eaa9576942d39b09e6ad092e3ba49",
+        "counts": [1, 0, 17, 0, 2, 3, 40],
+        "effectKind": "v2",
+        "fields": 392,
+        "valuesSha256": "0489e5c286e1e76e0009ad461075e2bf6750401930888d22a4cb01f716229cad",
+        "writtenSha256": "b765057c94e8be182e8d6c0bf12bf0c64d7eaa9576942d39b09e6ad092e3ba49"
+    },
+    {
+        "file": "external/infinity-engine/Ascension/ascension/tougher/gromnir/ramaz.cre",
+        "inputSha256": "a812bc43e9315d7df627db1ab0a813bf64b9a365d9257feda0b43c249e0159c0",
+        "counts": [1, 0, 17, 0, 1, 1, 40],
+        "effectKind": "v2",
+        "fields": 337,
+        "valuesSha256": "4ad8595ef014705ca239363295a4af67f19d435278de3d05506b927af4bf3ee1",
+        "writtenSha256": "a812bc43e9315d7df627db1ab0a813bf64b9a365d9257feda0b43c249e0159c0"
+    },
+    {
+        "file": "external/infinity-engine/Ascension/ascension/tougher/illasera/illasera.cre",
+        "inputSha256": "74625741091d265d337a3f17ae9c98957585b683a86f47345ac080de6f549a93",
+        "counts": [1, 1, 17, 2, 16, 12, 40],
+        "effectKind": "v2",
+        "fields": 1055,
+        "valuesSha256": "889236f137be0dd456c06c5a2dea5096ac30831c68efbdb166832e1f1e1c08c6",
+        "writtenSha256": "74625741091d265d337a3f17ae9c98957585b683a86f47345ac080de6f549a93"
+    },
+    {
+        "file": "external/infinity-engine/Ascension/ascension/tougher/illasera/zilarc01.cre",
+        "inputSha256": "2f7b5015c0152b78e74801a4a7616b47b181b188928480734878c21cfc9787d1",
+        "counts": [1, 20, 17, 29, 0, 7, 40],
+        "effectKind": "v2",
+        "fields": 448,
+        "valuesSha256": "9ceb5d4af2cf6709b787c7f15d9c1d837242770cf3bda869097f24b7a56c42e6",
+        "writtenSha256": "2f7b5015c0152b78e74801a4a7616b47b181b188928480734878c21cfc9787d1"
+    },
+    {
+        "file": "external/infinity-engine/Ascension/ascension/tougher/illasera/zilfgt01.cre",
+        "inputSha256": "53f32bc2d556eab20306c0fd6855e3ce9b9afd2c605dac436d2dfd23c4e3853d",
+        "counts": [1, 0, 17, 0, 4, 6, 40],
+        "effectKind": "v2",
+        "fields": 496,
+        "valuesSha256": "5a24a24aa0bf0293321c6d88418d20db22b3c088390c1abf4ae0ed3963ce5726",
+        "writtenSha256": "53f32bc2d556eab20306c0fd6855e3ce9b9afd2c605dac436d2dfd23c4e3853d"
+    },
+    {
+        "file": "external/infinity-engine/Ascension/ascension/tougher/illasera/zilfgt02.cre",
+        "inputSha256": "d1dc4cd55a1f508bd0f64cc3846e9aaea90f737014bafc254101f29d8dccfbbd",
+        "counts": [1, 0, 17, 0, 4, 6, 40],
+        "effectKind": "v2",
+        "fields": 496,
+        "valuesSha256": "5c73248b109615dfd8527c70a6da7675e21baeb3657c4b089c1d05c1d637b696",
+        "writtenSha256": "d1dc4cd55a1f508bd0f64cc3846e9aaea90f737014bafc254101f29d8dccfbbd"
+    },
+    {
+        "file": "external/infinity-engine/Ascension/ascension/tougher/illasera/zilmag01.cre",
+        "inputSha256": "5bdfd86b53c13dd17ebdf9d18b6017758494b9a3bf6a4df764b951e8b403670e",
+        "counts": [1, 36, 17, 39, 0, 7, 40],
+        "effectKind": "v2",
+        "fields": 516,
+        "valuesSha256": "43b318caa681af0add00c26ba5e9fdf2b53340b830befe32f698c380afa9357c",
+        "writtenSha256": "5bdfd86b53c13dd17ebdf9d18b6017758494b9a3bf6a4df764b951e8b403670e"
+    },
+    {
+        "file": "external/infinity-engine/Ascension/ascension/tougher/yagashura/yscler01.cre",
+        "inputSha256": "2097c73acea4a485cb7ebc4447ec4bf462ec42f8b320bd37f40e9fc4a541c400",
+        "counts": [1, 19, 17, 25, 0, 4, 40],
+        "effectKind": "v2",
+        "fields": 419,
+        "valuesSha256": "e09ac63d4e4ab4f3c39389270ed6fcafce466d4942f439b01dfd08ac56f56616",
+        "writtenSha256": "2097c73acea4a485cb7ebc4447ec4bf462ec42f8b320bd37f40e9fc4a541c400"
+    },
+    {
+        "file": "external/infinity-engine/BG1NPC/bg1npc/core/cre/x#cutspy.cre",
+        "inputSha256": "6db38498a101fffbba2f243543dc2c00e4ca6b77f8e21bbb12e2bd281d1ef6e5",
+        "counts": [1, 0, 17, 0, 3, 0, 40],
+        "effectKind": "v2",
+        "fields": 417,
+        "valuesSha256": "7b6fbbe0ad0d9e071bb9cbb5ee4cda408796eeb151ca6f8b5c47eeb1cf273fe6",
+        "writtenSha256": "6db38498a101fffbba2f243543dc2c00e4ca6b77f8e21bbb12e2bd281d1ef6e5"
+    },
+    {
+        "file": "external/infinity-engine/BG1NPC/bg1npc/core/cre/x#gorlet.cre",
+        "inputSha256": "9126383209a3b66ced2edce326e67d959acd6dd6cf68d854e1b2a1669d82312c",
+        "counts": [1, 0, 17, 0, 2, 2, 40],
+        "effectKind": "v2",
+        "fields": 386,
+        "valuesSha256": "2f18004e31cb426113a45856ef5b24d482e398e3ee129a1981964c712632d9d4",
+        "writtenSha256": "9126383209a3b66ced2edce326e67d959acd6dd6cf68d854e1b2a1669d82312c"
+    },
+    {
+        "file": "external/infinity-engine/BG1NPC/bg1npc/phase1/cre/p#lilco.cre",
+        "inputSha256": "f0efb660a84e21e3ab278d536a9349bf868253d98ff50b9f1de1666f3797ac51",
+        "counts": [1, 0, 0, 0, 0, 0, 40],
+        "effectKind": "v2",
+        "fields": 186,
+        "valuesSha256": "23c5a11115924b865863af8b1b0a18c1477ba3fa6312f7e2e47a9b8d465e4584",
+        "writtenSha256": "f0efb660a84e21e3ab278d536a9349bf868253d98ff50b9f1de1666f3797ac51"
+    },
+    {
+        "file": "external/infinity-engine/BG1NPC/bg1npc/phase2/cre/lolla.cre",
+        "inputSha256": "c4ec6f243ac59d2087b0f3c98cc9c1302da52b9d05b8812e0237207b0a24dc7f",
+        "counts": [1, 2, 17, 0, 1, 3, 40],
+        "effectKind": "v2",
+        "fields": 355,
+        "valuesSha256": "238fcf5cf919b31c2760075af30032c1f58cc407fc659cb566bc750591e30bec",
+        "writtenSha256": "c4ec6f243ac59d2087b0f3c98cc9c1302da52b9d05b8812e0237207b0a24dc7f"
+    },
+    {
+        "file": "external/infinity-engine/BG1NPC/bg1npc/phase2/cre/p#imanel.cre",
+        "inputSha256": "a935ade0f8c967414aa144674452e6cf4e73d14613d465333e973c009a2e874d",
+        "counts": [1, 0, 17, 0, 2, 4, 40],
+        "effectKind": "v2",
+        "fields": 398,
+        "valuesSha256": "1d57d40f0f3acd41c4446b4ecbf841337fc10112f73578c57fb982da98fbb3d6",
+        "writtenSha256": "a935ade0f8c967414aa144674452e6cf4e73d14613d465333e973c009a2e874d"
+    },
+    {
+        "file": "external/infinity-engine/BG1NPC/bg1npc/phase2/cre/p#wolf01.cre",
+        "inputSha256": "b501102b681d40c1e9aab8041d2fec0a1243c09e1cf35c1b9f8e78acdb82f42a",
+        "counts": [1, 0, 17, 0, 0, 3, 40],
+        "effectKind": "v2",
+        "fields": 306,
+        "valuesSha256": "eb58bb6cba808747dcf71cb8aadade8453231215f34c5eb8d3739918df2a8b99",
+        "writtenSha256": "b501102b681d40c1e9aab8041d2fec0a1243c09e1cf35c1b9f8e78acdb82f42a"
+    },
+    {
+        "file": "external/infinity-engine/BG1NPC/bg1npc/phase2/cre/p#wolf02.cre",
+        "inputSha256": "db4caca9768d2403ddc9963f2fff21d78e25a4b08f58943659070136d472ac1d",
+        "counts": [1, 0, 17, 0, 0, 1, 40],
+        "effectKind": "v2",
+        "fields": 294,
+        "valuesSha256": "bf1e69eaa2d184d5de5dd48544bf77ecb8368c6d98a75e5efbe9379a24083d43",
+        "writtenSha256": "db4caca9768d2403ddc9963f2fff21d78e25a4b08f58943659070136d472ac1d"
+    },
+    {
+        "file": "external/infinity-engine/BG1NPC/bg1npc/phase2/cre/p#wolf03.cre",
+        "inputSha256": "83509b28051f542f6936bdab91a7d43fd31e9074577e6dfac32f5fda1f4e4871",
+        "counts": [1, 0, 17, 0, 0, 2, 40],
+        "effectKind": "v2",
+        "fields": 300,
+        "valuesSha256": "3a23aedbce3f51b352cb3858fdb01467a3fac3eb7809f9cce55a51788abe7555",
+        "writtenSha256": "83509b28051f542f6936bdab91a7d43fd31e9074577e6dfac32f5fda1f4e4871"
+    },
+    {
+        "file": "external/infinity-engine/BG1NPC/bg1npc/phase2/cre/p#wolf04.cre",
+        "inputSha256": "3597ced1eedab838ac8789d64510efd7ff80a296ee2c891a1890fca776e76f4d",
+        "counts": [1, 0, 17, 0, 0, 3, 40],
+        "effectKind": "v2",
+        "fields": 306,
+        "valuesSha256": "bdbaf66d5e1891ad60abad6242d195e24028abc5f0ea76b35befde13f81191ed",
+        "writtenSha256": "3597ced1eedab838ac8789d64510efd7ff80a296ee2c891a1890fca776e76f4d"
+    },
+    {
+        "file": "external/infinity-engine/BG1NPC/bg1npc/phase2/cre/p#wolf05.cre",
+        "inputSha256": "603d4d96d965444b31cfea03728b9fc1aad4f3946ca2e71ba52bd7c9697d1621",
+        "counts": [1, 0, 17, 0, 0, 1, 40],
+        "effectKind": "v2",
+        "fields": 294,
+        "valuesSha256": "afee2b665f903b2f6ad33a36a5b13c2f7cb073b8ffea9ee6b9aefff69aa2b485",
+        "writtenSha256": "603d4d96d965444b31cfea03728b9fc1aad4f3946ca2e71ba52bd7c9697d1621"
+    },
+    {
+        "file": "external/infinity-engine/BG1NPC/bg1npc/phase2/cre/x#amelia.cre",
+        "inputSha256": "ada974a70b3fd3ad86fd11289a88062e99902863d0b74f14f6589b34a9070281",
+        "counts": [1, 0, 17, 0, 3, 0, 40],
+        "effectKind": "v2",
+        "fields": 417,
+        "valuesSha256": "9ed7e6c0c399f30b229c3bc7751c1bf2b150abd123a8e7523a2c5111a8d91f3f",
+        "writtenSha256": "ada974a70b3fd3ad86fd11289a88062e99902863d0b74f14f6589b34a9070281"
+    },
+    {
+        "file": "external/infinity-engine/BG1NPC/bg1npc/phase2/cre/x#andart.cre",
+        "inputSha256": "384c4c75767a056adea697eff80aff2587dc1c42157a16a619a7ddff1ad68744",
+        "counts": [1, 23, 17, 31, 0, 8, 40],
+        "effectKind": "v2",
+        "fields": 467,
+        "valuesSha256": "b957515fb9e76a97a929df8a6d7fd14dac028f94cdf741fb7cfc18b4474bd3a3",
+        "writtenSha256": "384c4c75767a056adea697eff80aff2587dc1c42157a16a619a7ddff1ad68744"
+    },
+    {
+        "file": "external/infinity-engine/BG1NPC/bg1npc/phase2/cre/x#assi01.cre",
+        "inputSha256": "f71726b747ede4857ffe8012cd92ce6e47ea74ec7501a078b07e0ec21888e072",
+        "counts": [1, 1, 17, 0, 7, 0, 40],
+        "effectKind": "v2",
+        "fields": 592,
+        "valuesSha256": "56452615bacc3d57e054d41e24920924f339900585132aa329a03b9c358fb562",
+        "writtenSha256": "f71726b747ede4857ffe8012cd92ce6e47ea74ec7501a078b07e0ec21888e072"
+    },
+    {
+        "file": "external/infinity-engine/BG1NPC/bg1npc/phase2/cre/x#assi02.cre",
+        "inputSha256": "a1a746bb22445051fc808bfa1aeda1a62b1eabbc5f85da3472d794cf41f05b1f",
+        "counts": [1, 1, 17, 0, 7, 0, 40],
+        "effectKind": "v2",
+        "fields": 592,
+        "valuesSha256": "d4919e30fd4cf7746a5fba0b6d355eb6b66bbc964d85d4a782b59134fe21b6d6",
+        "writtenSha256": "a1a746bb22445051fc808bfa1aeda1a62b1eabbc5f85da3472d794cf41f05b1f"
+    },
+    {
+        "file": "external/infinity-engine/BG1NPC/bg1npc/phase2/cre/x#assi03.cre",
+        "inputSha256": "71d9aec3c9abea9587638fdc4d3787e2fa2dfc6fc4c5f12f09fc4b7863426a15",
+        "counts": [1, 1, 17, 0, 7, 0, 40],
+        "effectKind": "v2",
+        "fields": 592,
+        "valuesSha256": "a097c81872690003c050f593526a59fee0c96974d2dc0371273cdebc82a4ceae",
+        "writtenSha256": "71d9aec3c9abea9587638fdc4d3787e2fa2dfc6fc4c5f12f09fc4b7863426a15"
+    },
+    {
+        "file": "external/infinity-engine/BG1NPC/bg1npc/phase2/cre/x#assi04.cre",
+        "inputSha256": "426c87201fe85f7cce69c3e8c7c705d80560700e828a47607181beccc773d841",
+        "counts": [1, 1, 17, 0, 7, 0, 40],
+        "effectKind": "v2",
+        "fields": 592,
+        "valuesSha256": "e48190c58a41e660682c27e717ceea896ab9b7baf412dbc7b5a6ddf6317f8fe5",
+        "writtenSha256": "426c87201fe85f7cce69c3e8c7c705d80560700e828a47607181beccc773d841"
+    },
+    {
+        "file": "external/infinity-engine/BG1NPC/bg1npc/phase2/cre/x#assi05.cre",
+        "inputSha256": "ac17608c06b2b4faa4012498154595238435978bf51898f9f378af3541260177",
+        "counts": [1, 1, 17, 0, 7, 0, 40],
+        "effectKind": "v2",
+        "fields": 592,
+        "valuesSha256": "bd0dfb5e152d07f10f2c404831d3ba037ee9f7f797e65e6e8254f77d53df943b",
+        "writtenSha256": "ac17608c06b2b4faa4012498154595238435978bf51898f9f378af3541260177"
+    },
+    {
+        "file": "external/infinity-engine/BG1NPC/bg1npc/phase2/cre/x#assi06.cre",
+        "inputSha256": "e8d7c9555a19f7a519d0ed192b7bf4dbe5a10041f58c77d981762466ca008d85",
+        "counts": [1, 1, 17, 0, 7, 0, 40],
+        "effectKind": "v2",
+        "fields": 592,
+        "valuesSha256": "7a37e15412e68dde0a7a6e2f98fa31f852104f432187a0afabf40c2d4b9d1f26",
+        "writtenSha256": "e8d7c9555a19f7a519d0ed192b7bf4dbe5a10041f58c77d981762466ca008d85"
+    },
+    {
+        "file": "external/infinity-engine/BG1NPC/bg1npc/phase2/cre/x#assi07.cre",
+        "inputSha256": "76858133b93f3521f5190b8f1a0cb3a8213c3c4ef90bfce607273adb05cdabf2",
+        "counts": [1, 1, 17, 0, 7, 0, 40],
+        "effectKind": "v2",
+        "fields": 592,
+        "valuesSha256": "d944d03071b08a3ca46b441599795f15dfaac930c7b505ef273a4d1d45e4189a",
+        "writtenSha256": "76858133b93f3521f5190b8f1a0cb3a8213c3c4ef90bfce607273adb05cdabf2"
+    },
+    {
+        "file": "external/infinity-engine/BG1NPC/bg1npc/phase2/cre/x#assi08.cre",
+        "inputSha256": "1813eef75722ec77fb14bea66da07fe6cfadf3fbab3ef8b505ccd3b8b4ffb133",
+        "counts": [1, 1, 17, 0, 7, 0, 40],
+        "effectKind": "v2",
+        "fields": 592,
+        "valuesSha256": "399fcc677acdaa538c2c79108eca9b947fecdc02e52ebec657c48198a87289ad",
+        "writtenSha256": "1813eef75722ec77fb14bea66da07fe6cfadf3fbab3ef8b505ccd3b8b4ffb133"
+    },
+    {
+        "file": "external/infinity-engine/BG1NPC/bg1npc/phase2/cre/x#assi09.cre",
+        "inputSha256": "005707213dc4eefb5f6d88608c7b5c0fb5e805b21136abb5c1d4d2244f59be7d",
+        "counts": [1, 1, 17, 0, 7, 0, 40],
+        "effectKind": "v2",
+        "fields": 592,
+        "valuesSha256": "9aac566009c0cf25c1cb4129b294ef51dafff935c140d919ea677fd35726d8f2",
+        "writtenSha256": "005707213dc4eefb5f6d88608c7b5c0fb5e805b21136abb5c1d4d2244f59be7d"
+    },
+    {
+        "file": "external/infinity-engine/BG1NPC/bg1npc/phase2/cre/x#assi10.cre",
+        "inputSha256": "d8871268c96adbe9379b035b8e1d08dbb6b4b1b784aa090fa8d8b0a282d5a3e4",
+        "counts": [1, 1, 17, 0, 7, 0, 40],
+        "effectKind": "v2",
+        "fields": 592,
+        "valuesSha256": "e74675dc0ff0bae14f1b3884ce9ef93b2e426dbd342667a2caefa59083e6878f",
+        "writtenSha256": "d8871268c96adbe9379b035b8e1d08dbb6b4b1b784aa090fa8d8b0a282d5a3e4"
+    },
+    {
+        "file": "external/infinity-engine/BG1NPC/bg1npc/phase2/cre/x#assi11.cre",
+        "inputSha256": "fb479896a8e1c11f9b7fbb54f34259b2de5f219a78e2d560eac95f593120ec20",
+        "counts": [1, 1, 17, 0, 7, 0, 40],
+        "effectKind": "v2",
+        "fields": 592,
+        "valuesSha256": "48a9fb336493af630f0f7f1503043ab665a30d3a698df4316d0fadf85fe261fb",
+        "writtenSha256": "fb479896a8e1c11f9b7fbb54f34259b2de5f219a78e2d560eac95f593120ec20"
+    },
+    {
+        "file": "external/infinity-engine/BG1NPC/bg1npc/phase2/cre/x#beador.cre",
+        "inputSha256": "ea733f832ad6dcdf866b5be1a1f806e8ec728dad481dd0d5dc0c4d73f17f8a98",
+        "counts": [1, 14, 17, 17, 0, 0, 40],
+        "effectKind": "v2",
+        "fields": 364,
+        "valuesSha256": "b249c0202749442b4dd08e91222e6cda1cfc8e2b3edea93495702ee562f0ccf2",
+        "writtenSha256": "ea733f832ad6dcdf866b5be1a1f806e8ec728dad481dd0d5dc0c4d73f17f8a98"
+    },
+    {
+        "file": "external/infinity-engine/BG1NPC/bg1npc/phase2/cre/x#belgin.cre",
+        "inputSha256": "e927972218dbf4b2b5c8faac23c725aa343433e6cb75cbc2bb3db0de1d03d307",
+        "counts": [1, 67, 17, 21, 3, 1, 40],
+        "effectKind": "v2",
+        "fields": 666,
+        "valuesSha256": "de270557ba13493ea269e1b8351ae9903901afa0280355d78c9f5243c6efd519",
+        "writtenSha256": "e927972218dbf4b2b5c8faac23c725aa343433e6cb75cbc2bb3db0de1d03d307"
+    },
+    {
+        "file": "external/infinity-engine/BG1NPC/bg1npc/phase2/cre/x#black.cre",
+        "inputSha256": "b73368100d75324c69a3e221bd8b0063fc1981bdd00c9c9548118c45e455e4ec",
+        "counts": [1, 5, 17, 9, 0, 0, 40],
+        "effectKind": "v2",
+        "fields": 321,
+        "valuesSha256": "9ed6bd5b02b166e37f5bac01016befca511341cfaaa910bb4b46a9d8f09710e2",
+        "writtenSha256": "b73368100d75324c69a3e221bd8b0063fc1981bdd00c9c9548118c45e455e4ec"
+    },
+    {
+        "file": "external/infinity-engine/BG1NPC/bg1npc/phase2/cre/x#burn01.cre",
+        "inputSha256": "e97689625d2aad57b9f2e0a957956cfbf7da92f8818426ea987b50169249fe2d",
+        "counts": [1, 0, 17, 0, 0, 0, 40],
+        "effectKind": "v2",
+        "fields": 288,
+        "valuesSha256": "6ce0f0e96a5cc063f2c30ef24ab939d3e6ea06473f3a2517baf7128e8ed20924",
+        "writtenSha256": "e97689625d2aad57b9f2e0a957956cfbf7da92f8818426ea987b50169249fe2d"
+    },
+    {
+        "file": "external/infinity-engine/BG1NPC/bg1npc/phase2/cre/x#chop.cre",
+        "inputSha256": "7c4e0cabe63427df26718a8ee4d25b637aa66b514707e92561d9daa83719bf6e",
+        "counts": [1, 0, 17, 0, 0, 4, 40],
+        "effectKind": "v2",
+        "fields": 312,
+        "valuesSha256": "529715e1b973dc2ca9bee4d1b6775c624b4af3dc0fc252a33f46c20e31cda142",
+        "writtenSha256": "7c4e0cabe63427df26718a8ee4d25b637aa66b514707e92561d9daa83719bf6e"
+    },
+    {
+        "file": "external/infinity-engine/BG1NPC/bg1npc/phase2/cre/x#cru11.cre",
+        "inputSha256": "6a78379a64c6a7ee20bcf53b92d5e715893c9362854bc7895ef51a283bf20c95",
+        "counts": [1, 0, 17, 0, 0, 4, 40],
+        "effectKind": "v2",
+        "fields": 312,
+        "valuesSha256": "b5bd820fd61b58a890ff7f544b3a9516819ee3f137b3ae6ed3ff5afd346b4d86",
+        "writtenSha256": "6a78379a64c6a7ee20bcf53b92d5e715893c9362854bc7895ef51a283bf20c95"
+    },
+    {
+        "file": "external/infinity-engine/BG1NPC/bg1npc/phase2/cre/x#david.cre",
+        "inputSha256": "5455582e39306290925449065a55794ce2f9199e43a6a63552d973d17360e093",
+        "counts": [1, 28, 17, 14, 4, 4, 40],
+        "effectKind": "v2",
+        "fields": 596,
+        "valuesSha256": "fcda760fbcb4906d597e37e9a065b09f254c829dc7de1c717f626a447b17634b",
+        "writtenSha256": "5455582e39306290925449065a55794ce2f9199e43a6a63552d973d17360e093"
+    },
+    {
+        "file": "external/infinity-engine/BG1NPC/bg1npc/phase2/cre/x#diala.cre",
+        "inputSha256": "a098ba5c076e079e3997479479af97139b863bfa8b2455d76ad4a4fdf28930a4",
+        "counts": [1, 0, 17, 0, 0, 0, 40],
+        "effectKind": "v2",
+        "fields": 288,
+        "valuesSha256": "02c0e57825ff84035fe6161300491543ce3d5fa07a6700b1a01e041bab504c64",
+        "writtenSha256": "a098ba5c076e079e3997479479af97139b863bfa8b2455d76ad4a4fdf28930a4"
+    },
+    {
+        "file": "external/infinity-engine/BG1NPC/bg1npc/phase2/cre/x#dyqimp.cre",
+        "inputSha256": "b1cc6640669af960ee3342ba66c278bd4a9f29b55352a2bc0a0a83e9685568e0",
+        "counts": [1, 1, 17, 1, 0, 3, 40],
+        "effectKind": "v2",
+        "fields": 311,
+        "valuesSha256": "181c56ba6aa409329131597b19f745a6b6145cacfa96d447e4b1893adfef9870",
+        "writtenSha256": "b1cc6640669af960ee3342ba66c278bd4a9f29b55352a2bc0a0a83e9685568e0"
+    },
+    {
+        "file": "external/infinity-engine/BG1NPC/bg1npc/phase2/cre/x#gael.cre",
+        "inputSha256": "29f89ecf9c91ef0b8426b9f580bedd832d58701b50b470eefd5d0a42011e90c9",
+        "counts": [1, 0, 17, 0, 0, 1, 40],
+        "effectKind": "v2",
+        "fields": 294,
+        "valuesSha256": "9fdbbcae6fd77f0bea677dc137be818d1cc61c6e9aca2b065b7bf28e5f2be852",
+        "writtenSha256": "29f89ecf9c91ef0b8426b9f580bedd832d58701b50b470eefd5d0a42011e90c9"
+    },
+    {
+        "file": "external/infinity-engine/BG1NPC/bg1npc/phase2/cre/x#garar.cre",
+        "inputSha256": "9b69c8a4f72489c0488ab1ad512290eccb31304cfbeacdaccd06def9e0793835",
+        "counts": [1, 0, 17, 0, 0, 2, 40],
+        "effectKind": "v2",
+        "fields": 300,
+        "valuesSha256": "6d0070c529c6b946d9e2127cfae6ed8965766e4e3286624315a30c7fb46541c9",
+        "writtenSha256": "9b69c8a4f72489c0488ab1ad512290eccb31304cfbeacdaccd06def9e0793835"
+    },
+    {
+        "file": "external/infinity-engine/BG1NPC/bg1npc/phase2/cre/x#garwyl.cre",
+        "inputSha256": "9b5de3e592ea82bd10e6eee4766766ab14a31568e6389fe421c3fdd9e09ea929",
+        "counts": [1, 14, 17, 22, 3, 8, 40],
+        "effectKind": "v2",
+        "fields": 551,
+        "valuesSha256": "685bdbb43c8cc197ff89d546c9e1f103529ae8274a9dab5178abf6977efbc728",
+        "writtenSha256": "9b5de3e592ea82bd10e6eee4766766ab14a31568e6389fe421c3fdd9e09ea929"
+    },
+    {
+        "file": "external/infinity-engine/BG1NPC/bg1npc/phase2/cre/x#harl1.cre",
+        "inputSha256": "090ae8a01f03c5474bf34227e5c3419a644949b8a8fbabef9f72ffcdbca0d790",
+        "counts": [1, 0, 17, 0, 0, 0, 40],
+        "effectKind": "v2",
+        "fields": 288,
+        "valuesSha256": "54b16197a8f9b97c0d815d4bdc770b86dd3a2d91d36066328505209c0e045c8f",
+        "writtenSha256": "090ae8a01f03c5474bf34227e5c3419a644949b8a8fbabef9f72ffcdbca0d790"
+    },
+    {
+        "file": "external/infinity-engine/BG1NPC/bg1npc/phase2/cre/x#jelly.cre",
+        "inputSha256": "6274dfacf2156548dc6b915fdf4cb5a4fa9f71700661f63785e80546e67ee06f",
+        "counts": [1, 0, 17, 0, 0, 2, 40],
+        "effectKind": "v2",
+        "fields": 300,
+        "valuesSha256": "90565fde993677284bb91fd1f383c46fdddcb3dec1d1159993e23f80621ed710",
+        "writtenSha256": "6274dfacf2156548dc6b915fdf4cb5a4fa9f71700661f63785e80546e67ee06f"
+    },
+    {
+        "file": "external/infinity-engine/BG1NPC/bg1npc/phase2/cre/x#karris.cre",
+        "inputSha256": "78f7ae13f7b5176cea6c10ef48d903ff6e769ed627f76edd1f718d609a254219",
+        "counts": [1, 2, 17, 4, 6, 0, 40],
+        "effectKind": "v2",
+        "fields": 560,
+        "valuesSha256": "f701321f009e1a6e7b32e1824277d34cc8fb3593215c5eddb26a417cc9f47357",
+        "writtenSha256": "78f7ae13f7b5176cea6c10ef48d903ff6e769ed627f76edd1f718d609a254219"
+    },
+    {
+        "file": "external/infinity-engine/BG1NPC/bg1npc/phase2/cre/x#keth.cre",
+        "inputSha256": "57451c352412badfe989e128d704a2cc92057a548a2f86c2dda0c72f7240acb1",
+        "counts": [1, 0, 17, 0, 0, 0, 40],
+        "effectKind": "v2",
+        "fields": 288,
+        "valuesSha256": "c87f4a2102ac7cb9c2226114a5a3b92c91bc4a48b75348e32cc76c6d6e341fc8",
+        "writtenSha256": "57451c352412badfe989e128d704a2cc92057a548a2f86c2dda0c72f7240acb1"
+    },
+    {
+        "file": "external/infinity-engine/BG1NPC/bg1npc/phase2/cre/x#konarr.cre",
+        "inputSha256": "6720c20efe24aa4b09cda0e5b8256951103d90bf8aa51cfc47c0e4a40a5474f7",
+        "counts": [1, 0, 17, 0, 0, 1, 40],
+        "effectKind": "v2",
+        "fields": 294,
+        "valuesSha256": "2534e0fa86627c9af8d708298caca1e00041bb71c724fcbfb1f9b4e2f9653433",
+        "writtenSha256": "6720c20efe24aa4b09cda0e5b8256951103d90bf8aa51cfc47c0e4a40a5474f7"
+    },
+    {
+        "file": "external/infinity-engine/BG1NPC/bg1npc/phase2/cre/x#mareth.cre",
+        "inputSha256": "8d239bf697c6bb53508d3ef1016f1222490f4af3ee45bd99880e26ef524bbf2b",
+        "counts": [1, 6, 17, 8, 0, 4, 40],
+        "effectKind": "v2",
+        "fields": 346,
+        "valuesSha256": "cd126a80cfbbbbf666d6b38dee82dd172e46cc106e0d96ecbef424ac68cf2fad",
+        "writtenSha256": "8d239bf697c6bb53508d3ef1016f1222490f4af3ee45bd99880e26ef524bbf2b"
+    },
+    {
+        "file": "external/infinity-engine/BG1NPC/bg1npc/phase2/cre/x#mazuri.cre",
+        "inputSha256": "52c63703a2ab5debe50b97a879c9f66ab4548af7141c46ef81d3996073b8d8d8",
+        "counts": [1, 0, 17, 0, 0, 1, 40],
+        "effectKind": "v2",
+        "fields": 294,
+        "valuesSha256": "78a5b11094954e096ae62a47825d050b477127f74c298b8c4341162d88dfe90c",
+        "writtenSha256": "52c63703a2ab5debe50b97a879c9f66ab4548af7141c46ef81d3996073b8d8d8"
+    },
+    {
+        "file": "external/infinity-engine/BG1NPC/bg1npc/phase2/cre/x#mepht1.cre",
+        "inputSha256": "99ab3b267a74d6d76687d454746124d2cedd7cdebeb505d0f507488e92182da0",
+        "counts": [1, 1, 17, 1, 0, 3, 40],
+        "effectKind": "v2",
+        "fields": 311,
+        "valuesSha256": "cd706a1ca2fea52fa9e19af028a55e962feb6810516449224c2528d19f74a896",
+        "writtenSha256": "99ab3b267a74d6d76687d454746124d2cedd7cdebeb505d0f507488e92182da0"
+    },
+    {
+        "file": "external/infinity-engine/BG1NPC/bg1npc/phase2/cre/x#minuw.cre",
+        "inputSha256": "cb917ee6daa3bf2153d8e1a0255211460befc71882e6d1c6435ff5235ff1ee6f",
+        "counts": [1, 0, 17, 0, 0, 0, 40],
+        "effectKind": "v2",
+        "fields": 288,
+        "valuesSha256": "c2449391c4edee0262a66c61f10a13e7dff76a6f0aacb5adeb68eb41cf7e6ab9",
+        "writtenSha256": "cb917ee6daa3bf2153d8e1a0255211460befc71882e6d1c6435ff5235ff1ee6f"
+    },
+    {
+        "file": "external/infinity-engine/BG1NPC/bg1npc/phase2/cre/x#natan.cre",
+        "inputSha256": "df7264d4dd48b3821ec4167af74003a8462f7d8c12d7eb7b65c3b3dabcb958f8",
+        "counts": [1, 10, 17, 20, 0, 5, 40],
+        "effectKind": "v2",
+        "fields": 388,
+        "valuesSha256": "8760a4647b132e2dbb31261a862bfa6b3044d8ef81bb6a0815a138ff01b0b976",
+        "writtenSha256": "df7264d4dd48b3821ec4167af74003a8462f7d8c12d7eb7b65c3b3dabcb958f8"
+    },
+    {
+        "file": "external/infinity-engine/BG1NPC/bg1npc/phase2/cre/x#rashel.cre",
+        "inputSha256": "9b581f4b000a413d1446dc460a46b162f44e693efaa9cf017b3761183370b0ba",
+        "counts": [1, 0, 17, 0, 0, 2, 40],
+        "effectKind": "v2",
+        "fields": 300,
+        "valuesSha256": "eb2d5a25264358d0badcbdfb16a7bbb56a610825f4568e8569cf093cc1c766ca",
+        "writtenSha256": "9b581f4b000a413d1446dc460a46b162f44e693efaa9cf017b3761183370b0ba"
+    },
+    {
+        "file": "external/infinity-engine/BG1NPC/bg1npc/phase2/cre/x#saha01.cre",
+        "inputSha256": "e0cbff677337f229869ff555f65688523124c87f93dd86e21f6deb9b09c802cd",
+        "counts": [1, 0, 17, 0, 0, 6, 40],
+        "effectKind": "v2",
+        "fields": 324,
+        "valuesSha256": "b49fabc8042f386101f3ca0d007b026fc54f9fd4819e817b3372e0f4671b1b11",
+        "writtenSha256": "e0cbff677337f229869ff555f65688523124c87f93dd86e21f6deb9b09c802cd"
+    },
+    {
+        "file": "external/infinity-engine/BG1NPC/bg1npc/phase2/cre/x#saha02.cre",
+        "inputSha256": "cf0fd09d0ba3b67a99d165caa18af0dd312a968cec94e9bdff87836ee489a9f8",
+        "counts": [1, 0, 17, 0, 0, 6, 40],
+        "effectKind": "v2",
+        "fields": 324,
+        "valuesSha256": "16b06c93a2c33c791d97f8a434235c507818904b52c4fcc65e642400a6b186f2",
+        "writtenSha256": "cf0fd09d0ba3b67a99d165caa18af0dd312a968cec94e9bdff87836ee489a9f8"
+    },
+    {
+        "file": "external/infinity-engine/BG1NPC/bg1npc/phase2/cre/x#seasn.cre",
+        "inputSha256": "8ccfa0e7c5a5ed22e1aeccd53a285759db138ab95bc4920ff4743a93bb325214",
+        "counts": [1, 0, 17, 0, 0, 0, 40],
+        "effectKind": "v2",
+        "fields": 288,
+        "valuesSha256": "e5df5ef5ceacdbb08f88e3ae1fddd872428cfbd607d20999ea5ac8134fa81919",
+        "writtenSha256": "8ccfa0e7c5a5ed22e1aeccd53a285759db138ab95bc4920ff4743a93bb325214"
+    },
+    {
+        "file": "external/infinity-engine/BG1NPC/bg1npc/phase2/cre/x#shdr6.cre",
+        "inputSha256": "a197d96369e8d5608c0caa2c30ac592f59d2aa156dd203f009084a1ed570082d",
+        "counts": [1, 12, 17, 13, 0, 4, 40],
+        "effectKind": "v2",
+        "fields": 374,
+        "valuesSha256": "21fc6c530f10e56120bad45835605b10fc5d772b1c5028469cbd1a15b1fa5519",
+        "writtenSha256": "a197d96369e8d5608c0caa2c30ac592f59d2aa156dd203f009084a1ed570082d"
+    },
+    {
+        "file": "external/infinity-engine/BG1NPC/bg1npc/phase2/cre/x#shdr8a.cre",
+        "inputSha256": "26e38c1d3ba263596aa0a5eaf80669235a40f5148de1efc6bcc78a3d51d17670",
+        "counts": [1, 19, 17, 21, 0, 4, 40],
+        "effectKind": "v2",
+        "fields": 411,
+        "valuesSha256": "603e66a153306d17d2c9667434a800db09d8d5653be0431e6c934b82ffdeb4ce",
+        "writtenSha256": "26e38c1d3ba263596aa0a5eaf80669235a40f5148de1efc6bcc78a3d51d17670"
+    },
+    {
+        "file": "external/infinity-engine/BG1NPC/bg1npc/phase2/cre/x#shdr8b.cre",
+        "inputSha256": "9a66167a975aabe8d811686907790b1e4bd8446e759d98136a4701eed1b9ef44",
+        "counts": [1, 19, 17, 21, 0, 4, 40],
+        "effectKind": "v2",
+        "fields": 411,
+        "valuesSha256": "8eb02b4c96966844ae90b2e7779e01af556567fdc1fa2e649a8e42c9b1c68197",
+        "writtenSha256": "9a66167a975aabe8d811686907790b1e4bd8446e759d98136a4701eed1b9ef44"
+    },
+    {
+        "file": "external/infinity-engine/BG1NPC/bg1npc/phase2/cre/x#siene.cre",
+        "inputSha256": "799895e467720f7713bc08fd4526ba6db89e714cd3f0897ea0251d3ed54a458e",
+        "counts": [1, 0, 17, 0, 0, 0, 40],
+        "effectKind": "v2",
+        "fields": 288,
+        "valuesSha256": "71e389a77037d4c861ae195c66ade56be2c6119df585738c84655d1b7923224f",
+        "writtenSha256": "799895e467720f7713bc08fd4526ba6db89e714cd3f0897ea0251d3ed54a458e"
+    },
+    {
+        "file": "external/infinity-engine/BG1NPC/bg1npc/phase2/cre/x#skodd.cre",
+        "inputSha256": "83cbb67719a692edb85cbaba84ef74200f9e46b73bda455c8b0b1f1181652278",
+        "counts": [1, 0, 17, 0, 0, 3, 40],
+        "effectKind": "v2",
+        "fields": 306,
+        "valuesSha256": "372c1cbc838ac357bfd571802ccd8b41fcc3310471a4b7fb6bb814cf7452fe65",
+        "writtenSha256": "83cbb67719a692edb85cbaba84ef74200f9e46b73bda455c8b0b1f1181652278"
+    },
+    {
+        "file": "external/infinity-engine/BG1NPC/bg1npc/phase2/cre/x#slime.cre",
+        "inputSha256": "6274dfacf2156548dc6b915fdf4cb5a4fa9f71700661f63785e80546e67ee06f",
+        "counts": [1, 0, 17, 0, 0, 2, 40],
+        "effectKind": "v2",
+        "fields": 300,
+        "valuesSha256": "90565fde993677284bb91fd1f383c46fdddcb3dec1d1159993e23f80621ed710",
+        "writtenSha256": "6274dfacf2156548dc6b915fdf4cb5a4fa9f71700661f63785e80546e67ee06f"
+    },
+    {
+        "file": "external/infinity-engine/BG1NPC/bg1npc/phase2/cre/x#storm.cre",
+        "inputSha256": "a54bd133417a9e7975962ebab49dc06d41955bbe9394f30fdf706e4c01520218",
+        "counts": [1, 8, 17, 8, 0, 0, 40],
+        "effectKind": "v2",
+        "fields": 328,
+        "valuesSha256": "d7a2f092286efa0a72f1483a8f595640a4bedba71198f6b4aa74f76230f2a1f0",
+        "writtenSha256": "a54bd133417a9e7975962ebab49dc06d41955bbe9394f30fdf706e4c01520218"
+    },
+    {
+        "file": "external/infinity-engine/BG1NPC/bg1npc/phase2/cre/x#sveet.cre",
+        "inputSha256": "fbd6073bd529d10c3a82d8055313956676d3a17f3f8764a69394ae8d62eacf88",
+        "counts": [1, 0, 17, 0, 0, 0, 40],
+        "effectKind": "v2",
+        "fields": 288,
+        "valuesSha256": "1da2a4b266cca2a86626df02ae3b075cf93850b7596886d2d74219716032ea3d",
+        "writtenSha256": "fbd6073bd529d10c3a82d8055313956676d3a17f3f8764a69394ae8d62eacf88"
+    },
+    {
+        "file": "external/infinity-engine/BG1NPC/bg1npc/phase2/cre/x#tanari.cre",
+        "inputSha256": "257ef120eff0ab9668e838f002cf4864ddfba9d67d6c9df7c5599618dd02e541",
+        "counts": [1, 0, 17, 0, 1, 3, 40],
+        "effectKind": "v2",
+        "fields": 349,
+        "valuesSha256": "00994cc300b4944162ccbd95ffa9f7e7a56ab1c77cefe7cfa8fb199f566f5e96",
+        "writtenSha256": "257ef120eff0ab9668e838f002cf4864ddfba9d67d6c9df7c5599618dd02e541"
+    },
+    {
+        "file": "external/infinity-engine/BG1NPC/bg1npc/phase2/cre/x#tqbh1.cre",
+        "inputSha256": "2cdc9bafdd17f065c38dd62bdc1ead00395a1acee78d7c1b5c5f9cab28b85c28",
+        "counts": [1, 0, 17, 0, 2, 3, 40],
+        "effectKind": "v2",
+        "fields": 392,
+        "valuesSha256": "1c7ad4dd34be77589bbad0033ae78c501c00f13ea3f0fc63b0506198356f25bc",
+        "writtenSha256": "2cdc9bafdd17f065c38dd62bdc1ead00395a1acee78d7c1b5c5f9cab28b85c28"
+    },
+    {
+        "file": "external/infinity-engine/BG1NPC/bg1npc/phase2/cre/x#tqbh2.cre",
+        "inputSha256": "98419acbcc6d1142a0976366aef5effbd878017acc57c0822cada84024bc8523",
+        "counts": [1, 0, 17, 0, 2, 3, 40],
+        "effectKind": "v2",
+        "fields": 392,
+        "valuesSha256": "0479d67c7c39636e5db12b3c221347fe0670e6cf572b9d26568a3bbefd133e2b",
+        "writtenSha256": "98419acbcc6d1142a0976366aef5effbd878017acc57c0822cada84024bc8523"
+    },
+    {
+        "file": "external/infinity-engine/BG1NPC/bg1npc/phase2/cre/x#tqbh3.cre",
+        "inputSha256": "5416dbe8e1699e0c8ca81940a183ef0444849a578de484310f9fec1754cb66d1",
+        "counts": [1, 0, 17, 0, 2, 3, 40],
+        "effectKind": "v2",
+        "fields": 392,
+        "valuesSha256": "0cdcd0a8faf4a5fbd010ae6b0d44863d8fd61ca7782f0d26e48dff90edfba293",
+        "writtenSha256": "5416dbe8e1699e0c8ca81940a183ef0444849a578de484310f9fec1754cb66d1"
+    },
+    {
+        "file": "external/infinity-engine/BG1NPC/bg1npc/phase2/cre/x#tqbh4.cre",
+        "inputSha256": "5cf5e94eed8b3c9bc4774ca361b03cf7135be92e6842d27910d32a85cbe10395",
+        "counts": [1, 0, 17, 0, 3, 4, 40],
+        "effectKind": "v2",
+        "fields": 441,
+        "valuesSha256": "105287a53c4b01eec101c06ef338562820c25da64cd346444eba8a2e3b112ade",
+        "writtenSha256": "5cf5e94eed8b3c9bc4774ca361b03cf7135be92e6842d27910d32a85cbe10395"
+    },
+    {
+        "file": "external/infinity-engine/BG1NPC/bg1npc/phase2/cre/x#wdoe.cre",
+        "inputSha256": "984b135428b62990b4bb96d560a3dd56a91f247e3521760b4bf1bd1d0cb435ff",
+        "counts": [1, 0, 17, 0, 0, 0, 40],
+        "effectKind": "v2",
+        "fields": 288,
+        "valuesSha256": "f1b9cf016752b3931185e8859f5275bee13e61f9bfb0ed5c2c72cb51c40b2a89",
+        "writtenSha256": "984b135428b62990b4bb96d560a3dd56a91f247e3521760b4bf1bd1d0cb435ff"
+    },
+    {
+        "file": "external/infinity-engine/BG1NPC/bg1npc/phase2/cre/x#xqmer1.cre",
+        "inputSha256": "1e749cd856fb7dc0427bc8d6adca3fb62eaa3d6b27536ae7caf8528cdb76f16d",
+        "counts": [1, 0, 17, 0, 0, 3, 40],
+        "effectKind": "v2",
+        "fields": 306,
+        "valuesSha256": "83980e067f182f78d4a2d60ada89eb08dee86065e5663abd7b3a648ece70230a",
+        "writtenSha256": "1e749cd856fb7dc0427bc8d6adca3fb62eaa3d6b27536ae7caf8528cdb76f16d"
+    },
+    {
+        "file": "external/infinity-engine/BG1NPC/bg1npc/phase2/cre/x#xqmer2.cre",
+        "inputSha256": "e756715c51f3baeb017cd211cd51fd24412550c6ffc132f87a20f7feec691ec1",
+        "counts": [1, 0, 17, 0, 0, 3, 40],
+        "effectKind": "v2",
+        "fields": 306,
+        "valuesSha256": "a90cf1d4aa7263ad44aba363bb31ade97b5084284be62e9f9dccc937742682fc",
+        "writtenSha256": "e756715c51f3baeb017cd211cd51fd24412550c6ffc132f87a20f7feec691ec1"
+    },
+    {
+        "file": "external/infinity-engine/BG1NPC/bg1npc/phase2/cre/x#xqmer3.cre",
+        "inputSha256": "6814211156347c3ac051790b63a48b1b58a7c615f4794553cfb39aea43c49959",
+        "counts": [1, 0, 17, 0, 0, 3, 40],
+        "effectKind": "v2",
+        "fields": 306,
+        "valuesSha256": "33029ee59ff5d22b9a20cf1d5dac35ed627360dbfb074afb26f5e1a2ecd9f422",
+        "writtenSha256": "6814211156347c3ac051790b63a48b1b58a7c615f4794553cfb39aea43c49959"
+    },
+    {
+        "file": "external/infinity-engine/BG1NPC/bg1npc/phase2/cre/x#xqmer4.cre",
+        "inputSha256": "49f0100156261d77a0f7c65d2ab1c3c213470cc5d1d407fa5660f04d01a608e2",
+        "counts": [1, 0, 17, 0, 0, 3, 40],
+        "effectKind": "v2",
+        "fields": 306,
+        "valuesSha256": "81d7c9ee30cce10e33bb0bcd53e620c12ebc5aa44031b9f7bd355c77ca65762a",
+        "writtenSha256": "49f0100156261d77a0f7c65d2ab1c3c213470cc5d1d407fa5660f04d01a608e2"
+    },
+    {
+        "file": "external/infinity-engine/BG1NPC/bg1npc/phase2/cre/x#xqmer5.cre",
+        "inputSha256": "74aa5e1440d5ebd13d462d22a3019ee3d5256991d70dc9a47ab09cf140f307a0",
+        "counts": [1, 0, 17, 0, 0, 3, 40],
+        "effectKind": "v2",
+        "fields": 306,
+        "valuesSha256": "d2697bb459cd7f087ceb50d4e7eef3e18e11679c89cfdf9d4136157766202459",
+        "writtenSha256": "74aa5e1440d5ebd13d462d22a3019ee3d5256991d70dc9a47ab09cf140f307a0"
+    },
+    {
+        "file": "external/infinity-engine/BG1NPC/bg1npc/phase2/cre/x#xqmer6.cre",
+        "inputSha256": "bbc807c44dbdbbae80dd590b7542025d9decfbed475a13e4b900ab91c90c53c8",
+        "counts": [1, 0, 17, 0, 0, 3, 40],
+        "effectKind": "v2",
+        "fields": 306,
+        "valuesSha256": "bd83c39f1a3432b937dfe9df887813e4257892cb1a529f022faee39155fc7d54",
+        "writtenSha256": "bbc807c44dbdbbae80dd590b7542025d9decfbed475a13e4b900ab91c90c53c8"
+    },
+    {
+        "file": "external/infinity-engine/BG1NPC/bg1npc/phase2/cre/x#xzfsp1.cre",
+        "inputSha256": "5fbbae2566d59dc8fe1c61b3d76c5975a8cb126e74aa8418477f345e0349ad00",
+        "counts": [1, 0, 17, 0, 0, 1, 40],
+        "effectKind": "v2",
+        "fields": 294,
+        "valuesSha256": "db93c1535bcd3aee5692bab27b7fc2ce6c0e1fa5bd4ed01be711a1e03dd796f3",
+        "writtenSha256": "5fbbae2566d59dc8fe1c61b3d76c5975a8cb126e74aa8418477f345e0349ad00"
+    },
+    {
+        "file": "external/infinity-engine/BG1NPC/bg1npc/phase2/cre/x#xzfsp2.cre",
+        "inputSha256": "ac4002977899fa2b55cf0ac58da38d4984de3c6190a24a08312f9343b489d984",
+        "counts": [1, 0, 17, 0, 1, 2, 40],
+        "effectKind": "v2",
+        "fields": 343,
+        "valuesSha256": "0e74dc24d54e1612f4b5dc4da0f4ea5ebd5a784ffdb05cb574bd5fca32f61b0c",
+        "writtenSha256": "ac4002977899fa2b55cf0ac58da38d4984de3c6190a24a08312f9343b489d984"
+    },
+    {
+        "file": "external/infinity-engine/BG1NPC/bg1npc/phase2/cre/x#zosya.cre",
+        "inputSha256": "696819d9d56685cebf905d6d724226c78d2959ac8c493e081b2ee03c538f51bf",
+        "counts": [1, 11, 17, 15, 0, 0, 40],
+        "effectKind": "v2",
+        "fields": 351,
+        "valuesSha256": "2b6721b4faf32c8c71bb67f74eff018288fc8fb2642523e895418ab9078c27a2",
+        "writtenSha256": "696819d9d56685cebf905d6d724226c78d2959ac8c493e081b2ee03c538f51bf"
+    },
+    {
+        "file": "external/infinity-engine/BG1NPC/bg1npc/romances/ajrom/cre/x#ajdoug.cre",
+        "inputSha256": "5844779054691d58cd9be7bdeaa075bfd6471e85f105fb590a993384e95f611c",
+        "counts": [1, 0, 17, 0, 1, 4, 40],
+        "effectKind": "v2",
+        "fields": 355,
+        "valuesSha256": "b3a363a1dc50d6180023579af88faf48e02635a83fb9fb87386d0a5ce9248fce",
+        "writtenSha256": "5844779054691d58cd9be7bdeaa075bfd6471e85f105fb590a993384e95f611c"
+    },
+    {
+        "file": "external/infinity-engine/BG1NPC/bg1npc/romances/challenge/cre/x#ajanfi.cre",
+        "inputSha256": "0935dcaef140538bc28e9ca04b2bc8f877851a2701d070701854021b0a40125e",
+        "counts": [1, 0, 17, 0, 3, 5, 40],
+        "effectKind": "v2",
+        "fields": 447,
+        "valuesSha256": "7a57b8a22f334672587ded485488d0dbe165fe421b5dca60510382f92050a1bc",
+        "writtenSha256": "0935dcaef140538bc28e9ca04b2bc8f877851a2701d070701854021b0a40125e"
+    },
+    {
+        "file": "external/infinity-engine/BG1NPC/bg1npc/romances/challenge/cre/x#ajdrre.cre",
+        "inputSha256": "e91f0ffa0585de18cb4d90ce88d8f429727e0daad6df36b45cdf029537947fab",
+        "counts": [1, 6, 17, 5, 2, 2, 40],
+        "effectKind": "v2",
+        "fields": 414,
+        "valuesSha256": "2e0e24cffeb737abbe8e6b6353f3f2c90321ea58cc5b5555ee5e987cbbe56431",
+        "writtenSha256": "e91f0ffa0585de18cb4d90ce88d8f429727e0daad6df36b45cdf029537947fab"
+    },
+    {
+        "file": "external/infinity-engine/BG1NPC/bg1npc/romances/challenge/cre/x#ajdrsi.cre",
+        "inputSha256": "863d7f516bdd8b839c6bbd2707bfcbf425ec3395bfa2d05aa31f5b6ba694e35a",
+        "counts": [1, 5, 17, 6, 2, 2, 40],
+        "effectKind": "v2",
+        "fields": 413,
+        "valuesSha256": "3c5b4b71fae651d6f04fc084fdffe5575e7ab35a1b2907c763cfc432e208cb1e",
+        "writtenSha256": "863d7f516bdd8b839c6bbd2707bfcbf425ec3395bfa2d05aa31f5b6ba694e35a"
+    },
+    {
+        "file": "external/infinity-engine/BG1NPC/bg1npc/romances/challenge/cre/x#corafi.cre",
+        "inputSha256": "96308869d45166cb1e6a17f205e39e628a4268665b283869a2db0ba56d4f15d9",
+        "counts": [1, 0, 17, 0, 2, 2, 40],
+        "effectKind": "v2",
+        "fields": 386,
+        "valuesSha256": "03f5a626addfd489495025202e603cbb9f79be956c17ca4ff76c2e7ea7dc1392",
+        "writtenSha256": "96308869d45166cb1e6a17f205e39e628a4268665b283869a2db0ba56d4f15d9"
+    },
+    {
+        "file": "external/infinity-engine/BG1NPC/bg1npc/romances/challenge/cre/x#dragon.cre",
+        "inputSha256": "2f135f6bbe8aca368e40a8159c0e857c67b5422a78f9d828580ab5e232d820ad",
+        "counts": [1, 6, 17, 8, 9, 7, 40],
+        "effectKind": "v2",
+        "fields": 751,
+        "valuesSha256": "68ce2efd0ea706cf8e39e203d95b8f85f0e9fd6c2c690ff98bb70800990a30b7",
+        "writtenSha256": "2f135f6bbe8aca368e40a8159c0e857c67b5422a78f9d828580ab5e232d820ad"
+    },
+    {
+        "file": "external/infinity-engine/BG1NPC/bg1npc/romances/challenge/cre/x#elhan.cre",
+        "inputSha256": "22a5665cf39b557ae8d95f4d24156b91c331ced4ae170671a1638965aede005c",
+        "counts": [1, 0, 17, 0, 0, 4, 40],
+        "effectKind": "v2",
+        "fields": 312,
+        "valuesSha256": "aeb069bba38b19636280fcd7197970a485b84d44b8de33e5dff2df4f0be872ff",
+        "writtenSha256": "22a5665cf39b557ae8d95f4d24156b91c331ced4ae170671a1638965aede005c"
+    },
+    {
+        "file": "external/infinity-engine/BG1NPC/bg1npc/romances/challenge/cre/x#elles.cre",
+        "inputSha256": "ef37fb1b503df67446ef2b4234f529206351fcc7d54d2b3faf976ed05f2e76ff",
+        "counts": [1, 0, 17, 0, 0, 1, 40],
+        "effectKind": "v2",
+        "fields": 294,
+        "valuesSha256": "bb860d404f36bd2b6df1616fcaed481e2a4a68b738ba8e2f06ca7ae575cae41b",
+        "writtenSha256": "ef37fb1b503df67446ef2b4234f529206351fcc7d54d2b3faf976ed05f2e76ff"
+    },
+    {
+        "file": "external/infinity-engine/BG1NPC/bg1npc/romances/challenge/cre/x#maste.cre",
+        "inputSha256": "002f8734d9e4d74500f33c9487115cd39a34c9e96e9c87f74c8af64bf52321dc",
+        "counts": [1, 0, 17, 0, 0, 2, 40],
+        "effectKind": "v2",
+        "fields": 300,
+        "valuesSha256": "24bb609125f73a3f7a3f52f5b2f1883fdb27fb38be32d7d213e316f2972231be",
+        "writtenSha256": "002f8734d9e4d74500f33c9487115cd39a34c9e96e9c87f74c8af64bf52321dc"
+    },
+    {
+        "file": "external/infinity-engine/BG1NPC/bg1npc/romances/challenge/cre/x#xvart.cre",
+        "inputSha256": "e26b888082f22d72106e40e19d587a46c6be57d57534feaf6a4a113b1d6e12d1",
+        "counts": [1, 0, 17, 0, 0, 1, 40],
+        "effectKind": "v2",
+        "fields": 294,
+        "valuesSha256": "cbb64ff53195631834e4775e2213a57e0ca17459ea4ff8d2de557fb28015ec4a",
+        "writtenSha256": "e26b888082f22d72106e40e19d587a46c6be57d57534feaf6a4a113b1d6e12d1"
+    },
+    {
+        "file": "external/infinity-engine/BG1NPC/bg1npc/romances/dyrom/cre/x#bhet.cre",
+        "inputSha256": "3a6eff318d43447935ef2e7b2e9daa9511536c7a09c61899993edf76ee03007f",
+        "counts": [1, 0, 17, 0, 0, 0, 40],
+        "effectKind": "v2",
+        "fields": 288,
+        "valuesSha256": "7a315e0eaf434b48b4377b42c35c10614b6aa56f278ff0b8ef97389c27904809",
+        "writtenSha256": "3a6eff318d43447935ef2e7b2e9daa9511536c7a09c61899993edf76ee03007f"
+    },
+    {
+        "file": "external/infinity-engine/BG1NPC/bg1npc/romances/dyrom/cre/x#bodhi.cre",
+        "inputSha256": "97dd664c28a466c2acd96e3cd2e35a0348d49930a0b38af5992ebe8c2a05d82d",
+        "counts": [1, 0, 17, 0, 0, 4, 40],
+        "effectKind": "v2",
+        "fields": 312,
+        "valuesSha256": "22fe58dca0597059c0eb42c24ce30f035509db87282c679e4ade1bd540cbbaf6",
+        "writtenSha256": "97dd664c28a466c2acd96e3cd2e35a0348d49930a0b38af5992ebe8c2a05d82d"
+    },
+    {
+        "file": "external/infinity-engine/BG1NPC/bg1npc/romances/dyrom/cre/x#dfake1.cre",
+        "inputSha256": "8fd6e84d159d3f2b5f44bc0f3b776f27a732e2fc7e3b4ae9e24433aea569113a",
+        "counts": [1, 4, 17, 1, 1, 0, 40],
+        "effectKind": "v2",
+        "fields": 345,
+        "valuesSha256": "af8d531fe01c5dfe83ff58d3650abd6cc5ea3bbdde8660ac0440110a00917e65",
+        "writtenSha256": "8fd6e84d159d3f2b5f44bc0f3b776f27a732e2fc7e3b4ae9e24433aea569113a"
+    },
+    {
+        "file": "external/infinity-engine/BG1NPC/bg1npc/romances/dyrom/cre/x#joni.cre",
+        "inputSha256": "1d9b65b4db2ae91b51658e25d12beb1f7fe686b12c4b67fb462f096aaf44fabc",
+        "counts": [1, 11, 17, 20, 5, 0, 40],
+        "effectKind": "v2",
+        "fields": 576,
+        "valuesSha256": "48ef8abbf510da4c3de00ff6a9c83626135227189b2aa79fdfc7bc901450b1bc",
+        "writtenSha256": "1d9b65b4db2ae91b51658e25d12beb1f7fe686b12c4b67fb462f096aaf44fabc"
+    },
+    {
+        "file": "external/infinity-engine/BG1NPC/bg1npc/romances/dyrom/cre/x#lassa.cre",
+        "inputSha256": "226e85729476deac59095af35c8ad85d06e8d0b66282e147192b7747e38b2e2f",
+        "counts": [1, 0, 17, 0, 0, 3, 40],
+        "effectKind": "v2",
+        "fields": 306,
+        "valuesSha256": "27165969dc3bfdd7617c942f539d309fadbd7c8040a1a2a46c0b7891a5bfde58",
+        "writtenSha256": "226e85729476deac59095af35c8ad85d06e8d0b66282e147192b7747e38b2e2f"
+    },
+    {
+        "file": "external/infinity-engine/BG1NPC/bg1npc/romances/dyrom/cre/x#madr.cre",
+        "inputSha256": "fa65286999025fe454ce2f3c05c2f3966ff3a29584c5407ffc6d85aa18d61eda",
+        "counts": [1, 0, 17, 0, 0, 0, 40],
+        "effectKind": "v2",
+        "fields": 288,
+        "valuesSha256": "5af86103ae3f640a2cdff758834da0a699b4b2f5c40f7b29fe7e869a0f6b060e",
+        "writtenSha256": "fa65286999025fe454ce2f3c05c2f3966ff3a29584c5407ffc6d85aa18d61eda"
+    },
+    {
+        "file": "external/infinity-engine/BG1NPC/bg1npc/romances/dyrom/cre/x#nell.cre",
+        "inputSha256": "02b9f46b0972b8ab7bf2d54d48e6fd08c721c0617150a7a957ad802d5c257d9e",
+        "counts": [1, 0, 17, 0, 0, 0, 40],
+        "effectKind": "v2",
+        "fields": 288,
+        "valuesSha256": "9c92b5205f952056eb5b9c8b5da46beb2b2f81e4098aa5146cf330e85c3cea54",
+        "writtenSha256": "02b9f46b0972b8ab7bf2d54d48e6fd08c721c0617150a7a957ad802d5c257d9e"
+    },
+    {
+        "file": "external/infinity-engine/BG1NPC/bg1npc/romances/dyrom/cre/x#setta.cre",
+        "inputSha256": "665a1a3236bc096e03332a37100e43d0b9d68d01e29eb4f8f41b0d8c83b37301",
+        "counts": [1, 0, 17, 0, 0, 0, 40],
+        "effectKind": "v2",
+        "fields": 288,
+        "valuesSha256": "be800288fcfba66dac6d36fc3f6113eb9ebdc35a211db225cbe02a84d200306f",
+        "writtenSha256": "665a1a3236bc096e03332a37100e43d0b9d68d01e29eb4f8f41b0d8c83b37301"
+    },
+    {
+        "file": "external/infinity-engine/BG1NPC/bg1npc/romances/dyrom/cre/x#sveet.cre",
+        "inputSha256": "098bf276d63f53484251270b01e1e1b80412ba54783b99dfd924ec80ae3e96b8",
+        "counts": [1, 0, 17, 0, 0, 0, 40],
+        "effectKind": "v2",
+        "fields": 288,
+        "valuesSha256": "7eac34be49aee352a5224b159a0bfd658e539ee1d4e5b6115d71cd16f5f381c9",
+        "writtenSha256": "098bf276d63f53484251270b01e1e1b80412ba54783b99dfd924ec80ae3e96b8"
+    },
+    {
+        "file": "external/infinity-engine/BG1NPC/bg1npc/romances/dyrom/cre/x#tanov.cre",
+        "inputSha256": "6bc92635cab1caa578d5756c23bfde89ae64f4845fc604baee6885da615ee45f",
+        "counts": [1, 0, 17, 0, 0, 3, 40],
+        "effectKind": "v2",
+        "fields": 306,
+        "valuesSha256": "0e12691cc69c4cb3d685a3399d111d185e62474a70abbe6b7ad28a3e2b57309a",
+        "writtenSha256": "6bc92635cab1caa578d5756c23bfde89ae64f4845fc604baee6885da615ee45f"
+    },
+    {
+        "file": "external/infinity-engine/BG1NPC/bg1npc/romances/dyrom/cre/x#ulvar.cre",
+        "inputSha256": "a08008db00f105c9f14d82d8cfb3212f83da1885cabeaf16625ebed87e5b039a",
+        "counts": [1, 0, 17, 0, 0, 2, 40],
+        "effectKind": "v2",
+        "fields": 300,
+        "valuesSha256": "482856e17cbc11d6b556f611a9bcde482c6cc5c5b18011c71f7983c8af37a888",
+        "writtenSha256": "a08008db00f105c9f14d82d8cfb3212f83da1885cabeaf16625ebed87e5b039a"
+    },
+    {
+        "file": "external/infinity-engine/BG1NPC/bg1npc/romances/dyrom/cre/x#valen.cre",
+        "inputSha256": "875d25075ad8b149903be49d39ca391ab4dae691dbc8a231b0a6e6635a11c65f",
+        "counts": [1, 0, 17, 0, 0, 2, 40],
+        "effectKind": "v2",
+        "fields": 300,
+        "valuesSha256": "dcea1f1be5e6e263780485fdce3d9668c8757970eb5e3af9cd51a9c1e5feec22",
+        "writtenSha256": "875d25075ad8b149903be49d39ca391ab4dae691dbc8a231b0a6e6635a11c65f"
+    },
+    {
+        "file": "external/infinity-engine/BGT-WeiDU/bgt/base/cre/a6bio.cre",
+        "inputSha256": "499956081de53fdfeef5397699af051d1c8d7cc378aa1db50cbaad5a8db6d378",
+        "counts": [1, 0, 17, 0, 2, 2, 40],
+        "effectKind": "v2",
+        "fields": 386,
+        "valuesSha256": "a2c07e9c7ebf06a29e294659228335aa683f26706ea6c1f1250073a6ea9cabd8",
+        "writtenSha256": "499956081de53fdfeef5397699af051d1c8d7cc378aa1db50cbaad5a8db6d378"
+    },
+    {
+        "file": "external/infinity-engine/BGT-WeiDU/bgt/base/cre/a6genspl.cre",
+        "inputSha256": "5c68560e7d46941fde9d4494573467887c71d59a7934267f7c4503f32d2b7e0f",
+        "counts": [1, 0, 17, 0, 0, 0, 40],
+        "effectKind": "v2",
+        "fields": 288,
+        "valuesSha256": "4c273524119017a594fb03fe0ffe167efc01030b8eeaa99e84ed62fba923e5d5",
+        "writtenSha256": "5c68560e7d46941fde9d4494573467887c71d59a7934267f7c4503f32d2b7e0f"
+    },
+    {
+        "file": "external/infinity-engine/BGT-WeiDU/bgt/base/cre/ambmaevr.cre",
+        "inputSha256": "e29c54337a56911bf0304d3971121360e1b10b44b6ab991a04924a9cefead2d6",
+        "counts": [1, 24, 17, 31, 0, 12, 40],
+        "effectKind": "v2",
+        "fields": 494,
+        "valuesSha256": "8887f29b4b96e3c089c320f5d67fe8fe6129855c9ecfb714268b261992c21a1b",
+        "writtenSha256": "e29c54337a56911bf0304d3971121360e1b10b44b6ab991a04924a9cefead2d6"
+    },
+    {
+        "file": "external/infinity-engine/BGT-WeiDU/bgt/base/cre/ambsthf0.cre",
+        "inputSha256": "812b157089b7d5d4dd6eb8777e82fe7f327c2851edab807892326c458281f706",
+        "counts": [1, 0, 17, 0, 0, 1, 40],
+        "effectKind": "v2",
+        "fields": 294,
+        "valuesSha256": "6659a7b6c2c5f68a0afdbfa2f27c1f055c02658a8b112c5a8151d2044850d838",
+        "writtenSha256": "812b157089b7d5d4dd6eb8777e82fe7f327c2851edab807892326c458281f706"
+    },
+    {
+        "file": "external/infinity-engine/BGT-WeiDU/bgt/base/cre/ambthif2.cre",
+        "inputSha256": "c1e12a60573935bb42b50f1c0fe7c567c1ae6a534f4ab4aab5f94f757e2b709d",
+        "counts": [1, 0, 17, 0, 0, 1, 40],
+        "effectKind": "v2",
+        "fields": 294,
+        "valuesSha256": "425cacfad4d4fa8e045ca559c46921a6edd8e070537c505778615c9be9a61928",
+        "writtenSha256": "c1e12a60573935bb42b50f1c0fe7c567c1ae6a534f4ab4aab5f94f757e2b709d"
+    },
+    {
+        "file": "external/infinity-engine/BGT-WeiDU/bgt/base/cre/beltbrd.cre",
+        "inputSha256": "a1bf52251729bd6393930ce1100e712832f5153ebd6f06a2de09b96df122494a",
+        "counts": [1, 0, 17, 0, 0, 4, 40],
+        "effectKind": "v1",
+        "fields": 312,
+        "valuesSha256": "29ed1c99dd3ba6278f9fabd7d1908c0c9b09490af32dcafb303eaa1a90f91e94",
+        "writtenSha256": "a1bf52251729bd6393930ce1100e712832f5153ebd6f06a2de09b96df122494a"
+    },
+    {
+        "file": "external/infinity-engine/BGT-WeiDU/bgt/base/cre/bpdynahe.cre",
+        "inputSha256": "a202e706397cded723448bdd53e26fd79b87312794a450446782ce03c6e734dd",
+        "counts": [1, 8, 17, 1, 2, 0, 40],
+        "effectKind": "v2",
+        "fields": 400,
+        "valuesSha256": "0e6945aeb1a8c5b76216bcbf317d3c972a4d9ee1c552e791d675a2594d4429f4",
+        "writtenSha256": "a202e706397cded723448bdd53e26fd79b87312794a450446782ce03c6e734dd"
+    },
+    {
+        "file": "external/infinity-engine/BGT-WeiDU/bgt/base/cre/bpimoen.cre",
+        "inputSha256": "157d3983feb4246e22ec8076d8f78336a48b5949af1a7323bd65308b845bca32",
+        "counts": [1, 0, 17, 0, 3, 10, 40],
+        "effectKind": "v2",
+        "fields": 477,
+        "valuesSha256": "fe28a55ee70e5cf493df7d85b9c616dae2d0c8b038dba5597571d5843213b32a",
+        "writtenSha256": "157d3983feb4246e22ec8076d8f78336a48b5949af1a7323bd65308b845bca32"
+    },
+    {
+        "file": "external/infinity-engine/BGT-WeiDU/bgt/base/cre/bpjaheir.cre",
+        "inputSha256": "8a4ad63a3a53c61fde5e8d40146263330696d07eca1062930fe31dd1351d0164",
+        "counts": [1, 45, 17, 10, 4, 3, 40],
+        "effectKind": "v2",
+        "fields": 633,
+        "valuesSha256": "676c2733e516c0bbaef2e4ef38e8ed32a94aba902cf42732fc505b28ac4bf224",
+        "writtenSha256": "8a4ad63a3a53c61fde5e8d40146263330696d07eca1062930fe31dd1351d0164"
+    },
+    {
+        "file": "external/infinity-engine/BGT-WeiDU/bgt/base/cre/bpkhalid.cre",
+        "inputSha256": "7e4f4fc814f6095661b9abbdb6b44a91baf05a123aba557fea26b5713f3a5dc9",
+        "counts": [1, 0, 17, 0, 3, 5, 40],
+        "effectKind": "v2",
+        "fields": 447,
+        "valuesSha256": "61f3e2f2f0b28abbec401c67379f10e831710030628fb2963c9f9cd4810624cb",
+        "writtenSha256": "7e4f4fc814f6095661b9abbdb6b44a91baf05a123aba557fea26b5713f3a5dc9"
+    },
+    {
+        "file": "external/infinity-engine/BGT-WeiDU/bgt/base/cre/bpminsc.cre",
+        "inputSha256": "6feba8b93ecb48f0ef963f7e805ceb755ffab75f974a737a4dafdb6c56304c1a",
+        "counts": [1, 1, 17, 1, 3, 3, 40],
+        "effectKind": "v2",
+        "fields": 440,
+        "valuesSha256": "a02747b312b6e4f6d9a47db18840b98725fb030ad8ac1a71faeb86bce83c1fd5",
+        "writtenSha256": "6feba8b93ecb48f0ef963f7e805ceb755ffab75f974a737a4dafdb6c56304c1a"
+    },
+    {
+        "file": "external/infinity-engine/BGT-WeiDU/bgt/compat/bgt/jaheir.cre",
+        "inputSha256": "a9fbc0816859c9e7e739c5282c9a6978ba32848e356400fc1a1579d7afc7098d",
+        "counts": [1, 7, 17, 1, 2, 3, 40],
+        "effectKind": "v2",
+        "fields": 415,
+        "valuesSha256": "2c83d63218b9af1f94ad7fd88f7531e42f1e9189ce7a9bb84adefecfd25f692a",
+        "writtenSha256": "a9fbc0816859c9e7e739c5282c9a6978ba32848e356400fc1a1579d7afc7098d"
+    },
+    {
+        "file": "external/infinity-engine/BGT-WeiDU/bgt/compat/bgt/jaheir2.cre",
+        "inputSha256": "e1230077a0e27a5eaeb511410e2e83fd8ba51f651b008498466c34cb2e072531",
+        "counts": [1, 7, 17, 2, 2, 3, 40],
+        "effectKind": "v2",
+        "fields": 417,
+        "valuesSha256": "c65a062e4f5ab59dba33ee14cd16e6183d7710c4fff40eb490ced1115a7a9d6d",
+        "writtenSha256": "e1230077a0e27a5eaeb511410e2e83fd8ba51f651b008498466c34cb2e072531"
+    },
+    {
+        "file": "external/infinity-engine/BGT-WeiDU/bgt/compat/bgt/jaheir4.cre",
+        "inputSha256": "3438e61e71e98aa98a87f614c1bcd46e6489ab4d946649c415bedf7aab82a1f7",
+        "counts": [1, 15, 17, 5, 3, 5, 40],
+        "effectKind": "v2",
+        "fields": 502,
+        "valuesSha256": "885c6dab76ad1ac7f8cb39cdfb987825f4efb1c070558e8b93f5bea570bfb305",
+        "writtenSha256": "3438e61e71e98aa98a87f614c1bcd46e6489ab4d946649c415bedf7aab82a1f7"
+    },
+    {
+        "file": "external/infinity-engine/BGT-WeiDU/bgt/compat/bgt/jaheir6.cre",
+        "inputSha256": "324a192e46cbf538e97a2b02370eaeebdd442d3251d8f7b642ac5c1eb763f833",
+        "counts": [1, 26, 17, 8, 3, 5, 40],
+        "effectKind": "v2",
+        "fields": 541,
+        "valuesSha256": "9bcc735b70b7510a715488c05e9aa0ce93185e934a993a091eaf936cd1fce1aa",
+        "writtenSha256": "324a192e46cbf538e97a2b02370eaeebdd442d3251d8f7b642ac5c1eb763f833"
+    },
+    {
+        "file": "external/infinity-engine/BGT-WeiDU/bgt/compat/nejjahei/jaheir.cre",
+        "inputSha256": "7ca580b33b704121eb8287733ec99303573d242c6ff9803d6cea43740ca54615",
+        "counts": [1, 19, 17, 1, 2, 3, 40],
+        "effectKind": "v2",
+        "fields": 451,
+        "valuesSha256": "7cd3fa3fb6e045955ebbce5ee60717ca16675257c816167f1ff0e2357d735eed",
+        "writtenSha256": "7ca580b33b704121eb8287733ec99303573d242c6ff9803d6cea43740ca54615"
+    },
+    {
+        "file": "external/infinity-engine/BGT-WeiDU/bgt/compat/nejjahei/jaheir2.cre",
+        "inputSha256": "2b146dff54f0739fecff1ccd55c4331739571029bd0ec3e73c1957b4a849e2a3",
+        "counts": [1, 13, 17, 2, 2, 3, 40],
+        "effectKind": "v2",
+        "fields": 435,
+        "valuesSha256": "46f38b2c777c598ee61e1b7c96a6b38f385e1c808403c583569016b012427479",
+        "writtenSha256": "2b146dff54f0739fecff1ccd55c4331739571029bd0ec3e73c1957b4a849e2a3"
+    },
+    {
+        "file": "external/infinity-engine/BGT-WeiDU/bgt/compat/nejjahei/jaheir4.cre",
+        "inputSha256": "a5863be70abc94948c9a8aea5c72894a1a34bef53c53c9add9ff04cc393c4ad8",
+        "counts": [1, 14, 17, 5, 3, 5, 40],
+        "effectKind": "v2",
+        "fields": 499,
+        "valuesSha256": "30a11bfe03df6c1afbbf7d8387a5b30a4573449dcacdec26bacbb096d0592569",
+        "writtenSha256": "a5863be70abc94948c9a8aea5c72894a1a34bef53c53c9add9ff04cc393c4ad8"
+    },
+    {
+        "file": "external/infinity-engine/BGT-WeiDU/bgt/compat/nejjahei/jaheir6.cre",
+        "inputSha256": "8aad615b8eb5a264d7f5da706dc9f0785862abea88b717e3f3648c315a921593",
+        "counts": [1, 25, 17, 8, 3, 5, 40],
+        "effectKind": "v2",
+        "fields": 538,
+        "valuesSha256": "19354ccce2c41ef3263b506b3bc8b37bdf77e64d82fb1fbe76e34b7810966015",
+        "writtenSha256": "8aad615b8eb5a264d7f5da706dc9f0785862abea88b717e3f3648c315a921593"
+    },
+    {
+        "file": "external/infinity-engine/BGT-WeiDU/bgt/fixpack/bgghast.cre",
+        "inputSha256": "1e34d3685c535d0df3327b89fdc44bc4993386f303f9f408327d6085a79e0b62",
+        "counts": [1, 0, 17, 0, 0, 2, 40],
+        "effectKind": "v1",
+        "fields": 300,
+        "valuesSha256": "d4b8294d22689678eb6c841c3ee712fd3560a0e7804b6795fde986129d9fa003",
+        "writtenSha256": "1e34d3685c535d0df3327b89fdc44bc4993386f303f9f408327d6085a79e0b62"
+    },
+    {
+        "file": "external/infinity-engine/BGT-WeiDU/bgt/fixpack/flamal.cre",
+        "inputSha256": "cf5bd5a7468bc5ab05ee1ca27a1f858c760546823d0e20fd4905dc95028d8763",
+        "counts": [1, 0, 17, 0, 0, 4, 40],
+        "effectKind": "v1",
+        "fields": 312,
+        "valuesSha256": "148fffb31e00c4f5077267f29e2aa88548c9e91d9386a0523beac55cd0cfc1ff",
+        "writtenSha256": "cf5bd5a7468bc5ab05ee1ca27a1f858c760546823d0e20fd4905dc95028d8763"
+    },
+    {
+        "file": "external/infinity-engine/BGT-WeiDU/bgt/fixpack/iron15.cre",
+        "inputSha256": "ee7487fd744df9b4eee132ab1e72e53983e9395d79b44ae815a41840867fe5d5",
+        "counts": [1, 0, 17, 0, 0, 3, 40],
+        "effectKind": "v1",
+        "fields": 306,
+        "valuesSha256": "feec7ab1004bd6aa056c8c8375fcbfeecd7bbce1ecfbe5b08655a3b92881e4bf",
+        "writtenSha256": "ee7487fd744df9b4eee132ab1e72e53983e9395d79b44ae815a41840867fe5d5"
+    },
+    {
+        "file": "external/infinity-engine/BGT-WeiDU/bgt/modify/cre/ajanti.cre",
+        "inputSha256": "017cff4ea17500403f513283c2250c5d1add0a6fe96bbddabbf6e666f7619755",
+        "counts": [1, 0, 17, 0, 3, 4, 40],
+        "effectKind": "v2",
+        "fields": 441,
+        "valuesSha256": "a9ddedf9d7b24192d7009965dbf011570a096a002292903140df7d9ca710b05f",
+        "writtenSha256": "017cff4ea17500403f513283c2250c5d1add0a6fe96bbddabbf6e666f7619755"
+    },
+    {
+        "file": "external/infinity-engine/BGT-WeiDU/bgt/modify/cre/ajanti4.cre",
+        "inputSha256": "c7a2aedb0520b20e4ef331cd4f4c5dbc91edd51d75d03ffb010e58bce8e09883",
+        "counts": [1, 0, 17, 0, 3, 4, 40],
+        "effectKind": "v2",
+        "fields": 441,
+        "valuesSha256": "a53d129ddca6d0500970fd50cc072078d27842e815e8c236708a2b1c3c108d42",
+        "writtenSha256": "c7a2aedb0520b20e4ef331cd4f4c5dbc91edd51d75d03ffb010e58bce8e09883"
+    },
+    {
+        "file": "external/infinity-engine/BGT-WeiDU/bgt/modify/cre/ajanti6.cre",
+        "inputSha256": "a9e10b4b43ce4efc7772e6f8066540270e1e540388ee828bbc7895b40151fdaa",
+        "counts": [1, 0, 17, 0, 3, 4, 40],
+        "effectKind": "v2",
+        "fields": 441,
+        "valuesSha256": "801e99099c603ff7705470d36df5f182f7a754e4eb548c2cf2f08706dbeca80f",
+        "writtenSha256": "a9e10b4b43ce4efc7772e6f8066540270e1e540388ee828bbc7895b40151fdaa"
+    },
+    {
+        "file": "external/infinity-engine/BGT-WeiDU/bgt/modify/cre/alora.cre",
+        "inputSha256": "5d65740bd8f6ba5d014ae2f5e315ed9a9d60ebdd4146c73f5b20526e0de217fb",
+        "counts": [1, 0, 17, 0, 3, 3, 40],
+        "effectKind": "v2",
+        "fields": 435,
+        "valuesSha256": "d79d7dbcf1a5cc3531a58e16675e605bbb072fe32ea0bbfc5d54ac9f3129c32a",
+        "writtenSha256": "5d65740bd8f6ba5d014ae2f5e315ed9a9d60ebdd4146c73f5b20526e0de217fb"
+    },
+    {
+        "file": "external/infinity-engine/BGT-WeiDU/bgt/modify/cre/alora6.cre",
+        "inputSha256": "b3b3311bd8e6d36e72d2f29dca3f15c5ec38e74667ae0ea6ef8ff43697fc49ec",
+        "counts": [1, 0, 17, 0, 3, 3, 40],
+        "effectKind": "v2",
+        "fields": 435,
+        "valuesSha256": "937a8caf0ae0c8455d9e60f0338860a4255eb4135c45863d31a3e9276086d728",
+        "writtenSha256": "b3b3311bd8e6d36e72d2f29dca3f15c5ec38e74667ae0ea6ef8ff43697fc49ec"
+    },
+    {
+        "file": "external/infinity-engine/BGT-WeiDU/bgt/modify/cre/bgquayle.cre",
+        "inputSha256": "502f6fb0629268b725c6b7452ff7ded9f06eeb26dc68682569c7313dba58eb00",
+        "counts": [1, 11, 17, 5, 2, 3, 40],
+        "effectKind": "v2",
+        "fields": 435,
+        "valuesSha256": "99ca1224d971ec14e16d660e1e3a9acbd8008cfef0a47ac76397b2541b703829",
+        "writtenSha256": "502f6fb0629268b725c6b7452ff7ded9f06eeb26dc68682569c7313dba58eb00"
+    },
+    {
+        "file": "external/infinity-engine/BGT-WeiDU/bgt/modify/cre/bgxan.cre",
+        "inputSha256": "37f27adfbc7a4a1b9939b18f825565186aaa9298c0e0936aaecdf40704c8c3ec",
+        "counts": [1, 2, 17, 0, 1, 0, 40],
+        "effectKind": "v2",
+        "fields": 337,
+        "valuesSha256": "968e6d3debb434f12b48e7f4a7bbd772d8bc5d92284b447e7bec47e885d8fc07",
+        "writtenSha256": "37f27adfbc7a4a1b9939b18f825565186aaa9298c0e0936aaecdf40704c8c3ec"
+    },
+    {
+        "file": "external/infinity-engine/BGT-WeiDU/bgt/modify/cre/bgxzar.cre",
+        "inputSha256": "e63e67f9b8794ada9fe58e308d4cd7bf83a425bb12023d3d4c9c008f28e13f03",
+        "counts": [1, 2, 17, 2, 1, 4, 40],
+        "effectKind": "v2",
+        "fields": 365,
+        "valuesSha256": "7c72f25e9db7e7fcf1e458c789a5000119cd5b695ea513ce39b534d0799108a7",
+        "writtenSha256": "e63e67f9b8794ada9fe58e308d4cd7bf83a425bb12023d3d4c9c008f28e13f03"
+    },
+    {
+        "file": "external/infinity-engine/BGT-WeiDU/bgt/modify/cre/branwe.cre",
+        "inputSha256": "70b14575b59125b9d68fd52a89dd4c3e485fb818ef75c04fecdfbbca499d8622",
+        "counts": [1, 10, 17, 5, 2, 0, 40],
+        "effectKind": "v2",
+        "fields": 414,
+        "valuesSha256": "724132f2e39a6b5a062774dbc41d155d8f1afc79e7a097fb3237c505a6e644b5",
+        "writtenSha256": "70b14575b59125b9d68fd52a89dd4c3e485fb818ef75c04fecdfbbca499d8622"
+    },
+    {
+        "file": "external/infinity-engine/BGT-WeiDU/bgt/modify/cre/branwe5.cre",
+        "inputSha256": "6379209cd0ba3c6590addfad12c56ff41f58279851ae51620abde402b852d75a",
+        "counts": [1, 30, 17, 10, 3, 0, 40],
+        "effectKind": "v2",
+        "fields": 527,
+        "valuesSha256": "bca39c8c0b5ac8eff3019460c80b4f2f0c6f9e262c9436ba277fe943007c3f72",
+        "writtenSha256": "6379209cd0ba3c6590addfad12c56ff41f58279851ae51620abde402b852d75a"
+    },
+    {
+        "file": "external/infinity-engine/BGT-WeiDU/bgt/modify/cre/coran.cre",
+        "inputSha256": "f86073e88633bedaa26da16ac44409448321c51d035c6aa8b511691a9b705625",
+        "counts": [1, 0, 17, 0, 2, 4, 40],
+        "effectKind": "v2",
+        "fields": 398,
+        "valuesSha256": "8e7cf36d2111231ff6bb7e3b88d39738186422c6042a56136f377e56fd6b0ab2",
+        "writtenSha256": "f86073e88633bedaa26da16ac44409448321c51d035c6aa8b511691a9b705625"
+    },
+    {
+        "file": "external/infinity-engine/BGT-WeiDU/bgt/modify/cre/coran5.cre",
+        "inputSha256": "61e69b19b988e19e72de69be39b6efa77e86aa4ec14da72a77126fa1d4ef2bc3",
+        "counts": [1, 0, 17, 0, 2, 4, 40],
+        "effectKind": "v2",
+        "fields": 398,
+        "valuesSha256": "147af4f229c1d4183946e593f68160000700c1a90ea9b836622aa9fa4cd7dbe5",
+        "writtenSha256": "61e69b19b988e19e72de69be39b6efa77e86aa4ec14da72a77126fa1d4ef2bc3"
+    },
+    {
+        "file": "external/infinity-engine/BGT-WeiDU/bgt/modify/cre/dynahe.cre",
+        "inputSha256": "55e9e2dfb37d6d18b895b0471d81cbc8f82a339d04905ff5cf1978192aae79ea",
+        "counts": [1, 2, 17, 1, 1, 0, 40],
+        "effectKind": "v2",
+        "fields": 339,
+        "valuesSha256": "820f4fc5c0a26d63f3276619ddb2dcc5973b29f729252488f55c94767f2e234f",
+        "writtenSha256": "55e9e2dfb37d6d18b895b0471d81cbc8f82a339d04905ff5cf1978192aae79ea"
+    },
+    {
+        "file": "external/infinity-engine/BGT-WeiDU/bgt/modify/cre/dynahe2.cre",
+        "inputSha256": "171ec45a9d41889a74acd7e7be967428c5f8218236f41577915893ca8e6a8809",
+        "counts": [1, 3, 17, 1, 1, 0, 40],
+        "effectKind": "v2",
+        "fields": 342,
+        "valuesSha256": "a8e2b2b6169453946b16ffa5489b10263261a43bf823f713be6180d5acb9b35b",
+        "writtenSha256": "171ec45a9d41889a74acd7e7be967428c5f8218236f41577915893ca8e6a8809"
+    },
+    {
+        "file": "external/infinity-engine/BGT-WeiDU/bgt/modify/cre/dynahe4.cre",
+        "inputSha256": "1a4f5e80c13b2b1f806c2a760cf94a070113cfeecdc6f2b0700a5cdd126d84ec",
+        "counts": [1, 4, 17, 1, 1, 0, 40],
+        "effectKind": "v2",
+        "fields": 345,
+        "valuesSha256": "2970f159cc284686fe1d72b7331bc78cfb4d1fe978943d78ff66bc2e3edc9607",
+        "writtenSha256": "1a4f5e80c13b2b1f806c2a760cf94a070113cfeecdc6f2b0700a5cdd126d84ec"
+    },
+    {
+        "file": "external/infinity-engine/BGT-WeiDU/bgt/modify/cre/dynahe6.cre",
+        "inputSha256": "5e35768917c412de0d2492350ab956a998fdceda4de5fb890e6ba4bcc43cd7b6",
+        "counts": [1, 6, 17, 1, 2, 0, 40],
+        "effectKind": "v2",
+        "fields": 394,
+        "valuesSha256": "7d7a4c058bdccb3a7c48f686837baa07d0ab06bbc2712de23dc465e03284bc05",
+        "writtenSha256": "5e35768917c412de0d2492350ab956a998fdceda4de5fb890e6ba4bcc43cd7b6"
+    },
+    {
+        "file": "external/infinity-engine/BGT-WeiDU/bgt/modify/cre/edwin.cre",
+        "inputSha256": "b26ae15c1f1e926b080a308764f052715ba057dc55c0bebbe71436d526b0c6af",
+        "counts": [1, 2, 17, 2, 1, 2, 40],
+        "effectKind": "v2",
+        "fields": 353,
+        "valuesSha256": "6e8f7a0e607d930e6c87ba430c235017f6426f622a9639dab3f34ab454f8e87a",
+        "writtenSha256": "b26ae15c1f1e926b080a308764f052715ba057dc55c0bebbe71436d526b0c6af"
+    },
+    {
+        "file": "external/infinity-engine/BGT-WeiDU/bgt/modify/cre/edwin2.cre",
+        "inputSha256": "41e66e67a9e45e2838dd8d9dc2f133475ed736246107f830e716c0fd9ba48f0f",
+        "counts": [1, 2, 17, 3, 1, 2, 40],
+        "effectKind": "v2",
+        "fields": 355,
+        "valuesSha256": "a0084eee7b988cda4edee8f52e67c17eb86a2174a41941e4ce84547cbefb231b",
+        "writtenSha256": "41e66e67a9e45e2838dd8d9dc2f133475ed736246107f830e716c0fd9ba48f0f"
+    },
+    {
+        "file": "external/infinity-engine/BGT-WeiDU/bgt/modify/cre/edwin4.cre",
+        "inputSha256": "44597ea6ab69af739c2219efbbda9cd058f1461879568c907bb2351685aa6a9f",
+        "counts": [1, 5, 17, 7, 1, 2, 40],
+        "effectKind": "v2",
+        "fields": 372,
+        "valuesSha256": "e4b75d16ba9c85abd9833a1549c93715c1708c125c2d505aa1100836b690e6ae",
+        "writtenSha256": "44597ea6ab69af739c2219efbbda9cd058f1461879568c907bb2351685aa6a9f"
+    },
+    {
+        "file": "external/infinity-engine/BGT-WeiDU/bgt/modify/cre/edwin6.cre",
+        "inputSha256": "936f9306f5e39bc801c2d044ecb4b37a4e6bec5ceb7a982d55fbfd466d1ff909",
+        "counts": [1, 8, 17, 11, 2, 3, 40],
+        "effectKind": "v2",
+        "fields": 438,
+        "valuesSha256": "fc90fea1f857a0279a13c561bb05e4d91d4b6371416115e990813c0d288dbfe0",
+        "writtenSha256": "936f9306f5e39bc801c2d044ecb4b37a4e6bec5ceb7a982d55fbfd466d1ff909"
+    },
+    {
+        "file": "external/infinity-engine/BGT-WeiDU/bgt/modify/cre/eldoth.cre",
+        "inputSha256": "32d98130972949f3897637275792674de1e04d85ffcda8248a33a8bea92c5eae",
+        "counts": [1, 3, 17, 3, 2, 2, 40],
+        "effectKind": "v2",
+        "fields": 401,
+        "valuesSha256": "8572a05b316cf6d861f03417822639800b4a13de06c5663b817c85e5b6ba0786",
+        "writtenSha256": "32d98130972949f3897637275792674de1e04d85ffcda8248a33a8bea92c5eae"
+    },
+    {
+        "file": "external/infinity-engine/BGT-WeiDU/bgt/modify/cre/eldoth5.cre",
+        "inputSha256": "b493a7ea9ddc158a13d87c4c366da53782f4df12f835cc37e28667c96b0f65cf",
+        "counts": [1, 4, 17, 5, 3, 3, 40],
+        "effectKind": "v2",
+        "fields": 457,
+        "valuesSha256": "ede842fd4ab2b62dabf7ab640de194e0c1824409c0cda83231561d0660173173",
+        "writtenSha256": "b493a7ea9ddc158a13d87c4c366da53782f4df12f835cc37e28667c96b0f65cf"
+    },
+    {
+        "file": "external/infinity-engine/BGT-WeiDU/bgt/modify/cre/faldor.cre",
+        "inputSha256": "2653a6a7768f4a3221e353e70c61630bbf644097b619b200c651e3933842ffa8",
+        "counts": [1, 14, 17, 4, 2, 2, 40],
+        "effectKind": "v2",
+        "fields": 436,
+        "valuesSha256": "a2010d9875a41fe823740bf7fa52b2b965898364a19ee967fedaec6515421bff",
+        "writtenSha256": "2653a6a7768f4a3221e353e70c61630bbf644097b619b200c651e3933842ffa8"
+    },
+    {
+        "file": "external/infinity-engine/BGT-WeiDU/bgt/modify/cre/faldor5.cre",
+        "inputSha256": "55ebb2136565d074ec1286794a5e4c2ef1dcc778cbb497e22ac710d9e6405ef4",
+        "counts": [1, 22, 17, 8, 3, 2, 40],
+        "effectKind": "v2",
+        "fields": 511,
+        "valuesSha256": "d4f784aa85d73e4179d9f3b65ad64f771015e93fd5586d84869090987a3c34f8",
+        "writtenSha256": "55ebb2136565d074ec1286794a5e4c2ef1dcc778cbb497e22ac710d9e6405ef4"
+    },
+    {
+        "file": "external/infinity-engine/BGT-WeiDU/bgt/modify/cre/garric.cre",
+        "inputSha256": "9dbe627f76db37c3b452b917bed831b3983ef9ad903c3126bd1c8c350b578a90",
+        "counts": [1, 0, 17, 0, 2, 4, 40],
+        "effectKind": "v2",
+        "fields": 398,
+        "valuesSha256": "db404f3da79d948ad88c4ee5889eb4a3320647420d4eb8643a190055aab497c4",
+        "writtenSha256": "9dbe627f76db37c3b452b917bed831b3983ef9ad903c3126bd1c8c350b578a90"
+    },
+    {
+        "file": "external/infinity-engine/BGT-WeiDU/bgt/modify/cre/garric2.cre",
+        "inputSha256": "c43f4d0eaa1b4ab54f5f684f8b0998bb46a91d3815f96bfb83f4e816f0d4f7e6",
+        "counts": [1, 3, 17, 1, 2, 4, 40],
+        "effectKind": "v2",
+        "fields": 409,
+        "valuesSha256": "b0fd887cfee05f449cfcbe922c109f2c679fdb0a847552b151e65b136ecf2276",
+        "writtenSha256": "c43f4d0eaa1b4ab54f5f684f8b0998bb46a91d3815f96bfb83f4e816f0d4f7e6"
+    },
+    {
+        "file": "external/infinity-engine/BGT-WeiDU/bgt/modify/cre/garric4.cre",
+        "inputSha256": "627f09ca4d8baf82d80b4b9b9ebdafe992b27b3af898925b3fe3baddb66f2af3",
+        "counts": [1, 4, 17, 3, 3, 4, 40],
+        "effectKind": "v2",
+        "fields": 459,
+        "valuesSha256": "ef1fbec53e43f69eef97b75915c9b4a7514b0629c8b92e05a934484cfc70d061",
+        "writtenSha256": "627f09ca4d8baf82d80b4b9b9ebdafe992b27b3af898925b3fe3baddb66f2af3"
+    },
+    {
+        "file": "external/infinity-engine/BGT-WeiDU/bgt/modify/cre/garric6.cre",
+        "inputSha256": "3dbc5c738a709586843243b50bfb709d792a58290e49c027c72b8932c0154551",
+        "counts": [1, 4, 17, 5, 3, 4, 40],
+        "effectKind": "v2",
+        "fields": 463,
+        "valuesSha256": "c8a195198e0fd0adab5981c48d778d33294a928194da04a2fb1044c7d69b044a",
+        "writtenSha256": "3dbc5c738a709586843243b50bfb709d792a58290e49c027c72b8932c0154551"
+    },
+    {
+        "file": "external/infinity-engine/BGT-WeiDU/bgt/modify/cre/imoen.cre",
+        "inputSha256": "b83a7499e9838a05e9a6278f23f83070455fa7b21983a7dbdb07affb73e641e7",
+        "counts": [1, 0, 17, 0, 2, 4, 40],
+        "effectKind": "v2",
+        "fields": 398,
+        "valuesSha256": "be4bdcf353ec460676b1defd679cf95b7d68a5ab222f1992973f0e88309ea726",
+        "writtenSha256": "b83a7499e9838a05e9a6278f23f83070455fa7b21983a7dbdb07affb73e641e7"
+    },
+    {
+        "file": "external/infinity-engine/BGT-WeiDU/bgt/modify/cre/imoen1.cre",
+        "inputSha256": "9d1a909e5d70faa9d16ab2aa57e458cde35124c018071d3df2f96280d630a87a",
+        "counts": [1, 0, 17, 0, 2, 8, 40],
+        "effectKind": "v2",
+        "fields": 422,
+        "valuesSha256": "350c7e154d18702d5c5a0f9cd41755c8145a91a084825b58afcbe88305a3c184",
+        "writtenSha256": "9d1a909e5d70faa9d16ab2aa57e458cde35124c018071d3df2f96280d630a87a"
+    },
+    {
+        "file": "external/infinity-engine/BGT-WeiDU/bgt/modify/cre/imoen2.cre",
+        "inputSha256": "cd6eeca6c4a73b2247d2392a9513cc6cc075de51ff0c0a88aa2772a200ee61a5",
+        "counts": [1, 0, 17, 0, 2, 8, 40],
+        "effectKind": "v2",
+        "fields": 422,
+        "valuesSha256": "c3fe19c49289ba30dd83d1fc20a728811e0ecaaa91fd543cb62acd4381587b95",
+        "writtenSha256": "cd6eeca6c4a73b2247d2392a9513cc6cc075de51ff0c0a88aa2772a200ee61a5"
+    },
+    {
+        "file": "external/infinity-engine/BGT-WeiDU/bgt/modify/cre/imoen4.cre",
+        "inputSha256": "d462fb5706f7181f8d2d018cc6ff7a1ce48c7ea8f75a75f718d39323d8c2288a",
+        "counts": [1, 0, 17, 0, 3, 8, 40],
+        "effectKind": "v2",
+        "fields": 465,
+        "valuesSha256": "aed38a13231a6eba3207ef18dac75ff80b7e16d91593d813d1c0d41b0e8313ba",
+        "writtenSha256": "d462fb5706f7181f8d2d018cc6ff7a1ce48c7ea8f75a75f718d39323d8c2288a"
+    },
+    {
+        "file": "external/infinity-engine/BGT-WeiDU/bgt/modify/cre/imoen61.cre",
+        "inputSha256": "34cd19c928b294d7c1a4450946d12fdbc3117862762b7cf511fc768403b58022",
+        "counts": [1, 0, 17, 0, 3, 9, 40],
+        "effectKind": "v2",
+        "fields": 471,
+        "valuesSha256": "0fa65678488cfacf0d181fa0075db34f87705e5cbe60babb48ba2c1930ded21a",
+        "writtenSha256": "34cd19c928b294d7c1a4450946d12fdbc3117862762b7cf511fc768403b58022"
+    },
+    {
+        "file": "external/infinity-engine/BGT-WeiDU/bgt/modify/cre/kagain.cre",
+        "inputSha256": "5d0f383fcfaf9235be7441ffca97109822e61ebbdb63033486221d38ae1ced56",
+        "counts": [1, 0, 17, 0, 3, 4, 40],
+        "effectKind": "v2",
+        "fields": 441,
+        "valuesSha256": "82957a383ffff79cdb07fcf9b238df487f0c4023bab9f2f257674aa532c68932",
+        "writtenSha256": "5d0f383fcfaf9235be7441ffca97109822e61ebbdb63033486221d38ae1ced56"
+    },
+    {
+        "file": "external/infinity-engine/BGT-WeiDU/bgt/modify/cre/kagain2.cre",
+        "inputSha256": "abb1bbc9cab54a10dbabffc9ed72ae65970665efda6a1a02f80113f1d76c4114",
+        "counts": [1, 0, 17, 0, 3, 5, 40],
+        "effectKind": "v2",
+        "fields": 447,
+        "valuesSha256": "26d1724198c601d03ce57573abc18caca9b3e2480021cc474434cce8ca10f52d",
+        "writtenSha256": "abb1bbc9cab54a10dbabffc9ed72ae65970665efda6a1a02f80113f1d76c4114"
+    },
+    {
+        "file": "external/infinity-engine/BGT-WeiDU/bgt/modify/cre/kagain4.cre",
+        "inputSha256": "46fa168f192115a2e410d0ccec8e14ec60db1875fcf846eb9ee5902f15a5a6d0",
+        "counts": [1, 0, 17, 0, 3, 5, 40],
+        "effectKind": "v2",
+        "fields": 447,
+        "valuesSha256": "5f74ca6959afccd69e263ee97aeb5bfefa1f8ffc9239bc2d17dbaba3897e0580",
+        "writtenSha256": "46fa168f192115a2e410d0ccec8e14ec60db1875fcf846eb9ee5902f15a5a6d0"
+    },
+    {
+        "file": "external/infinity-engine/BGT-WeiDU/bgt/modify/cre/kagain6.cre",
+        "inputSha256": "6c213219a9024b78c0e49cd153ac47c7de948bd4dc4b7c3cae8c78cc4e4c752f",
+        "counts": [1, 0, 17, 0, 3, 5, 40],
+        "effectKind": "v2",
+        "fields": 447,
+        "valuesSha256": "df11a4f72c74b5ff04a220a3d5ba690e9c708b21b9c09c6d261ebdddab9c7a66",
+        "writtenSha256": "6c213219a9024b78c0e49cd153ac47c7de948bd4dc4b7c3cae8c78cc4e4c752f"
+    },
+    {
+        "file": "external/infinity-engine/BGT-WeiDU/bgt/modify/cre/khalid.cre",
+        "inputSha256": "056f1cc9a70a26674a6c3b685dd68311177d84f976c75010c2b405fc35eed384",
+        "counts": [1, 0, 17, 0, 3, 5, 40],
+        "effectKind": "v2",
+        "fields": 447,
+        "valuesSha256": "bb3a8e5d0b8d3a8f0f8195b8ee4267d88486a71c0ddb89ab0fb082dde794276b",
+        "writtenSha256": "056f1cc9a70a26674a6c3b685dd68311177d84f976c75010c2b405fc35eed384"
+    },
+    {
+        "file": "external/infinity-engine/BGT-WeiDU/bgt/modify/cre/khalid2.cre",
+        "inputSha256": "9b249d5a9364c19d0aaabfacfda8ef08c6fcb53b5a9429a3073154dc9dbb3a16",
+        "counts": [1, 0, 17, 0, 3, 7, 40],
+        "effectKind": "v2",
+        "fields": 459,
+        "valuesSha256": "55272cecf47d18613d93efb995f879afecb4331afbe927dd66fe33b31cc41895",
+        "writtenSha256": "9b249d5a9364c19d0aaabfacfda8ef08c6fcb53b5a9429a3073154dc9dbb3a16"
+    },
+    {
+        "file": "external/infinity-engine/BGT-WeiDU/bgt/modify/cre/khalid4.cre",
+        "inputSha256": "bdb9c71096259db592fca71de57799154a97b87662401a50fe717600bfce928b",
+        "counts": [1, 0, 17, 0, 3, 7, 40],
+        "effectKind": "v2",
+        "fields": 459,
+        "valuesSha256": "a4565a5da211389fa89a6ff16c86d568967c2fb13cd2881a4befe9e005967d77",
+        "writtenSha256": "bdb9c71096259db592fca71de57799154a97b87662401a50fe717600bfce928b"
+    },
+    {
+        "file": "external/infinity-engine/BGT-WeiDU/bgt/modify/cre/khalid6.cre",
+        "inputSha256": "e94d541ebe33c32b28d6f4b5f3dd28d0f4e369083734dc6105f709af08004ae9",
+        "counts": [1, 0, 17, 0, 3, 7, 40],
+        "effectKind": "v2",
+        "fields": 459,
+        "valuesSha256": "99133244cc989a8136355742e9a90e3c235873ac6eae2b722ca52c0498844bed",
+        "writtenSha256": "e94d541ebe33c32b28d6f4b5f3dd28d0f4e369083734dc6105f709af08004ae9"
+    },
+    {
+        "file": "external/infinity-engine/BGT-WeiDU/bgt/modify/cre/kivan.cre",
+        "inputSha256": "eea940d47a190cccd0d3229eb9a1eea669df805c7dd936db12596e9e9a0855b6",
+        "counts": [1, 1, 17, 1, 3, 4, 40],
+        "effectKind": "v2",
+        "fields": 446,
+        "valuesSha256": "97a9beb6f7c204aa96f9a315576cec38f926d2675532ba6f8d64dd3bcfc19b4b",
+        "writtenSha256": "eea940d47a190cccd0d3229eb9a1eea669df805c7dd936db12596e9e9a0855b6"
+    },
+    {
+        "file": "external/infinity-engine/BGT-WeiDU/bgt/modify/cre/kivan4.cre",
+        "inputSha256": "802c21bc18c230888e6f5c6e9b5e888990580717f8bec49c717398421d793a5b",
+        "counts": [1, 1, 17, 2, 4, 4, 40],
+        "effectKind": "v2",
+        "fields": 491,
+        "valuesSha256": "3d0536d5b5710f0762f8350753800a9b72ff46725ae2214714309683d3d77c57",
+        "writtenSha256": "802c21bc18c230888e6f5c6e9b5e888990580717f8bec49c717398421d793a5b"
+    },
+    {
+        "file": "external/infinity-engine/BGT-WeiDU/bgt/modify/cre/kivan6.cre",
+        "inputSha256": "e6bfe7e100bb91f1251b4ec650af7f02ef68fc95036959c025fe2fa9d4eecd23",
+        "counts": [1, 1, 17, 3, 4, 4, 40],
+        "effectKind": "v2",
+        "fields": 493,
+        "valuesSha256": "f494617aa926e080af04d506437f0fb55f5696ce860c44194844719bf8a210cd",
+        "writtenSha256": "e6bfe7e100bb91f1251b4ec650af7f02ef68fc95036959c025fe2fa9d4eecd23"
+    },
+    {
+        "file": "external/infinity-engine/BGT-WeiDU/bgt/modify/cre/minsc.cre",
+        "inputSha256": "79686904939d851913ea115d28fb22be4a0203722a183fc74206b216b9c6dbe4",
+        "counts": [1, 2, 17, 2, 4, 3, 40],
+        "effectKind": "v2",
+        "fields": 488,
+        "valuesSha256": "cf2ba211b91f113a7e66c1bc1d7291650597aec302dc593ed111b6329a873714",
+        "writtenSha256": "79686904939d851913ea115d28fb22be4a0203722a183fc74206b216b9c6dbe4"
+    },
+    {
+        "file": "external/infinity-engine/BGT-WeiDU/bgt/modify/cre/minsc2.cre",
+        "inputSha256": "5bdb2d5fedafbb1a0b677de5836103087f1a56567285315049fa5e4925debe0a",
+        "counts": [1, 2, 17, 2, 4, 3, 40],
+        "effectKind": "v2",
+        "fields": 488,
+        "valuesSha256": "95d3edaee4e19be661616b7f869aa328077dd149b9e7017b80c5f84422b19f69",
+        "writtenSha256": "5bdb2d5fedafbb1a0b677de5836103087f1a56567285315049fa5e4925debe0a"
+    },
+    {
+        "file": "external/infinity-engine/BGT-WeiDU/bgt/modify/cre/minsc4.cre",
+        "inputSha256": "bdb7f6c104dccc5a560263249c2727ac3e884a79c4674f01a885ab56e90e417f",
+        "counts": [1, 2, 17, 3, 4, 3, 40],
+        "effectKind": "v2",
+        "fields": 490,
+        "valuesSha256": "d0e88ed7964a1fb9982d6c151bebc21895be97835869f99100d6d5cb0a013ccd",
+        "writtenSha256": "bdb7f6c104dccc5a560263249c2727ac3e884a79c4674f01a885ab56e90e417f"
+    },
+    {
+        "file": "external/infinity-engine/BGT-WeiDU/bgt/modify/cre/minsc6.cre",
+        "inputSha256": "0a6c7cc715f01dde176e4e4725bab29bc54b57592dceb1f314edf25c2ae03393",
+        "counts": [1, 2, 17, 4, 4, 3, 40],
+        "effectKind": "v2",
+        "fields": 492,
+        "valuesSha256": "2027ef8a0161ac89285011ff3ce24520bc60c847f47077125f8a0d308b50b59d",
+        "writtenSha256": "0a6c7cc715f01dde176e4e4725bab29bc54b57592dceb1f314edf25c2ae03393"
+    },
+    {
+        "file": "external/infinity-engine/BGT-WeiDU/bgt/modify/cre/montar.cre",
+        "inputSha256": "1941a98a9e2297e53e2d61c2f50d9f57be4b40409cb3677e69abd03ecaa96650",
+        "counts": [1, 0, 17, 0, 2, 4, 40],
+        "effectKind": "v2",
+        "fields": 398,
+        "valuesSha256": "db725c5539672a552912cadbb9d0ea23b520ad163513cd01149a3056bfd241fc",
+        "writtenSha256": "1941a98a9e2297e53e2d61c2f50d9f57be4b40409cb3677e69abd03ecaa96650"
+    },
+    {
+        "file": "external/infinity-engine/BGT-WeiDU/bgt/modify/cre/montar2.cre",
+        "inputSha256": "ca48bb1da336880298f69b9f02dea2afc3c8f66564c795c51170538c94489ad5",
+        "counts": [1, 0, 17, 0, 2, 4, 40],
+        "effectKind": "v2",
+        "fields": 398,
+        "valuesSha256": "bd6093be902210c8328890e2c0a693294e4e8670f6dc7d986534b52f59003203",
+        "writtenSha256": "ca48bb1da336880298f69b9f02dea2afc3c8f66564c795c51170538c94489ad5"
+    },
+    {
+        "file": "external/infinity-engine/BGT-WeiDU/bgt/modify/cre/montar4.cre",
+        "inputSha256": "e420e40bbcd1573d892dda5c8843e838b85b9fff27100458c75514dd49288a45",
+        "counts": [1, 0, 17, 0, 3, 5, 40],
+        "effectKind": "v2",
+        "fields": 447,
+        "valuesSha256": "1201e5a693d32de5c3eac895217fe5cb7a497b664edba4ba53089f63ad100549",
+        "writtenSha256": "e420e40bbcd1573d892dda5c8843e838b85b9fff27100458c75514dd49288a45"
+    },
+    {
+        "file": "external/infinity-engine/BGT-WeiDU/bgt/modify/cre/montar6.cre",
+        "inputSha256": "9b3b88ff7df33e204f944a7e8aa927f7fbbe64d07615d38ab7e2089fd3d2da94",
+        "counts": [1, 0, 17, 0, 3, 5, 40],
+        "effectKind": "v2",
+        "fields": 447,
+        "valuesSha256": "a15cf2dd374aa7485b56d1a8085d069d5569987bff13ac7d95cb0d94d043f25e",
+        "writtenSha256": "9b3b88ff7df33e204f944a7e8aa927f7fbbe64d07615d38ab7e2089fd3d2da94"
+    },
+    {
+        "file": "external/infinity-engine/BGT-WeiDU/bgt/modify/cre/quayle4.cre",
+        "inputSha256": "5ed883c27beb5f6a86683f91c4bc0b984d7eadceb6b1093a140ae94ca0ac0ff4",
+        "counts": [1, 25, 17, 9, 3, 3, 40],
+        "effectKind": "v2",
+        "fields": 528,
+        "valuesSha256": "6b63ceb0f665233215f0e62a81ab46d8724ac407f2e453d72cb85de4cffe14a3",
+        "writtenSha256": "5ed883c27beb5f6a86683f91c4bc0b984d7eadceb6b1093a140ae94ca0ac0ff4"
+    },
+    {
+        "file": "external/infinity-engine/BGT-WeiDU/bgt/modify/cre/quayle6.cre",
+        "inputSha256": "11231a2c447a2617b7ce4f2855e4b54e4cdeca0c292b3fa304bea97b873b2158",
+        "counts": [1, 37, 17, 16, 3, 3, 40],
+        "effectKind": "v2",
+        "fields": 578,
+        "valuesSha256": "6ead18e59a4b8fe7a24c5b65b959a2d8209dc8e5b87b28db801ca077fb790595",
+        "writtenSha256": "11231a2c447a2617b7ce4f2855e4b54e4cdeca0c292b3fa304bea97b873b2158"
+    },
+    {
+        "file": "external/infinity-engine/BGT-WeiDU/bgt/modify/cre/safana.cre",
+        "inputSha256": "cce5b70333cece22e17c5de65d354b699d20283ea3a421947949190858a4eeee",
+        "counts": [1, 1, 17, 1, 2, 2, 40],
+        "effectKind": "v2",
+        "fields": 391,
+        "valuesSha256": "f1a2df400a306cc302d92b82972f88885a9bb5e572ec8d196fb037f5b5c0dfa6",
+        "writtenSha256": "cce5b70333cece22e17c5de65d354b699d20283ea3a421947949190858a4eeee"
+    },
+    {
+        "file": "external/infinity-engine/BGT-WeiDU/bgt/modify/cre/safana4.cre",
+        "inputSha256": "bb9c3e9ca864f0c1c38a19bc229d0d13a2648ccdb7b096529ab3a3ca1e5845b6",
+        "counts": [1, 1, 17, 1, 3, 3, 40],
+        "effectKind": "v2",
+        "fields": 440,
+        "valuesSha256": "235dc43d9594c6cd17b497060dc9cb9c8e62c891fe93d331a40f5e6c57d662bb",
+        "writtenSha256": "bb9c3e9ca864f0c1c38a19bc229d0d13a2648ccdb7b096529ab3a3ca1e5845b6"
+    },
+    {
+        "file": "external/infinity-engine/BGT-WeiDU/bgt/modify/cre/safana6.cre",
+        "inputSha256": "b4fcf3341cc7793114866b09e177e1a43cf8eb16863019a78aba6939404fadc6",
+        "counts": [1, 1, 17, 1, 3, 3, 40],
+        "effectKind": "v2",
+        "fields": 440,
+        "valuesSha256": "9e0b80aad467f29ebf3f58d5cdeefe9d42521afaab1d6f9504c00d16aa525cdb",
+        "writtenSha256": "b4fcf3341cc7793114866b09e177e1a43cf8eb16863019a78aba6939404fadc6"
+    },
+    {
+        "file": "external/infinity-engine/BGT-WeiDU/bgt/modify/cre/sharte.cre",
+        "inputSha256": "bb69685f70e4afd8b7abdf9bfb42657289b925907056df46fea06f59a15c0694",
+        "counts": [1, 0, 17, 0, 2, 3, 40],
+        "effectKind": "v2",
+        "fields": 392,
+        "valuesSha256": "78f66b50fba60ae5d388e057fc96f2b63eb19e6c706783e28e318f70496a5b61",
+        "writtenSha256": "bb69685f70e4afd8b7abdf9bfb42657289b925907056df46fea06f59a15c0694"
+    },
+    {
+        "file": "external/infinity-engine/BGT-WeiDU/bgt/modify/cre/sharte4.cre",
+        "inputSha256": "f5b1bdaa4ec3fe28ea09a868cd0087cc97990e4b5c307cdc1eb4c672ae7c6207",
+        "counts": [1, 0, 17, 0, 3, 5, 40],
+        "effectKind": "v2",
+        "fields": 447,
+        "valuesSha256": "af4a4ec5862e7b0f104ac58aa45858c5d9e9ef4a661320196fff6396104039b3",
+        "writtenSha256": "f5b1bdaa4ec3fe28ea09a868cd0087cc97990e4b5c307cdc1eb4c672ae7c6207"
+    },
+    {
+        "file": "external/infinity-engine/BGT-WeiDU/bgt/modify/cre/sharte6.cre",
+        "inputSha256": "4bdefb2a4e6982620168b7e09feb4c2938e0a58459d7f47c68f815e4608467eb",
+        "counts": [1, 0, 17, 0, 3, 5, 40],
+        "effectKind": "v2",
+        "fields": 447,
+        "valuesSha256": "070d3781f7ccf6326ded6000241c5de47928eb0dd9436a503bf9dea7f9cdf180",
+        "writtenSha256": "4bdefb2a4e6982620168b7e09feb4c2938e0a58459d7f47c68f815e4608467eb"
+    },
+    {
+        "file": "external/infinity-engine/BGT-WeiDU/bgt/modify/cre/skie.cre",
+        "inputSha256": "bfb712f1a9634c077f13033e0c788c14be8f183683ff85f332022761d5a9348b",
+        "counts": [1, 0, 17, 0, 3, 2, 40],
+        "effectKind": "v2",
+        "fields": 429,
+        "valuesSha256": "20b7c7b000c49b0e522e349041b11c6c1c6307cf4c02d3a14780e22e87ff3879",
+        "writtenSha256": "bfb712f1a9634c077f13033e0c788c14be8f183683ff85f332022761d5a9348b"
+    },
+    {
+        "file": "external/infinity-engine/BGT-WeiDU/bgt/modify/cre/skie6.cre",
+        "inputSha256": "6fe7949b1bb85b90beef5361f1a17b7aa96c174354d040454492564a52185e7b",
+        "counts": [1, 0, 17, 0, 3, 3, 40],
+        "effectKind": "v2",
+        "fields": 435,
+        "valuesSha256": "bffc0a7d7407c308413c1df90e05093f4d29554c4b78f12aaaf5ca93490cdad0",
+        "writtenSha256": "6fe7949b1bb85b90beef5361f1a17b7aa96c174354d040454492564a52185e7b"
+    },
+    {
+        "file": "external/infinity-engine/BGT-WeiDU/bgt/modify/cre/tiax.cre",
+        "inputSha256": "871e38083b523e02c720f82785781c03970bf8383b5de38d5e309ac3811e510c",
+        "counts": [1, 10, 17, 3, 2, 4, 40],
+        "effectKind": "v2",
+        "fields": 434,
+        "valuesSha256": "9757bb7781f852b587378ed2156270c875ed88d502c3be0b8969ecc6683f131b",
+        "writtenSha256": "871e38083b523e02c720f82785781c03970bf8383b5de38d5e309ac3811e510c"
+    },
+    {
+        "file": "external/infinity-engine/BGT-WeiDU/bgt/modify/cre/tiax4.cre",
+        "inputSha256": "49e9e0d839e758ad08890778ee063e27395d5628210f5042f580ee853a7f1b11",
+        "counts": [1, 22, 17, 6, 3, 4, 40],
+        "effectKind": "v2",
+        "fields": 519,
+        "valuesSha256": "c830809e8bfdbf9fc57f3a098b438340c20ef57d3d380f6dde4f7c91a434f1aa",
+        "writtenSha256": "49e9e0d839e758ad08890778ee063e27395d5628210f5042f580ee853a7f1b11"
+    },
+    {
+        "file": "external/infinity-engine/BGT-WeiDU/bgt/modify/cre/tiax6.cre",
+        "inputSha256": "026981b8124686b8389be4fbbf7d682cfaef5f8198959028abcdf91496c1c127",
+        "counts": [1, 32, 17, 8, 3, 4, 40],
+        "effectKind": "v2",
+        "fields": 553,
+        "valuesSha256": "2521aceef1b2b31194210c58eebf360ab75e1fb652e8c834f537563e390a57cf",
+        "writtenSha256": "026981b8124686b8389be4fbbf7d682cfaef5f8198959028abcdf91496c1c127"
+    },
+    {
+        "file": "external/infinity-engine/BGT-WeiDU/bgt/modify/cre/viconi.cre",
+        "inputSha256": "6b8fbf23d48b57d23685d640e2caaa9960194ae790cf073be23eae7e24395dba",
+        "counts": [1, 9, 17, 2, 2, 3, 40],
+        "effectKind": "v2",
+        "fields": 423,
+        "valuesSha256": "5e550a3513612c3261506ed2c50f63b13a56b1b9c8c8eb4abe379bfbae92500a",
+        "writtenSha256": "6b8fbf23d48b57d23685d640e2caaa9960194ae790cf073be23eae7e24395dba"
+    },
+    {
+        "file": "external/infinity-engine/BGT-WeiDU/bgt/modify/cre/viconi4.cre",
+        "inputSha256": "e64f8b717751c998bc9616b411813b596a0e0b217864076485c593de9c50a098",
+        "counts": [1, 20, 17, 5, 3, 3, 40],
+        "effectKind": "v2",
+        "fields": 505,
+        "valuesSha256": "7ebba2dcca52db38d7d2361d92ecddb97609ead9890e2b1bb778d8d0db44e563",
+        "writtenSha256": "e64f8b717751c998bc9616b411813b596a0e0b217864076485c593de9c50a098"
+    },
+    {
+        "file": "external/infinity-engine/BGT-WeiDU/bgt/modify/cre/viconi61.cre",
+        "inputSha256": "a9d662b9288bdc9029080c8ea514aacd2817672e18c739b5c34a2ef7cbf9f0a3",
+        "counts": [1, 38, 17, 8, 3, 3, 40],
+        "effectKind": "v2",
+        "fields": 565,
+        "valuesSha256": "e9115b41a350515fd38942f483ca3572998bd77af0f056296a1442a9f1518be9",
+        "writtenSha256": "a9d662b9288bdc9029080c8ea514aacd2817672e18c739b5c34a2ef7cbf9f0a3"
+    },
+    {
+        "file": "external/infinity-engine/BGT-WeiDU/bgt/modify/cre/xan4.cre",
+        "inputSha256": "989699f2d82ca5154fda44dd135696a697a64a98d42a7f8d5649b4d582e24022",
+        "counts": [1, 5, 17, 0, 1, 0, 40],
+        "effectKind": "v2",
+        "fields": 346,
+        "valuesSha256": "fc5459afbc9b4e441c075af376792c26e66529c5cc2f3769fd9ca276a0dcfab3",
+        "writtenSha256": "989699f2d82ca5154fda44dd135696a697a64a98d42a7f8d5649b4d582e24022"
+    },
+    {
+        "file": "external/infinity-engine/BGT-WeiDU/bgt/modify/cre/xan6.cre",
+        "inputSha256": "519e57f9a64d93e232290f9947a09b657e905c79f94a076bbb98927468e41312",
+        "counts": [1, 7, 17, 0, 2, 0, 40],
+        "effectKind": "v2",
+        "fields": 395,
+        "valuesSha256": "d924879808956ae64523838e49e5e80540661c346002b530439df7d0db24b2e8",
+        "writtenSha256": "519e57f9a64d93e232290f9947a09b657e905c79f94a076bbb98927468e41312"
+    },
+    {
+        "file": "external/infinity-engine/BGT-WeiDU/bgt/modify/cre/xzar2.cre",
+        "inputSha256": "7305862187a87a65c6a1f6033ca20585567152460d566a4662250046143e909e",
+        "counts": [1, 2, 17, 3, 1, 4, 40],
+        "effectKind": "v2",
+        "fields": 367,
+        "valuesSha256": "081ed7639f217cb69de61d2d833719f5a75ded87909cefd82db7568468d34e09",
+        "writtenSha256": "7305862187a87a65c6a1f6033ca20585567152460d566a4662250046143e909e"
+    },
+    {
+        "file": "external/infinity-engine/BGT-WeiDU/bgt/modify/cre/xzar4.cre",
+        "inputSha256": "3c13e9d1dcc4ece8d54d05b4ecb080be2132328bc4b20449db93feab3b83d318",
+        "counts": [1, 6, 17, 7, 1, 4, 40],
+        "effectKind": "v2",
+        "fields": 387,
+        "valuesSha256": "4cba2935488195bdd6d492b69ff92539e7f1720416a12816fe5fb122adb86255",
+        "writtenSha256": "3c13e9d1dcc4ece8d54d05b4ecb080be2132328bc4b20449db93feab3b83d318"
+    },
+    {
+        "file": "external/infinity-engine/BGT-WeiDU/bgt/modify/cre/xzar6.cre",
+        "inputSha256": "cd2a1477d34c7c3f9d6ebfeff5a33077a6ee76a8238c21992683903865f32a5b",
+        "counts": [1, 8, 17, 11, 2, 4, 40],
+        "effectKind": "v2",
+        "fields": 444,
+        "valuesSha256": "2503c5835b0ce83db7cc42a2b12ad0f902461b5d72f47d7f75d4f0a9c940e094",
+        "writtenSha256": "cd2a1477d34c7c3f9d6ebfeff5a33077a6ee76a8238c21992683903865f32a5b"
+    },
+    {
+        "file": "external/infinity-engine/BGT-WeiDU/bgt/modify/cre/yeslic.cre",
+        "inputSha256": "05b2dce498e5eccf885feeceff2031349d3eb2e5c76f9b0daed8ceca2617750a",
+        "counts": [1, 23, 17, 4, 2, 0, 40],
+        "effectKind": "v2",
+        "fields": 451,
+        "valuesSha256": "6f96945afd81b8abf3af956e75a3c60ad33f5b5798576d83a7e09ea5ffb1df83",
+        "writtenSha256": "05b2dce498e5eccf885feeceff2031349d3eb2e5c76f9b0daed8ceca2617750a"
+    },
+    {
+        "file": "external/infinity-engine/BGT-WeiDU/bgt/modify/cre/yeslic5.cre",
+        "inputSha256": "917a65f0ef74519fefbbbb3700b44c87f31536b2392937ae0a714625dcd0eff2",
+        "counts": [1, 39, 17, 8, 2, 0, 40],
+        "effectKind": "v2",
+        "fields": 507,
+        "valuesSha256": "ecb4fa7de02042c22babc83a25e05e1a71104a7f23db809ece0d8a2997153eea",
+        "writtenSha256": "917a65f0ef74519fefbbbb3700b44c87f31536b2392937ae0a714625dcd0eff2"
+    },
+    {
+        "file": "external/infinity-engine/EET/EET/base/cre/K#FAMKIL.CRE",
+        "inputSha256": "007b5cdaa98efb4b49f3cc1008302a3a112ce98674c1a75b73e720fb4e87a790",
+        "counts": [1, 0, 17, 0, 3, 2, 40],
+        "effectKind": "v2",
+        "fields": 429,
+        "valuesSha256": "c82dc4960c6185f7680fddd911fb0089132f6b90703d5ee5bda6316c70f3059c",
+        "writtenSha256": "007b5cdaa98efb4b49f3cc1008302a3a112ce98674c1a75b73e720fb4e87a790"
+    },
+    {
+        "file": "external/infinity-engine/EET/EET/base/cre/K#FAMREM.CRE",
+        "inputSha256": "d6a2de541ccae02600dd699988572656346c3f3440bdad0768229702c57f6a9f",
+        "counts": [1, 0, 17, 0, 3, 2, 40],
+        "effectKind": "v2",
+        "fields": 429,
+        "valuesSha256": "7a1c28670fd191dc967a24981c19479ecfffb3f02a1e1558eb851c510ec2e9b6",
+        "writtenSha256": "d6a2de541ccae02600dd699988572656346c3f3440bdad0768229702c57f6a9f"
+    },
+    {
+        "file": "external/infinity-engine/EET/EET/base/cre/K#FAMSUM.CRE",
+        "inputSha256": "545cd3398b421d6fc27a3e1fd7b385452dd3794ae8fd9ac18d56ac3638fcf8b5",
+        "counts": [1, 0, 17, 0, 3, 2, 40],
+        "effectKind": "v2",
+        "fields": 429,
+        "valuesSha256": "0f036edc08af88cae6a5103a8870e06de04a72dd4aa16ee33507cca9f9a26885",
+        "writtenSha256": "545cd3398b421d6fc27a3e1fd7b385452dd3794ae8fd9ac18d56ac3638fcf8b5"
+    },
+    {
+        "file": "external/infinity-engine/EET/EET/base/cre/K#TELBGT.CRE",
+        "inputSha256": "8cf0e2cde47977ddb6d096ce39ec716c9859e8a16cc97d7ec19bd0b56bea56b9",
+        "counts": [1, 0, 17, 0, 3, 3, 40],
+        "effectKind": "v2",
+        "fields": 435,
+        "valuesSha256": "4aa7304f637b14e495a02d31e63cd91f1d66777c70fe1ebccc47432fca78c43f",
+        "writtenSha256": "8cf0e2cde47977ddb6d096ce39ec716c9859e8a16cc97d7ec19bd0b56bea56b9"
+    },
+    {
+        "file": "external/infinity-engine/bg2-tweaks-and-tricks/tnt/components/starting_bags/g_bags.cre",
+        "inputSha256": "3371bb4090c92ae18df3d27b15def5946f465d77a5652e228de49f9331f39e9e",
+        "counts": [1, 0, 17, 0, 0, 0, 40],
+        "effectKind": "v2",
+        "fields": 288,
+        "valuesSha256": "1c210d6e2788fe446965b3ccbf97d4b60e41ec4bf79d8a6c7aaeb43bf55b9f8a",
+        "writtenSha256": "3371bb4090c92ae18df3d27b15def5946f465d77a5652e228de49f9331f39e9e"
+    },
+    {
+        "file": "external/infinity-engine/bg2-wildmage/wildmage/wild_spells/copy/wm_horde.cre",
+        "inputSha256": "22ba219040a1a940a120fd4370780b33faa2762239428be031342ad3baff752e",
+        "counts": [1, 0, 17, 0, 0, 2, 40],
+        "effectKind": "v2",
+        "fields": 300,
+        "valuesSha256": "73c3bc574ffbcf8755af93840c17220418c6d4418f37cecefb77130dc035cc43",
+        "writtenSha256": "22ba219040a1a940a120fd4370780b33faa2762239428be031342ad3baff752e"
+    },
+    {
+        "file": "external/infinity-engine/bg2-wildmage/wildmage/wild_spells/copy/wm_liq.cre",
+        "inputSha256": "4e427b9254f2b4b69d2a4a994bd5307fa8e9dc90b75f9969d07ddf9f3409cf6c",
+        "counts": [1, 0, 17, 0, 0, 3, 40],
+        "effectKind": "v2",
+        "fields": 306,
+        "valuesSha256": "0b5b8f3e3b99e66b27f3258cb96fbaab2aee21592b7860eba0c172765f7cf48c",
+        "writtenSha256": "4e427b9254f2b4b69d2a4a994bd5307fa8e9dc90b75f9969d07ddf9f3409cf6c"
+    },
+    {
+        "file": "external/infinity-engine/bg2-wildmage/wildmage/wild_spells/cre/wm_rhia1.cre",
+        "inputSha256": "fd90fa4fa3cadade721cc86c7fcb337b35706e0c7bd7773fa270a21f02f4f87c",
+        "counts": [1, 32, 17, 0, 9, 6, 40],
+        "effectKind": "v2",
+        "fields": 807,
+        "valuesSha256": "4285eeacf7abc1281b45e36e834521047a64f06144c824d24848f3ec8b78f9b3",
+        "writtenSha256": "fd90fa4fa3cadade721cc86c7fcb337b35706e0c7bd7773fa270a21f02f4f87c"
+    },
+    {
+        "file": "external/infinity-engine/bg2-wildmage/wildmage/wild_spells/cre/wm_rhia2.cre",
+        "inputSha256": "835c21398753686734e4ebdee0971296ee90d375da034d0de8453d999bf49d44",
+        "counts": [1, 0, 17, 0, 0, 1, 40],
+        "effectKind": "v2",
+        "fields": 294,
+        "valuesSha256": "5d4ca01de68126556d689415dfe108bfc6dfd4232159607bd92fce485dcb1751",
+        "writtenSha256": "835c21398753686734e4ebdee0971296ee90d375da034d0de8453d999bf49d44"
+    },
+    {
+        "file": "external/infinity-engine/bg2-wildmage/wildmage/wild_spells/spl/wm_glph.cre",
+        "inputSha256": "0b3f2b36933c079f1a0e71373659af4305f862f048490ed7f1cddcfee797c6f1",
+        "counts": [1, 0, 17, 0, 18, 0, 40],
+        "effectKind": "v2",
+        "fields": 1062,
+        "valuesSha256": "6df096b55e85e553689a3c7feeacf381e7b53de4f0e0cd25317006ccb8b1f874",
+        "writtenSha256": "0b3f2b36933c079f1a0e71373659af4305f862f048490ed7f1cddcfee797c6f1"
+    },
+    {
+        "file": "external/infinity-engine/bg2-wildmage/wildmage/wild_spells/spl/wm_glyph.cre",
+        "inputSha256": "32a122c7a1e10f2c885425ff312596bb120c8dab273729c312e32c475473fbf2",
+        "counts": [1, 0, 17, 0, 18, 0, 40],
+        "effectKind": "v2",
+        "fields": 1062,
+        "valuesSha256": "a18379081e13a1852f008b4176bd0863b628ee9b74cb63a12a3ff815ca510869",
+        "writtenSha256": "32a122c7a1e10f2c885425ff312596bb120c8dab273729c312e32c475473fbf2"
+    },
+    {
+        "file": "external/infinity-engine/bg2-wildmage/wildmage/wild_spells/spl/wm_vortx.cre",
+        "inputSha256": "37c2be5a27c739ea9e2db44942cd9d05f3655e0c550e66487471d1894eca516b",
+        "counts": [1, 1, 17, 0, 29, 1, 40],
+        "effectKind": "v2",
+        "fields": 1544,
+        "valuesSha256": "a68b27546507bc5a7ebed9a2fd25279ef64fe5f44c62deff1485ffce1cfe65ff",
+        "writtenSha256": "37c2be5a27c739ea9e2db44942cd9d05f3655e0c550e66487471d1894eca516b"
+    },
+    {
+        "file": "external/infinity-engine/rr/rr/rr_core/actors/rr#alch.cre",
+        "inputSha256": "74b2d776470f549e2d0fb88b2da92f9015998abc2a893907a813bccaa210e281",
+        "counts": [1, 0, 17, 0, 0, 2, 40],
+        "effectKind": "v2",
+        "fields": 300,
+        "valuesSha256": "8952344e05e03c694ab9bf279a9ed45cf85df14de448a88bcb2c429fd6d2696d",
+        "writtenSha256": "74b2d776470f549e2d0fb88b2da92f9015998abc2a893907a813bccaa210e281"
+    },
+    {
+        "file": "external/infinity-engine/rr/rr/rr_core/actors/rr#arlej.cre",
+        "inputSha256": "c0139b74ef4ffbe2c285a89883a1715c016fb79edf951160066ad9b2dede3eba",
+        "counts": [1, 0, 17, 0, 0, 2, 40],
+        "effectKind": "v2",
+        "fields": 300,
+        "valuesSha256": "bc1f1644d529553e5b2ce997981df2530ebccc3ffde30e7ef6324f82a8e8b7b2",
+        "writtenSha256": "c0139b74ef4ffbe2c285a89883a1715c016fb79edf951160066ad9b2dede3eba"
+    },
+    {
+        "file": "external/infinity-engine/rr/rr/rr_core/actors/rr#scrl.cre",
+        "inputSha256": "b194fc138d9babe1f86a1218e33b5e0fd132f003b92d5899e504f7bc419decf5",
+        "counts": [1, 0, 17, 0, 2, 3, 40],
+        "effectKind": "v2",
+        "fields": 392,
+        "valuesSha256": "17df96213ac9935e6583fd3bedee9d9dffe453c8e4b061515a729df3d4feb336",
+        "writtenSha256": "b194fc138d9babe1f86a1218e33b5e0fd132f003b92d5899e504f7bc419decf5"
+    },
+    {
+        "file": "external/infinity-engine/rr/rr/rr_core/actors/rr#shm01.cre",
+        "inputSha256": "5e0d38dba6bfbdc698d752aed7c84b99244e290ba24e88e3eabd4d811bf32275",
+        "counts": [1, 0, 17, 0, 0, 2, 40],
+        "effectKind": "v2",
+        "fields": 300,
+        "valuesSha256": "c7afca4a9c400a363183a9d0480b05455cc83032b600d678813e515b47b160cb",
+        "writtenSha256": "5e0d38dba6bfbdc698d752aed7c84b99244e290ba24e88e3eabd4d811bf32275"
+    },
+    {
+        "file": "external/infinity-engine/rr/rr/rr_core/actors/rr#shm02.cre",
+        "inputSha256": "b56f693f599e77e0335474e1c316ba04f015746b62189924e4103597c9a8a82c",
+        "counts": [1, 0, 17, 0, 0, 2, 40],
+        "effectKind": "v2",
+        "fields": 300,
+        "valuesSha256": "3c56d02a53675d5b13b43dde2b37ded72403d00e356753fbad167d41079397d0",
+        "writtenSha256": "b56f693f599e77e0335474e1c316ba04f015746b62189924e4103597c9a8a82c"
+    },
+    {
+        "file": "external/infinity-engine/rr/rr/rr_core/actors/rr#shm03.cre",
+        "inputSha256": "72dde21b41b13a82a386da702566a63e314136a0485cd1a15421ba3d803faf6a",
+        "counts": [1, 0, 17, 0, 0, 2, 40],
+        "effectKind": "v2",
+        "fields": 300,
+        "valuesSha256": "bc3b2e6958e730a9844955f80de84e46760a81619d6e7b85008d8f6f9c7e10d2",
+        "writtenSha256": "72dde21b41b13a82a386da702566a63e314136a0485cd1a15421ba3d803faf6a"
+    },
+    {
+        "file": "external/infinity-engine/rr/rr/rr_core/actors/rr#vam01.cre",
+        "inputSha256": "7a3e03d29fbbf9f69e191bc0d31b0f1fca8287e88b3c5e2c89e952fd5f3fd3cc",
+        "counts": [1, 0, 17, 0, 0, 2, 40],
+        "effectKind": "v2",
+        "fields": 300,
+        "valuesSha256": "807137b120a3e992aa3a230cbcf69751f861ca463b463ca0a02b738d8f1599de",
+        "writtenSha256": "7a3e03d29fbbf9f69e191bc0d31b0f1fca8287e88b3c5e2c89e952fd5f3fd3cc"
+    },
+    {
+        "file": "external/infinity-engine/rr/rr/rr_core/actors/rr#wspi.cre",
+        "inputSha256": "32f27e27e0a309cf4e4c4e878a4eb030e56d44255796d125bb83ae920279f3f7",
+        "counts": [1, 1, 17, 5, 3, 7, 40],
+        "effectKind": "v2",
+        "fields": 472,
+        "valuesSha256": "dd935e744abc756cc263395b7d3f2e1d8ed7cf4928480acc0559a9a89f0d625c",
+        "writtenSha256": "32f27e27e0a309cf4e4c4e878a4eb030e56d44255796d125bb83ae920279f3f7"
+    },
+    {
+        "file": "external/infinity-engine/rr/rr/rr_cyric/actors/rr#bodk.cre",
+        "inputSha256": "f6cc67a202218d54ddd2cd69656c4b7ebf16e6be2ebbf59292559cab8bf499ff",
+        "counts": [1, 4, 17, 10, 4, 18, 40],
+        "effectKind": "v2",
+        "fields": 600,
+        "valuesSha256": "8988c88fcd76c41b38756d4a1c0ee7a8efd141c998cf5732a0b218fc126a7fc0",
+        "writtenSha256": "f6cc67a202218d54ddd2cd69656c4b7ebf16e6be2ebbf59292559cab8bf499ff"
+    },
+    {
+        "file": "external/infinity-engine/rr/rr/rr_cyric/actors/rr#camn.cre",
+        "inputSha256": "0ad37e55647ec5ac0e543e0f583af64c2b246ed10e81af0a1931edfb5347ee4b",
+        "counts": [1, 0, 17, 0, 0, 2, 40],
+        "effectKind": "v2",
+        "fields": 300,
+        "valuesSha256": "84d6c80a9961e0869f65fbc6cbd1e158ce01ebe90f2a0f6c45ca77b841bdb7ee",
+        "writtenSha256": "0ad37e55647ec5ac0e543e0f583af64c2b246ed10e81af0a1931edfb5347ee4b"
+    },
+    {
+        "file": "external/infinity-engine/rr/rr/rr_cyric/actors/rr#ctest.cre",
+        "inputSha256": "ed20ea0dbbe5333fdc7c7bfa0becd6197cdbdb64c113dfc416d16ea400c0070d",
+        "counts": [1, 0, 17, 0, 0, 2, 40],
+        "effectKind": "v2",
+        "fields": 300,
+        "valuesSha256": "3edb2b248ee5a4486c446ee7a4f0f3c206d19971ec4bd0420292a6a2bdb74de1",
+        "writtenSha256": "ed20ea0dbbe5333fdc7c7bfa0becd6197cdbdb64c113dfc416d16ea400c0070d"
+    },
+    {
+        "file": "external/infinity-engine/rr/rr/rr_cyric/actors/rr#grok.cre",
+        "inputSha256": "e09c670216146b5f1abd2af031685d55ebc14e67d7e9e828bf9e2d2102f9d272",
+        "counts": [1, 1, 17, 5, 18, 16, 40],
+        "effectKind": "v2",
+        "fields": 1171,
+        "valuesSha256": "74f638e52922169e087af68edbb1dc117f9ac8ce71cc05cfa370d7ef067f8b8f",
+        "writtenSha256": "e09c670216146b5f1abd2af031685d55ebc14e67d7e9e828bf9e2d2102f9d272"
+    },
+    {
+        "file": "external/infinity-engine/rr/rr/rr_cyric/actors/rr#kert.cre",
+        "inputSha256": "f9f5a077ea439ffb35f19ae2131ae3d720fd6a5e0c8345f9192f6e7f99d64586",
+        "counts": [1, 92, 17, 58, 7, 15, 40],
+        "effectKind": "v2",
+        "fields": 1071,
+        "valuesSha256": "d111c5d78256a04754b51c8998b82212104456c5abfad71fecb7d43c371cb267",
+        "writtenSha256": "f9f5a077ea439ffb35f19ae2131ae3d720fd6a5e0c8345f9192f6e7f99d64586"
+    },
+    {
+        "file": "external/infinity-engine/rr/rr/rr_cyric/actors/rr#obsrv.cre",
+        "inputSha256": "1b775d7be6683f8acd34aca54081565f31eda39a99a015e1b10b9a5b4a64000a",
+        "counts": [1, 0, 17, 0, 3, 2, 40],
+        "effectKind": "v2",
+        "fields": 429,
+        "valuesSha256": "dbf4f2bcf7bfe1ec6f12986e3ff874667389bb320eb906939e8fd0c57119329c",
+        "writtenSha256": "1b775d7be6683f8acd34aca54081565f31eda39a99a015e1b10b9a5b4a64000a"
+    },
+    {
+        "file": "external/infinity-engine/rr/rr/rr_cyric/actors/rr#seli.cre",
+        "inputSha256": "1df4724c4256884b72f4e2b9c49f4574815326a9a941e2fc642026a1c3481672",
+        "counts": [1, 30, 17, 176, 3, 24, 40],
+        "effectKind": "v2",
+        "fields": 1003,
+        "valuesSha256": "5e1928911e0e8d8c5b5c92672657bdd5d63802588197fc9d5cfba26707a65972",
+        "writtenSha256": "1df4724c4256884b72f4e2b9c49f4574815326a9a941e2fc642026a1c3481672"
+    },
+    {
+        "file": "external/infinity-engine/rr/rr/rr_cyric/actors/rr#vend.cre",
+        "inputSha256": "34b814067d7eb7d941d1e0b960708f191d4d07948ff2f1bf6a5c36ed2c011db3",
+        "counts": [1, 2, 17, 11, 11, 17, 40],
+        "effectKind": "v2",
+        "fields": 891,
+        "valuesSha256": "6a54b12b8612f95be2c2d4dc7e99dc892fbf5ed78d4ec4a02414bd115ce8750a",
+        "writtenSha256": "34b814067d7eb7d941d1e0b960708f191d4d07948ff2f1bf6a5c36ed2c011db3"
+    },
+    {
+        "file": "external/infinity-engine/rr/rr/rr_cyric/actors/rr#vward.cre",
+        "inputSha256": "694edb0982a675441873dbda4cbbc14af96cda8cc49a252fec462b4ecdf17a15",
+        "counts": [1, 0, 17, 0, 0, 2, 40],
+        "effectKind": "v2",
+        "fields": 300,
+        "valuesSha256": "23ed50849b329da98309adf9a3caa511280c0a0dd0732a186b573942e0744ba5",
+        "writtenSha256": "694edb0982a675441873dbda4cbbc14af96cda8cc49a252fec462b4ecdf17a15"
+    },
+    {
+        "file": "external/infinity-engine/rr/rr/rr_cyric/actors/rr#zaer.cre",
+        "inputSha256": "9532d20e2723f4c783e53fda0c1ea0a5161da9b48dc66ab5928d3b2f48ec66c7",
+        "counts": [1, 37, 17, 32, 3, 24, 40],
+        "effectKind": "v2",
+        "fields": 736,
+        "valuesSha256": "56ecdaa7140a85fd5647150c0249921ac0e439ae3ec6a51f5689bce46fd88493",
+        "writtenSha256": "9532d20e2723f4c783e53fda0c1ea0a5161da9b48dc66ab5928d3b2f48ec66c7"
+    },
+    {
+        "file": "external/infinity-engine/rr/rr/rr_stim/actors/rr#aran2.cre",
+        "inputSha256": "bf791a99daf4aef9ba0c25dc8afdceea2cf2268dcd3a52c7022eeaa81d572602",
+        "counts": [1, 25, 17, 35, 6, 15, 40],
+        "effectKind": "v2",
+        "fields": 781,
+        "valuesSha256": "429b3cca06618db8e978eabc71ca19934f53748786052cab0dd8b9e74e36b077",
+        "writtenSha256": "bf791a99daf4aef9ba0c25dc8afdceea2cf2268dcd3a52c7022eeaa81d572602"
+    },
+    {
+        "file": "external/infinity-engine/rr/rr/rr_stim/actors/rr#bootr.cre",
+        "inputSha256": "7d5200d8da467bd0d6f6976d53e1843da7917a723b17aa7d8e18acb7c0b4ad4c",
+        "counts": [1, 0, 17, 0, 3, 13, 40],
+        "effectKind": "v2",
+        "fields": 495,
+        "valuesSha256": "f9aa92a5aab4942c50a24416ec3185950eb35ca8691dada45565b615d2d8a4c7",
+        "writtenSha256": "7d5200d8da467bd0d6f6976d53e1843da7917a723b17aa7d8e18acb7c0b4ad4c"
+    },
+    {
+        "file": "external/infinity-engine/rr/rr/rr_stim/actors/rr#dedrl.cre",
+        "inputSha256": "e25d961e8d63442883828c1bab4450106248f8258a7199085a84f7f755d6943c",
+        "counts": [1, 0, 17, 0, 3, 9, 40],
+        "effectKind": "v2",
+        "fields": 471,
+        "valuesSha256": "75e51c4478c3b7a809be7e8f06bd4007b6dbc60ab006b4552c417247eed8d907",
+        "writtenSha256": "e25d961e8d63442883828c1bab4450106248f8258a7199085a84f7f755d6943c"
+    },
+    {
+        "file": "external/infinity-engine/rr/rr/rr_stim/actors/rr#haz.cre",
+        "inputSha256": "636fdd465e3d24cc3fddaf0268a1d07c5e9f670ea1d5b984ba83068dac49b4e1",
+        "counts": [1, 39, 17, 33, 3, 8, 40],
+        "effectKind": "v2",
+        "fields": 648,
+        "valuesSha256": "14ba7b289bc291b7066d9d21851cf59371afd132fb41bd7492e2237f1df3ac1e",
+        "writtenSha256": "636fdd465e3d24cc3fddaf0268a1d07c5e9f670ea1d5b984ba83068dac49b4e1"
+    },
+    {
+        "file": "external/infinity-engine/rr/rr/rr_stim/actors/rr#saw01.cre",
+        "inputSha256": "b3d91b626b2e5e1d014d94288846fa6d03bae8911a9070a61acfa989196b8579",
+        "counts": [1, 0, 17, 0, 3, 11, 40],
+        "effectKind": "v2",
+        "fields": 483,
+        "valuesSha256": "9080c94ad93335e095b1c0c84703df1362b2b5a375cce29b67b89206751302ea",
+        "writtenSha256": "b3d91b626b2e5e1d014d94288846fa6d03bae8911a9070a61acfa989196b8579"
+    },
+    {
+        "file": "external/infinity-engine/rr/rr/rr_stim/actors/rr#saw02.cre",
+        "inputSha256": "7bb7c00c7d1ee73b2c101acecf0704ac1ec90088b608e6e28a9636e1220ad032",
+        "counts": [1, 0, 17, 0, 3, 9, 40],
+        "effectKind": "v2",
+        "fields": 471,
+        "valuesSha256": "5ff86abc9c5cc0d12eecebeec8efff3d0dc7277e459bd801b5d31d82f4a34940",
+        "writtenSha256": "7bb7c00c7d1ee73b2c101acecf0704ac1ec90088b608e6e28a9636e1220ad032"
+    },
+    {
+        "file": "external/infinity-engine/rr/rr/rr_stim/actors/rr#saw03.cre",
+        "inputSha256": "5b30895f8c4581b13ee1427da37bc3ff7dde2b7d65f74f83500117e5b43777ab",
+        "counts": [1, 0, 17, 0, 2, 10, 40],
+        "effectKind": "v2",
+        "fields": 434,
+        "valuesSha256": "7f4187ebb11d89cffbff15c16d15ba4874d7e2bd919f251bf5156d47c3170457",
+        "writtenSha256": "5b30895f8c4581b13ee1427da37bc3ff7dde2b7d65f74f83500117e5b43777ab"
+    },
+    {
+        "file": "external/infinity-engine/rr/rr/rr_stim/actors/rr#saw04.cre",
+        "inputSha256": "f241687a39734c79c80dec0deca81faba67d56a1090cbc1ce072df86c66ae06b",
+        "counts": [1, 1, 17, 3, 5, 11, 40],
+        "effectKind": "v2",
+        "fields": 578,
+        "valuesSha256": "5df6131a432677313d7dbcd75b262347aed9b6fc50ba33fc167cf01794bc2ef6",
+        "writtenSha256": "f241687a39734c79c80dec0deca81faba67d56a1090cbc1ce072df86c66ae06b"
+    },
+    {
+        "file": "external/infinity-engine/rr/rr/rr_stim/actors/rr#saw08.cre",
+        "inputSha256": "39a8d31332bd1c43277b4671c31051d19fc5547100489f12d5c32b21d4454d8a",
+        "counts": [1, 0, 17, 0, 0, 1, 40],
+        "effectKind": "v2",
+        "fields": 294,
+        "valuesSha256": "8594cec05061a0c3b1b9b117dc3d2aefbd1f232d90ba6a00e2c447dcf17a2cb0",
+        "writtenSha256": "39a8d31332bd1c43277b4671c31051d19fc5547100489f12d5c32b21d4454d8a"
+    },
+    {
+        "file": "external/infinity-engine/rr/rr/rr_stim/actors/rr#saw09.cre",
+        "inputSha256": "f40235b7d496300e239558f6a422fed1cf1c0386e41cb6dfab610a096a623873",
+        "counts": [1, 48, 17, 45, 4, 9, 40],
+        "effectKind": "v2",
+        "fields": 748,
+        "valuesSha256": "3ab2b79c57da85aad6c0da4eb003dcc020987c0e719527b5ab28d6484002eb3d",
+        "writtenSha256": "f40235b7d496300e239558f6a422fed1cf1c0386e41cb6dfab610a096a623873"
+    },
+    {
+        "file": "external/infinity-engine/rr/rr/rr_stim/actors/rr#sfl01.cre",
+        "inputSha256": "9dafdea70234909baa38d98c9a4526465e38401032261c166b0e385e581eddd8",
+        "counts": [1, 1, 17, 2, 5, 7, 40],
+        "effectKind": "v2",
+        "fields": 552,
+        "valuesSha256": "fd42bb3ee66fff4f567c7eafddde7ffbdd1db2c3c2c780e8cee6847d3d5da48b",
+        "writtenSha256": "9dafdea70234909baa38d98c9a4526465e38401032261c166b0e385e581eddd8"
+    },
+    {
+        "file": "external/infinity-engine/rr/rr/rr_stim/actors/rr#sfl02.cre",
+        "inputSha256": "5549d52b2700a72e9d3bffa7d3bd9b5eea41cfb9ce7e0a044723cb069655c2a7",
+        "counts": [1, 1, 17, 3, 16, 8, 40],
+        "effectKind": "v2",
+        "fields": 1033,
+        "valuesSha256": "70a8d1c2102244a60d8232bdddc5db19267c65ba2b93b9ff17a0aed69987517f",
+        "writtenSha256": "5549d52b2700a72e9d3bffa7d3bd9b5eea41cfb9ce7e0a044723cb069655c2a7"
+    },
+    {
+        "file": "external/infinity-engine/rr/rr/rr_stim/actors/rr#sfl03.cre",
+        "inputSha256": "7214b77cc7a1b9c68dd20f4ddb6964f64bf2ab024851ac225824294b251da942",
+        "counts": [1, 1, 17, 2, 5, 7, 40],
+        "effectKind": "v2",
+        "fields": 552,
+        "valuesSha256": "899f62ab2c6dfdc0a589c592cac6cae6540c9de7b52af15118eb3527ed9cd39c",
+        "writtenSha256": "7214b77cc7a1b9c68dd20f4ddb6964f64bf2ab024851ac225824294b251da942"
+    },
+    {
+        "file": "external/infinity-engine/rr/rr/rr_stim/actors/rr#sfl04.cre",
+        "inputSha256": "45a1f5c85c5b1602295ea7b74fb13c8b291bdc9bce8504bda9c9356527b9760c",
+        "counts": [1, 31, 17, 33, 3, 6, 40],
+        "effectKind": "v2",
+        "fields": 612,
+        "valuesSha256": "1f7554c6eb6aa7428b764ceb9fbc9f0683fd90a3d19042ede347ed9c2c00f555",
+        "writtenSha256": "45a1f5c85c5b1602295ea7b74fb13c8b291bdc9bce8504bda9c9356527b9760c"
+    },
+    {
+        "file": "external/infinity-engine/rr/rr/rr_stim/actors/rr#stgol.cre",
+        "inputSha256": "c19b51f7a4c8eeeca18b7c528ec7bd22fa8e430b3739de47c0c401cea03bf9ce",
+        "counts": [1, 0, 17, 0, 5, 2, 40],
+        "effectKind": "v2",
+        "fields": 515,
+        "valuesSha256": "e2996ca1faa244b455bc68c5f9ed8154ca10588ddd9e92dba4a1f41c3ded6fc4",
+        "writtenSha256": "c19b51f7a4c8eeeca18b7c528ec7bd22fa8e430b3739de47c0c401cea03bf9ce"
+    },
+    {
+        "file": "external/infinity-engine/rr/rr/rr_stim/actors/rr#sti01.cre",
+        "inputSha256": "e0fd9b7d382f18c99face9170e319ac8fd38246ef714d3f0d1c51b711a4c6f6b",
+        "counts": [1, 0, 17, 0, 3, 9, 40],
+        "effectKind": "v2",
+        "fields": 471,
+        "valuesSha256": "b1dff9817594c8ce4db8b5b4ca35194dc1963384a0e365cc14342ed70104bb3f",
+        "writtenSha256": "e0fd9b7d382f18c99face9170e319ac8fd38246ef714d3f0d1c51b711a4c6f6b"
+    },
+    {
+        "file": "external/infinity-engine/rr/rr/rr_stim/actors/rr#sti02.cre",
+        "inputSha256": "772a95938d271779be59c64477ac91180f8278f2bdee2d0be611806b16ad0747",
+        "counts": [1, 1, 17, 3, 16, 11, 40],
+        "effectKind": "v2",
+        "fields": 1051,
+        "valuesSha256": "c1da31fb766b30fb843b3d2adc81ec757a2747ef9b684312369b8c8dffc0f8e3",
+        "writtenSha256": "772a95938d271779be59c64477ac91180f8278f2bdee2d0be611806b16ad0747"
+    },
+    {
+        "file": "external/infinity-engine/rr/rr/rr_stim/actors/rr#sti03.cre",
+        "inputSha256": "b095301d83ab55beb9ad7a656829d8469fd0321c310d4817b47c35689f5dbe32",
+        "counts": [1, 0, 17, 0, 2, 8, 40],
+        "effectKind": "v2",
+        "fields": 422,
+        "valuesSha256": "c782c87c41d9b89c6f60c844fb74025fef031ec7494774e1c212a12a6b30c862",
+        "writtenSha256": "b095301d83ab55beb9ad7a656829d8469fd0321c310d4817b47c35689f5dbe32"
+    }
+]
