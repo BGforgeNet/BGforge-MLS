@@ -1,0 +1,16 @@
+[
+    {
+        "file": "binary/test/fixtures/eff/empty.eff",
+        "inputSha256": "aaca043d43783181abb6c962465c5c0f6ff1c120f3395232783169f059f95676",
+        "fields": 45,
+        "valuesSha256": "5bee64956b952e224c957cb72dda632b02906024ac1a13e552226a6e5bc1333f",
+        "writtenSha256": "aaca043d43783181abb6c962465c5c0f6ff1c120f3395232783169f059f95676"
+    },
+    {
+        "file": "binary/test/fixtures/eff/values.eff",
+        "inputSha256": "43a6123c1529dfebfc40c1c6ac3ba54bbb7f56c87e6600d94b9c90eda6e0d7ab",
+        "fields": 45,
+        "valuesSha256": "72672665e4e0dd9eefe0eeac43186953aa1041838128eceec6c6e28bc39163b5",
+        "writtenSha256": "43a6123c1529dfebfc40c1c6ac3ba54bbb7f56c87e6600d94b9c90eda6e0d7ab"
+    }
+]
