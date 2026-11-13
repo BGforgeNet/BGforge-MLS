@@ -9,6 +9,18 @@ or take `IndexedAnimation` to state that a consumer cannot handle true colour.
 
 Internal workspace package - not currently published to npm.
 
+FRM, FR0-FR5, PAL, APNG output and PNG-directory interchange use the Rust image core through
+`@bgforge/binary/core`. `crates/image-core` owns the shared model, PNG bytes and owned frame packets;
+`crates/image-fallout` owns Fallout frame and palette documents. Their `spec/` directories define file
+identity, damaged-input diagnostics and write constraints. Unchanged document output preserves opaque
+trailing bytes and inconsistent FRM area-size fields. Edited writes validate representable geometry.
+
+The editor opens FRM tables before requesting selected frame batches. Each output packet owns its bytes;
+indexed samples remain indexed and palette bytes are sent once per revision. No shared memory is used.
+PNG supports non-interlaced 8-bit indexed and RGBA images. Other depths, colour types and Adam7 remain
+unsupported pixel projections. APNG is export-only. The v1 manifest keys and frame filenames are unchanged.
+TypeScript PNG encoding remains available to BAM thumbnails; the FRM thumbnail path uses the core.
+
 ## Entry points
 
 `src/index.ts` is the export list and the source of truth. It holds the parsers and serialisers per format

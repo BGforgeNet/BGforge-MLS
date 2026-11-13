@@ -33,6 +33,8 @@ export { composeParts, cycleDrawsArt, drawsCycle } from "./model/compose-parts.t
 // Format codecs.
 export { readBmpPalette, readBmpRgba } from "./bmp/parse.ts";
 export { parseFrm } from "./frm/parse.ts";
+export { firstFrmFrame, indexedPngCore } from "./core.ts";
+export { openFrmLazy, prepareFrmPixels, freeFrmPixels, cloneImageAnimation } from "./core.ts";
 export { serializeFrm } from "./frm/serialize.ts";
 export { combineFrmDirections } from "./frm/combine.ts";
 export { splitFrmDirections } from "./frm/split.ts";

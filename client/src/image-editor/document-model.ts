@@ -22,6 +22,10 @@ import {
     serializePal,
     type IndexedAnimation,
     type Rgba,
+    openFrmLazy,
+    prepareFrmPixels,
+    freeFrmPixels,
+    cloneImageAnimation,
 } from "@bgforge/image";
 import type { DocumentBackup } from "./backup";
 import { chooseActivePalette } from "./sidecar";
@@ -141,6 +145,7 @@ export class ImageDocumentModel {
     private animationValue: Animation;
     private readonly basename: string;
     private sidecarPalette: Rgba[] | undefined;
+    private sidecarSource: Uint8Array | undefined;
     /**
      * The replacement colour table this document's ANIMATION declares, where the install ships one.
      *
@@ -168,16 +173,17 @@ export class ImageDocumentModel {
 
     onChange?: () => void;
 
-    private constructor(animation: Animation, basename: string, sidecarPalette?: Rgba[]) {
+    private constructor(animation: Animation, basename: string, sidecarPalette?: Rgba[], sidecarSource?: Uint8Array) {
         this.animationValue = animation;
         this.basename = basename;
         this.setSidecar(sidecarPalette);
+        this.sidecarSource = sidecarSource === undefined ? undefined : new Uint8Array(sidecarSource);
     }
 
     static fromBytes(bytes: Uint8Array, basename: string, sidecarBytes?: Uint8Array): ImageDocumentModel {
-        const animation = loadImage(bytes, basename);
+        const animation = /\.frm$/i.test(basename) ? openFrmLazy(bytes) : loadImage(bytes, basename);
         const sidecarPalette = sidecarBytes !== undefined ? parsePal(sidecarBytes) : undefined;
-        return new ImageDocumentModel(animation, basename, sidecarPalette);
+        return new ImageDocumentModel(animation, basename, sidecarPalette, sidecarBytes);
     }
 
     // Restore an unsaved document from its hot-exit backup. The sidecar still comes from disk (a dirty
@@ -207,7 +213,7 @@ export class ImageDocumentModel {
     // combined `<base>.frm` identity the editor should present and save to.
     static fromAnimation(animation: IndexedAnimation, basename: string, sidecarBytes?: Uint8Array): ImageDocumentModel {
         const sidecarPalette = sidecarBytes !== undefined ? parsePal(sidecarBytes) : undefined;
-        return new ImageDocumentModel(animation, basename, sidecarPalette);
+        return new ImageDocumentModel(animation, basename, sidecarPalette, sidecarBytes);
     }
 
     /**
@@ -295,6 +301,7 @@ export class ImageDocumentModel {
      * the rest on demand.
      */
     toView(options?: { include?: ReadonlySet<number> }): ModelAnimationView {
+        prepareFrmPixels(this.animationValue, options?.include);
         const { frames, pixels } = packFramePixels(this.animationValue.frames, options?.include);
         // FRM sequences are built in header-direction order, so the sequence index selects its
         // dirOffsets entry; BAM/BAMC have none, so the anchor's direction shift is 0.
@@ -350,8 +357,9 @@ export class ImageDocumentModel {
     }
 
     private snapshot(): DocumentSnapshot {
+        prepareFrmPixels(this.animationValue);
         return {
-            animation: structuredClone(this.animationValue),
+            animation: cloneImageAnimation(this.animationValue),
             externalEnabled: this.externalEnabled,
             basePage: this.basePage,
         };
@@ -514,18 +522,27 @@ export class ImageDocumentModel {
         if (indexed === undefined || indexed.meta.sourceFormat !== "frm") return undefined;
         const active = this.activePalette(indexed);
         if (paletteEquals(active, DEFAULT_FALLOUT_PALETTE)) return undefined;
-        return serializePal(active);
+        return serializePal(active, this.sidecarSource);
     }
 
     reload(bytes: Uint8Array, sidecarBytes?: Uint8Array): void {
-        this.reloadAnimation(loadImage(bytes, this.basename), sidecarBytes);
+        this.reloadAnimation(
+            /\.frm$/i.test(this.basename) ? openFrmLazy(bytes) : loadImage(bytes, this.basename),
+            sidecarBytes,
+        );
     }
 
     // Reload from an already-combined animation (the FR-split path), skipping byte sniffing.
     reloadAnimation(animation: IndexedAnimation, sidecarBytes?: Uint8Array): void {
+        freeFrmPixels(this.animationValue);
         this.animationValue = animation;
+        this.sidecarSource = sidecarBytes === undefined ? undefined : new Uint8Array(sidecarBytes);
         this.setSidecar(sidecarBytes !== undefined ? parsePal(sidecarBytes) : undefined);
         this.undoStack = [];
         this.redoStack = [];
+    }
+
+    dispose(): void {
+        freeFrmPixels(this.animationValue);
     }
 }

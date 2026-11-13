@@ -61,3 +61,15 @@ fn packet_is_one_owned_buffer_with_revision_suppression() {
     assert_eq!(no_palette.len(), 74);
     assert_eq!(&no_palette[72..], &[1, 2]);
 }
+
+#[test]
+fn independent_stored_png_vector() {
+    let hex = include_str!("fixtures/rgba-stored.png.hex").trim();
+    let bytes = (0..hex.len())
+        .step_by(2)
+        .map(|i| u8::from_str_radix(&hex[i..i + 2], 16).unwrap())
+        .collect();
+    let doc = Png::open(bytes).unwrap();
+    assert!(doc.diagnostics.is_empty());
+    assert_eq!(doc.decode().unwrap().frame.pixels, [1, 2, 3, 4]);
+}

@@ -10,7 +10,10 @@ import {
     isRgbaAnimation,
 } from "./model/animation.ts";
 
-export function openImage(bytes: Uint8Array, format: "frm" | "pal" | "png"): ImageMetadata {
+export function openImage(
+    bytes: Uint8Array,
+    format: "frm" | "pal" | "png" | "directory" | "fallout-palette",
+): ImageMetadata {
     const opened = defaultCore().imageOpen(bytes, format);
     if (!opened.ok) throw new Error(opened.diagnostics.map((d) => d.message).join("; "));
     return opened.value;
@@ -71,7 +74,13 @@ export function readFrmCore(bytes: Uint8Array): IndexedAnimation {
     try {
         if (meta.diagnostics.some((d) => d.code === "truncated-header" || d.code === "truncated-frame-header"))
             throw new Error(meta.diagnostics.map((d) => d.message).join("; "));
-        return animationFromHandle(meta);
+        const animation = animationFromHandle(meta);
+        sources.set(animation, {
+            bytes: new Uint8Array(bytes),
+            shape: shape(animation),
+            spans: meta.frames.map((f) => [f.start ?? 0, f.length ?? 0]),
+        });
+        return animation;
     } finally {
         defaultCore().imageFree(meta.handle);
     }
@@ -86,7 +95,11 @@ export function readPalCore(bytes: Uint8Array): Rgba[] {
         defaultCore().imageFree(meta.handle);
     }
 }
-export function encodeCore(anim: Animation, format: ImageEncode["format"]): Uint8Array {
+export function modelInput(
+    anim: Animation,
+    format: ImageEncode["format"],
+): { bytes: Uint8Array; options: ImageEncode } {
+    prepareFrmPixels(anim);
     const indexed = !isRgbaAnimation(anim);
     const palette = indexed ? anim.palette : undefined;
     const paletteBytes = palette ? 1024 : 0;
@@ -107,15 +120,233 @@ export function encodeCore(anim: Animation, format: ImageEncode["format"]): Uint
         start += f.pixels.length;
         return result;
     });
-    return defaultCore().imageEncode(bytes, {
-        format,
-        model: indexed ? "indexed" : "rgba",
-        palette: palette ? 0 : null,
-        frames,
-        sequences: anim.sequences.map((s) => s.frameRefs),
-        fps: anim.meta.fps ?? 0,
-        actionFrame: anim.meta.actionFrame ?? 0,
-        directionX: anim.meta.dirOffsetsX ?? [0, 0, 0, 0, 0, 0],
-        directionY: anim.meta.dirOffsetsY ?? [0, 0, 0, 0, 0, 0],
+    return {
+        bytes,
+        options: {
+            format,
+            model: indexed ? "indexed" : "rgba",
+            palette: palette ? 0 : null,
+            frames,
+            sequences: anim.sequences.map((s) => s.frameRefs),
+            fps: anim.meta.fps ?? 0,
+            actionFrame: anim.meta.actionFrame ?? 0,
+            directionX: anim.meta.dirOffsetsX ?? [0, 0, 0, 0, 0, 0],
+            directionY: anim.meta.dirOffsetsY ?? [0, 0, 0, 0, 0, 0],
+        },
+    };
+}
+
+export function encodeCore(anim: Animation, format: ImageEncode["format"], manifest?: unknown): Uint8Array {
+    const input = modelInput(anim, format);
+    return defaultCore().imageEncode(input.bytes, {
+        ...input.options,
+        ...(manifest === undefined ? {} : { manifest }),
     });
+}
+interface Source {
+    bytes: Uint8Array;
+    shape: string;
+    spans: [number, number][];
+}
+const sources = new WeakMap<IndexedAnimation, Source>();
+function shape(anim: IndexedAnimation): string {
+    return JSON.stringify({
+        meta: [
+            anim.meta.fps ?? 0,
+            anim.meta.actionFrame ?? 0,
+            anim.meta.frmVersion ?? 4,
+            anim.meta.dirOffsetsX ?? [0, 0, 0, 0, 0, 0],
+            anim.meta.dirOffsetsY ?? [0, 0, 0, 0, 0, 0],
+        ],
+        sequences: anim.sequences.map((s) => s.frameRefs),
+        frames: anim.frames.map((f) => [f.width, f.height, f.offsetX, f.offsetY]),
+    });
+}
+export function writeFrmCore(anim: IndexedAnimation): Uint8Array {
+    prepareFrmPixels(anim);
+    const source = sources.get(anim);
+    if (
+        source &&
+        source.shape === shape(anim) &&
+        anim.frames.every((f, i) => {
+            const span = source.spans[i];
+            return span && f.pixels.length === span[1] && f.pixels.every((p, j) => p === source.bytes[span[0] + j]);
+        })
+    )
+        return new Uint8Array(source.bytes);
+    return encodeCore(anim, "frm");
+}
+export function writePalCore(palette: Rgba[], original?: Uint8Array): Uint8Array {
+    if (palette.length !== 256) throw new Error("PAL requires exactly 256 colours");
+    const bytes = new Uint8Array(1024 + (original?.length ?? 0));
+    palette.forEach((c, i) => bytes.set([c.r, c.g, c.b, c.a], i * 4));
+    if (original) bytes.set(original, 1024);
+    return defaultCore().imageEncode(bytes, {
+        format: "pal",
+        model: "indexed",
+        palette: 0,
+        frames: [],
+        ...(original ? { original: 1024 } : {}),
+    });
+}
+export function combineFrmCore(files: readonly (Uint8Array | undefined)[]): IndexedAnimation {
+    const parts: (ImageMetadata | undefined)[] = [];
+    let combined: ImageMetadata | undefined;
+    try {
+        for (let i = 0; i < 6; i++) {
+            const bytes = files[i];
+            parts.push(bytes ? openImage(bytes, "frm") : undefined);
+        }
+        combined = defaultCore().imageCall<ImageMetadata>(0, {
+            op: "combine",
+            handles: parts.map((p) => p?.handle ?? null),
+        });
+        return animationFromHandle(combined);
+    } finally {
+        if (combined) defaultCore().imageFree(combined.handle);
+        parts.forEach((p) => {
+            if (p) defaultCore().imageFree(p.handle);
+        });
+    }
+}
+export function splitFrmCore(anim: IndexedAnimation): IndexedAnimation[] {
+    const input = modelInput(anim, "frm");
+    const doc = defaultCore().imageCreate(input.bytes, input.options);
+    let parts: ImageMetadata[] = [];
+    try {
+        parts = defaultCore().imageCall<ImageMetadata[]>(doc.handle, { op: "split" });
+        return parts.map((part) => animationFromHandle(part));
+    } finally {
+        parts.forEach((p) => defaultCore().imageFree(p.handle));
+        defaultCore().imageFree(doc.handle);
+    }
+}
+export function firstFrmFrame(bytes: Uint8Array): Frame {
+    const doc = openImage(bytes, "frm");
+    try {
+        const frame = packetFrames(defaultCore().imageFrames(doc.handle, [0]))[0];
+        if (!frame) throw new Error("FRM has no frames");
+        return frame;
+    } finally {
+        defaultCore().imageFree(doc.handle);
+    }
+}
+
+export function indexedPngCore(
+    width: number,
+    height: number,
+    pixels: Uint8Array,
+    palette: Rgba[],
+    transparentIndex: number,
+): Uint8Array {
+    return encodeCore(
+        {
+            frames: [{ width, height, pixels, offsetX: 0, offsetY: 0 }],
+            sequences: [],
+            palette: palette.map((c, i) => ({ ...c, a: i === transparentIndex ? 0 : 255 })),
+            meta: { sourceFormat: "frm" },
+        },
+        "png",
+    );
+}
+export function apngCore(
+    frames: readonly { width: number; height: number; pixels: Uint8Array }[],
+    palette: Rgba[] | undefined,
+    transparentIndex: number,
+    fps: number,
+): Uint8Array {
+    const model = frames.map((f) => ({ ...f, offsetX: 0, offsetY: 0 }));
+    return encodeCore(
+        palette
+            ? {
+                  frames: model,
+                  sequences: [],
+                  palette: palette.map((c, i) => ({ ...c, a: i === transparentIndex ? 0 : 255 })),
+                  meta: { sourceFormat: "frm", fps },
+              }
+            : { colorModel: "rgba", frames: model, sequences: [], meta: { sourceFormat: "bamv2", fps } },
+        "apng",
+    );
+}
+
+interface LazyFrm {
+    metadata: ImageMetadata;
+    cache: Map<number, Frame>;
+    active: boolean;
+}
+const lazyFrames = new WeakMap<Animation, LazyFrm>();
+/** Opens frame tables only; explicit batches fill the owned pixel cache. */
+export function openFrmLazy(bytes: Uint8Array): IndexedAnimation {
+    const metadata = openImage(bytes, "frm");
+    const state: LazyFrm = { metadata, cache: new Map(), active: true };
+    const animation: IndexedAnimation = {
+        palette: emptyPalette(),
+        frames: [],
+        sequences: metadata.sequences.map((refs, i) => ({ frameRefs: [...refs], facing: FRM_FACINGS[i] ?? "none" })),
+        meta: {
+            sourceFormat: "frm",
+            frmVersion: 4,
+            directionLayout: "frm6",
+            fps: metadata.fps ?? 0,
+            actionFrame: metadata.actionFrame ?? 0,
+            dirOffsetsX: [...(metadata.directionX ?? [0, 0, 0, 0, 0, 0])],
+            dirOffsetsY: [...(metadata.directionY ?? [0, 0, 0, 0, 0, 0])],
+        },
+    };
+    lazyFrames.set(animation, state);
+    animation.frames = metadata.frames.map((f, i) => ({
+        width: f.width,
+        height: f.height,
+        offsetX: f.offsetX,
+        offsetY: f.offsetY,
+        get pixels() {
+            prepareFrmPixels(animation, new Set([i]));
+            return state.cache.get(i)?.pixels ?? new Uint8Array();
+        },
+        get rawEncoding() {
+            return this.pixels;
+        },
+    }));
+    sources.set(animation, {
+        bytes: new Uint8Array(bytes),
+        shape: shape(animation),
+        spans: metadata.frames.map((f) => [f.start ?? 0, f.length ?? 0]),
+    });
+    return animation;
+}
+export function prepareFrmPixels(animation: Animation, include?: ReadonlySet<number>): void {
+    const state = lazyFrames.get(animation);
+    if (!state || !state.active) return;
+    const indices = animation.frames.flatMap((_, i) =>
+        (!include || include.has(i)) && !state.cache.has(i) ? [i] : [],
+    );
+    if (indices.length) {
+        const decoded = packetFrames(defaultCore().imageFrames(state.metadata.handle, indices));
+        indices.forEach((index, i) => {
+            const frame = decoded[i];
+            if (frame) state.cache.set(index, frame);
+        });
+    }
+    if (state.cache.size === animation.frames.length) {
+        defaultCore().imageFree(state.metadata.handle);
+        state.active = false;
+    }
+}
+export function freeFrmPixels(animation: Animation): void {
+    const state = lazyFrames.get(animation);
+    if (state?.active) {
+        defaultCore().imageFree(state.metadata.handle);
+        state.active = false;
+    }
+}
+
+/** Copies editable state while retaining immutable source bytes for exact unchanged saves. */
+export function cloneImageAnimation(animation: Animation): Animation {
+    prepareFrmPixels(animation);
+    const copy = structuredClone(animation);
+    if (!isRgbaAnimation(animation) && !isRgbaAnimation(copy)) {
+        const source = sources.get(animation);
+        if (source) sources.set(copy, source);
+    }
+    return copy;
 }

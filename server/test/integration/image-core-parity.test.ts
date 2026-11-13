@@ -5,11 +5,20 @@ import { inflateSync } from "node:zlib";
 import { isDeepStrictEqual } from "node:util";
 import { describe, expect, it } from "vitest";
 import { defaultCore } from "../../../binary/src/core/index";
-import { openImage, readFrmCore, readPalCore, encodeCore } from "../../../image/src/core";
+import {
+    type openImage,
+    readFrmCore,
+    readPalCore,
+    encodeCore,
+    writePalCore,
+    writeFrmCore,
+    animationFromHandle,
+} from "../../../image/src/core";
 import { parseFrm } from "../../../image/test/oracles/parse";
 import { parsePal } from "../../../image/test/oracles/pal";
 import { serializeFrm } from "../../../image/test/oracles/serialize";
 import { splitFrmDirections } from "../../../image/test/oracles/split";
+import { combineFrmDirections } from "../../../image/test/oracles/combine";
 import { offsetToAnchor } from "../../../image/src/model/frame-anchor";
 import type { IndexedAnimation } from "../../../image/src/model/animation";
 
@@ -129,9 +138,9 @@ describe.skipIf(!root)("complete image core parity", () => {
             try {
                 old = ext === ".pal" ? parsePal(bytes) : parseFrm(bytes);
                 c.tsOpened++;
-            } catch (e) {
+            } catch (error) {
                 c.tsRefused++;
-                tsError = String(e);
+                tsError = String(error);
             }
             const format = ext === ".pal" ? "pal" : "frm";
             const opened = defaultCore().imageOpen(bytes, format);
@@ -155,25 +164,47 @@ describe.skipIf(!root)("complete image core parity", () => {
                 }
                 if (ext === ".pal") {
                     same(readPalCore(bytes), old, "PAL bytes differ");
-                    const changed = bytes.slice();
-                    changed[3] = 1;
-                    same(readPalCore(changed), parsePal(changed), "edited PAL reopen differs");
+                    const palette = readPalCore(bytes);
+                    palette[1] = { r: 4, g: 8, b: 12, a: 255 };
+                    const changed = writePalCore(palette, bytes);
+                    same(readPalCore(changed), palette, "edited PAL reopen differs");
+                    if (!Buffer.from(changed.subarray(768)).equals(Buffer.from(bytes.subarray(768))))
+                        throw new Error("PAL trailing data differs after edit");
                     c.editedReopen++;
                 } else {
                     const a = readFrmCore(bytes);
                     const b = parseFrm(bytes);
                     pixelsEqual(a, b);
+                    if (!Buffer.from(writeFrmCore(a)).equals(Buffer.from(bytes)))
+                        throw new Error("FRM projection raw roundtrip differs");
+                    const packet = defaultCore().imageFrames(
+                        opened.value.handle,
+                        a.frames.map((_, i) => i),
+                    );
+                    const wire = new DataView(packet.buffer, packet.byteOffset, packet.byteLength);
+                    const owners = new Map<number, number>();
+                    a.sequences.forEach((seq, d) =>
+                        seq.frameRefs.forEach((r) => {
+                            if (!owners.has(r)) owners.set(r, d);
+                        }),
+                    );
                     for (const [s, seq] of a.sequences.entries())
                         for (const ref of seq.frameRefs) {
                             const f = a.frames[ref];
                             const g = b.frames[ref];
                             if (!f || !g) throw new Error("missing anchor frame");
+                            const owner = owners.get(ref) ?? 0;
                             same(
-                                offsetToAnchor("frm", {
-                                    ...f,
-                                    dirOffsetX: a.meta.dirOffsetsX?.[s],
-                                    dirOffsetY: a.meta.dirOffsetsY?.[s],
-                                }),
+                                {
+                                    ax:
+                                        wire.getInt32(32 + ref * 40 + 20, true) / 2 +
+                                        (a.meta.dirOffsetsX?.[owner] ?? 0) -
+                                        (a.meta.dirOffsetsX?.[s] ?? 0),
+                                    ay:
+                                        wire.getInt32(32 + ref * 40 + 24, true) +
+                                        (a.meta.dirOffsetsY?.[owner] ?? 0) -
+                                        (a.meta.dirOffsetsY?.[s] ?? 0),
+                                },
                                 offsetToAnchor("frm", {
                                     ...g,
                                     dirOffsetX: b.meta.dirOffsetsX?.[s],
@@ -208,13 +239,32 @@ describe.skipIf(!root)("complete image core parity", () => {
                             op: "combine",
                             handles: parts.map((p) => p.handle),
                         });
-                        defaultCore().imageFree(combined.handle);
+                        try {
+                            pixelsEqual(
+                                animationFromHandle(combined),
+                                combineFrmDirections(expected.map((part) => serializeFrm(part))),
+                            );
+                        } finally {
+                            defaultCore().imageFree(combined.handle);
+                        }
+                        const missing = defaultCore().imageCall<ReturnType<typeof openImage>>(0, {
+                            op: "combine",
+                            handles: parts.map((p, i) => (i === 0 ? null : p.handle)),
+                        });
+                        try {
+                            pixelsEqual(
+                                animationFromHandle(missing),
+                                combineFrmDirections(expected.map((p, i) => (i === 0 ? undefined : serializeFrm(p)))),
+                            );
+                        } finally {
+                            defaultCore().imageFree(missing.handle);
+                        }
                     } finally {
                         parts.forEach((p) => defaultCore().imageFree(p.handle));
                     }
                 }
-            } catch (e) {
-                errors.push(`${group}/${name}: ${String(e)}`);
+            } catch (error) {
+                errors.push(`${group}/${name}: ${String(error)}`);
             } finally {
                 defaultCore().imageFree(opened.value.handle);
             }

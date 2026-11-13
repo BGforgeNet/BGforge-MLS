@@ -5,6 +5,7 @@ use formats_ie::{
 };
 use image_core::{
     Animation, ColourModel, Error, Frame, Palette,
+    interchange::{self, Manifest},
     packet::{self, PacketFrame},
     png::Png,
 };
@@ -27,6 +28,7 @@ enum Document {
 pub(super) struct Images {
     next: u32,
     documents: BTreeMap<u32, Document>,
+    manifests: BTreeMap<u32, Manifest>,
 }
 fn failure(e: Error) -> Failure {
     Failure::Refused(vec![Diagnostic {
@@ -45,6 +47,13 @@ fn json_bytes<T: Serialize>(v: &T) -> Result<Vec<u8>, Failure> {
 }
 fn parse<'a, T: Deserialize<'a>>(bytes: &'a [u8]) -> Result<T, Failure> {
     serde_json::from_slice(bytes).map_err(|e| Failure::BadInput(e.to_string()))
+}
+fn batch_budget(total: &mut usize, bytes: usize) -> Result<(), Failure> {
+    *total = total
+        .checked_add(bytes)
+        .filter(|&n| n <= image_core::MAX_INFLATED_BYTES)
+        .ok_or_else(|| failure(Error::TooLarge))?;
+    Ok(())
 }
 impl Document {
     fn animation(&self) -> Result<Animation, Error> {
@@ -67,7 +76,7 @@ impl Document {
     fn metadata(&self, handle: u32) -> Value {
         match self {
             Self::Frm(d) => {
-                json!({"handle":handle,"format":"frm","model":"indexed","fps":d.fps,"actionFrame":d.action_frame,"directionX":d.direction_x,"directionY":d.direction_y,"sequences":d.sequences,"frames":d.frames.iter().map(|f|json!({"width":f.width,"height":f.height,"offsetX":f.offset_x,"offsetY":f.offset_y,"readable":f.readable})).collect::<Vec<_>>(),"diagnostics":d.diagnostics,"paletteRevision":0})
+                json!({"handle":handle,"format":"frm","model":"indexed","fps":d.fps,"actionFrame":d.action_frame,"directionX":d.direction_x,"directionY":d.direction_y,"sequences":d.sequences,"frames":d.frames.iter().map(|f|json!({"width":f.width,"height":f.height,"offsetX":f.offset_x,"offsetY":f.offset_y,"readable":f.readable,"start":f.data.start,"length":f.data.len()})).collect::<Vec<_>>(),"diagnostics":d.diagnostics,"paletteRevision":0})
             }
             Self::Pal(d) => {
                 json!({"handle":handle,"format":"pal","model":"indexed","frames":[],"sequences":[],"diagnostics":d.diagnostics,"paletteRevision":u32::from(d.palette().is_some())})
@@ -103,17 +112,32 @@ impl Images {
         Ok(out)
     }
     pub(super) fn open(&mut self, bytes: &[u8], format: u32) -> Result<Vec<u8>, Failure> {
+        if format == 4 {
+            let files = interchange::unpack_files(bytes).map_err(failure)?;
+            let (animation, manifest) = interchange::import_directory(&files).map_err(failure)?;
+            let out = self.insert(Document::Edited(animation))?;
+            let mut meta: Value = parse(&out)?;
+            meta["manifest"] = serde_json::to_value(&manifest).map_err(|e| Failure::BadInput(e.to_string()))?;
+            self.manifests.insert(self.next, manifest);
+            return json_bytes(&meta);
+        }
         let d = match format {
             1 => Document::Frm(Frm::open(bytes.to_vec()).map_err(failure)?),
             2 => Document::Pal(Pal::open(bytes.to_vec(), true).map_err(failure)?),
             3 => Document::Png(Png::open(bytes.to_vec()).map_err(failure)?),
+            5 => Document::Pal(Pal::open(image_fallout::pal::DEFAULT_BYTES.to_vec(), false).map_err(failure)?),
             _ => return Err(Failure::BadInput("Unknown image format".into())),
         };
         self.insert(d)
     }
     pub(super) fn free(&mut self, h: u32) -> Result<Vec<u8>, Failure> {
         self.documents.remove(&h).ok_or(Failure::BadHandle(h))?;
+        self.manifests.remove(&h);
         Ok(Vec::new())
+    }
+    pub(super) fn create(&mut self, bytes: &[u8], options: &[u8]) -> Result<Vec<u8>, Failure> {
+        let (animation, _, _) = model(bytes, options)?;
+        self.insert(Document::Edited(animation))
     }
     pub(super) fn call(&mut self, h: u32, options: &[u8]) -> Result<Vec<u8>, Failure> {
         let op: Op = parse(options)?;
@@ -186,6 +210,30 @@ impl Images {
             .iter()
             .map(|b| u32::from_le_bytes(*b))
             .collect::<Vec<_>>();
+        let mut budget = 1056_usize;
+        batch_budget(
+            &mut budget,
+            requested
+                .len()
+                .checked_mul(packet::RECORD)
+                .ok_or_else(|| failure(Error::TooLarge))?,
+        )?;
+        for &i in &requested {
+            let index = usize::try_from(i).map_err(|_| failure(Error::TooLarge))?;
+            let size = match d {
+                Document::Frm(d) => d
+                    .frames
+                    .get(index)
+                    .map_or(0, |f| if f.readable { f.data.len() } else { 0 }),
+                Document::Edited(a) => a.frames.get(index).map_or(0, |f| f.pixels.len()),
+                Document::Png(p) => image_core::pixel_count(p.width, p.height)
+                    .map_err(failure)?
+                    .checked_mul(p.model.map_or(0, ColourModel::stride))
+                    .ok_or_else(|| failure(Error::TooLarge))?,
+                Document::Pal(_) => 0,
+            };
+            batch_budget(&mut budget, size)?;
+        }
         let mut selected = Vec::new();
         let mut anchors = Vec::new();
         let (model, palette) = match d {
@@ -286,9 +334,19 @@ struct Encode {
     #[serde(default)]
     direction_y: [i16; 6],
     palette: Option<usize>,
+    manifest: Option<Manifest>,
+    original: Option<usize>,
 }
-pub(super) fn encode(bytes: &[u8], options: &[u8]) -> Result<Vec<u8>, Failure> {
+fn model(bytes: &[u8], options: &[u8]) -> Result<(Animation, String, Option<Manifest>), Failure> {
     let o: Encode = parse(options)?;
+    let mut allocated = 0_usize;
+    for frame in &o.frames {
+        image_core::pixel_count(frame.width, frame.height).map_err(failure)?;
+        allocated = allocated
+            .checked_add(frame.length)
+            .filter(|&n| n <= image_core::MAX_INFLATED_BYTES)
+            .ok_or_else(|| failure(Error::TooLarge))?;
+    }
     let palette = if let Some(start) = o.palette {
         let end = start.checked_add(1024).ok_or_else(|| failure(Error::TooLarge))?;
         let source = bytes
@@ -331,13 +389,31 @@ pub(super) fn encode(bytes: &[u8], options: &[u8]) -> Result<Vec<u8>, Failure> {
         direction_y: o.direction_y,
     };
     a.validate().map_err(failure)?;
-    match o.format.as_str() {
+    Ok((a, o.format, o.manifest))
+}
+pub(super) fn encode(bytes: &[u8], options: &[u8]) -> Result<Vec<u8>, Failure> {
+    let (a, format, manifest) = model(bytes, options)?;
+    match format.as_str() {
         "frm" => frm::encode(&a).map_err(failure),
-        "pal" => a
-            .palette
-            .as_ref()
-            .map(|p| image_fallout::pal::projection(p).to_vec())
-            .ok_or_else(|| Failure::BadInput("PAL requires 256 colours".into())),
+        "pal" => {
+            let palette = a
+                .palette
+                .as_ref()
+                .ok_or_else(|| Failure::BadInput("PAL requires 256 colours".into()))?;
+            let options: Encode = parse(options)?;
+            if let Some(start) = options.original {
+                let source = bytes
+                    .get(start..)
+                    .ok_or_else(|| Failure::BadInput("PAL source outside input".into()))?;
+                let mut doc = Pal::open(source.to_vec(), true).map_err(failure)?;
+                if doc.palette() != Some(palette) {
+                    doc.replace(*palette);
+                }
+                doc.encode().map_err(failure)
+            } else {
+                Ok(image_fallout::pal::projection(palette).to_vec())
+            }
+        }
         "png" => {
             let f = a
                 .frames
@@ -346,6 +422,12 @@ pub(super) fn encode(bytes: &[u8], options: &[u8]) -> Result<Vec<u8>, Failure> {
             image_core::png::encode(f, a.model, a.palette.as_ref()).map_err(failure)
         }
         "apng" => image_core::png::encode_apng(&a.frames, a.model, a.palette.as_ref(), a.fps).map_err(failure),
+        "directory" => {
+            let manifest = manifest.ok_or_else(|| Failure::BadInput("Directory export requires a manifest".into()))?;
+            let facings = manifest.sequences.iter().map(|s| s.facing.clone()).collect::<Vec<_>>();
+            let files = interchange::export_directory(&a, &manifest.meta, &facings).map_err(failure)?;
+            interchange::pack_files(&files).map_err(failure)
+        }
         _ => Err(Failure::BadInput("Unknown image output format".into())),
     }
 }

@@ -14,9 +14,12 @@ export interface ImageMetadata {
         readonly offsetX: number;
         readonly offsetY: number;
         readonly readable: boolean;
+        readonly start?: number;
+        readonly length?: number;
     }[];
     readonly diagnostics: readonly { readonly code: string; readonly frame: number | null; readonly message: string }[];
     readonly paletteRevision: number;
+    readonly manifest?: unknown;
 }
 export type ImageOperation =
     | { readonly op: "metadata" | "encode" | "bytes" | "split" }
@@ -25,7 +28,9 @@ export type ImageOperation =
     | { readonly op: "combine"; readonly handles: readonly (number | null)[] };
 /** Binary input contains palette RGBA bytes and frame spans; metadata never embeds pixel arrays. */
 export interface ImageEncode {
-    readonly format: "frm" | "pal" | "png" | "apng";
+    readonly format: "frm" | "pal" | "png" | "apng" | "directory";
+    readonly manifest?: unknown;
+    readonly original?: number;
     readonly model: "indexed" | "rgba";
     readonly palette: number | null;
     readonly frames: readonly {

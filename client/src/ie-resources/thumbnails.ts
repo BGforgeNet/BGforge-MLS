@@ -13,13 +13,13 @@ import {
     encodeIndexedPng,
     encodeTruecolourPng,
     isBamV2,
-    parseFrm,
+    firstFrmFrame,
+    indexedPngCore,
     pvrzResourceName,
     readBamV1,
     readBamV2Structure,
     interpretIeDirections,
     readBmpRgba,
-    transparentIndexOf,
 } from "@bgforge/image";
 import { chooseActivePalette } from "../image-editor/sidecar";
 
@@ -266,16 +266,14 @@ function bamV2FramePng(
  * with no sidecar available here it yields the shared Fallout default.
  */
 function frmFramePng(bytes: Uint8Array, size: number): Uint8Array {
-    const animation = parseFrm(bytes);
-    const frame = animation.frames[0];
-    if (frame === undefined) throw new Error("FRM has no frames");
+    const frame = firstFrmFrame(bytes);
     const palette = chooseActivePalette({
-        sourceFormat: animation.meta.sourceFormat,
-        embedded: animation.palette,
+        sourceFormat: "frm",
+        embedded: [],
         externalEnabled: false,
     });
     const small = downscaleIndexed(frame.pixels, frame.width, frame.height, size);
-    return encodeIndexedPng(small.width, small.height, small.pixels, palette, transparentIndexOf(animation.meta));
+    return indexedPngCore(small.width, small.height, small.pixels, palette, 0);
 }
 
 /**

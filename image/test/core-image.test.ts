@@ -1,18 +1,52 @@
 import fs from "node:fs";
 import path from "node:path";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { defaultCore } from "@bgforge/binary/core";
-import { openImage, packetFrames, readFrmCore, readPalCore, encodeCore } from "../src/core.ts";
+import {
+    openImage,
+    packetFrames,
+    readFrmCore,
+    readPalCore,
+    encodeCore,
+    openFrmLazy,
+    prepareFrmPixels,
+    freeFrmPixels,
+    writeFrmCore,
+    cloneImageAnimation,
+} from "../src/core.ts";
 import { parseFrm } from "./oracles/parse.ts";
 import { serializeFrm } from "./oracles/serialize.ts";
 import { parsePal } from "./oracles/pal.ts";
 
 const fixtures = path.resolve(import.meta.dirname, "../../crates/image-fallout/tests/fixtures");
 function hex(file: string): Uint8Array {
-    return new Uint8Array(Buffer.from(fs.readFileSync(path.join(fixtures, file), "utf8").replace(/\s/g, ""), "hex"));
+    return new Uint8Array(Buffer.from(fs.readFileSync(path.join(fixtures, file), "utf8").replaceAll(/\s/g, ""), "hex"));
 }
 const vector = hex("aliased-tail.frm.hex");
 describe("owned image boundary", () => {
+    it("opens tables without decoding, batches selected pixels and retains raw bytes in copies", () => {
+        const original = readFrmCore(vector);
+        const frame = original.frames[0];
+        if (!frame) throw new Error("fixture frame missing");
+        original.frames.push({ ...frame, pixels: new Uint8Array([3, 4]) });
+        original.sequences.forEach((s) => s.frameRefs.push(1));
+        const raw = encodeCore(original, "frm");
+        const spy = vi.spyOn(defaultCore(), "imageFrames");
+        const animation = openFrmLazy(raw);
+        try {
+            expect(spy).not.toHaveBeenCalled();
+            prepareFrmPixels(animation, new Set([1]));
+            expect(spy).toHaveBeenCalledTimes(1);
+            expect(animation.frames[1]?.pixels).toEqual(new Uint8Array([3, 4]));
+            expect(spy).toHaveBeenCalledTimes(1);
+            const copy = cloneImageAnimation(animation);
+            if (copy.colorModel === "rgba") throw new Error("expected indexed copy");
+            expect(writeFrmCore(copy)).toEqual(raw);
+        } finally {
+            freeFrmPixels(animation);
+            spy.mockRestore();
+        }
+    });
     it("matches independent FRM metadata and pixels, preserves tails and reopens edits", () => {
         const a = readFrmCore(vector);
         const old = parseFrm(vector);
@@ -22,7 +56,7 @@ describe("owned image boundary", () => {
             expect(defaultCore().imageBytes(doc.handle)).toEqual(vector);
             const packet = defaultCore().imageFrames(doc.handle, [0]);
             expect(packetFrames(packet)[0]?.pixels).toEqual(new Uint8Array([7, 9]));
-            const saved = packet.slice();
+            const saved = new Uint8Array(packet);
             defaultCore().imageCall(doc.handle, { op: "offset", index: 0, x: 12, y: -5 });
             const edited = readFrmCore(defaultCore().imageBytes(doc.handle));
             expect(edited.frames[0]?.offsetX).toBe(12);

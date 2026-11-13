@@ -272,35 +272,75 @@ pub fn encode(frame: &Frame, model: ColourModel, palette: Option<&Palette>) -> R
     chunk(&mut out, b"IEND", &[])?;
     Ok(out)
 }
-/// Encodes equally sized full-canvas frames. Callers align smaller source frames first.
+/// Centers smaller source frames on the largest canvas with transparent padding.
 pub fn encode_apng(
     frames: &[Frame],
     model: ColourModel,
     palette: Option<&Palette>,
     fps: u16,
 ) -> Result<Vec<u8>, Error> {
-    let first = frames
-        .first()
-        .ok_or_else(|| Error::Invalid("APNG needs at least one frame".into()))?;
+    if frames.is_empty() {
+        return Err(Error::Invalid("APNG encode: at least one frame is required".into()));
+    }
+    let width = frames.iter().map(|f| f.width).max().unwrap_or(0);
+    let height = frames.iter().map(|f| f.height).max().unwrap_or(0);
+    let canvas_pixels = pixel_count(width, height)?;
     let count = u32::try_from(frames.len()).map_err(|_| Error::TooLarge)?;
     let mut total = 0_usize;
     for frame in frames {
-        if frame.width != first.width || frame.height != first.height {
-            return Err(Error::Invalid("APNG frames must fill one canvas".into()));
-        }
+        frame.validate(model)?;
         total = total
-            .checked_add(frame.validate(model)?)
+            .checked_add(canvas_pixels)
             .filter(|&n| n <= MAX_ANIMATION_PIXELS)
             .ok_or(Error::TooLarge)?;
     }
     let mut out = SIGNATURE.to_vec();
-    header(&mut out, first.width, first.height, model)?;
+    header(&mut out, width, height, model)?;
     let mut actl = count.to_be_bytes().to_vec();
     actl.extend(0_u32.to_be_bytes());
     chunk(&mut out, b"acTL", &actl)?;
     colours(&mut out, model, palette)?;
     let mut sequence = 0_u32;
     for (i, frame) in frames.iter().enumerate() {
+        let padded;
+        let frame = if frame.width == width && frame.height == height {
+            frame
+        } else {
+            let size = canvas_pixels.checked_mul(model.stride()).ok_or(Error::TooLarge)?;
+            let fill = if model == ColourModel::Indexed {
+                palette
+                    .and_then(|p| p.iter().position(|c| c[3] == 0))
+                    .and_then(|i| u8::try_from(i).ok())
+                    .unwrap_or(0)
+            } else {
+                0
+            };
+            let mut pixels = vec![fill; size];
+            let dx = usize::try_from((width - frame.width) / 2).map_err(|_| Error::TooLarge)?;
+            let dy = usize::try_from((height - frame.height) / 2).map_err(|_| Error::TooLarge)?;
+            let row = usize::try_from(frame.width)
+                .map_err(|_| Error::TooLarge)?
+                .checked_mul(model.stride())
+                .ok_or(Error::TooLarge)?;
+            let canvas_row = usize::try_from(width)
+                .map_err(|_| Error::TooLarge)?
+                .checked_mul(model.stride())
+                .ok_or(Error::TooLarge)?;
+            if row > 0 {
+                for (y, line) in frame.pixels.chunks_exact(row).enumerate() {
+                    let start = (y + dy) * canvas_row + dx * model.stride();
+                    pixels[start..start + row].copy_from_slice(line);
+                }
+            }
+            padded = Frame {
+                width,
+                height,
+                offset_x: 0,
+                offset_y: 0,
+                pixels,
+            };
+            &padded
+        };
         let mut fctl = sequence.to_be_bytes().to_vec();
         sequence = sequence.checked_add(1).ok_or(Error::TooLarge)?;
         fctl.extend(frame.width.to_be_bytes());

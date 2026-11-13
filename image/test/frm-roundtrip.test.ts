@@ -4,14 +4,7 @@ import path from "path";
 import { parseFrm, serializeFrm } from "@bgforge/image";
 import { corpusFiles, FALLOUT_ART } from "./fixtures.ts";
 
-// One corpus asset has a stray trailing NUL byte beyond what its own header accounts for
-// (0x3e header + frameAreaSize field = 186986 bytes, but the file on disk is 186987 bytes,
-// last byte 0x00). No other sampled corpus file (3981 more under FALLOUT_ART, plus 64 under
-// external/fallout/sfall) exhibits this - it is a data artifact on this one asset, not a
-// documented FRM field, so it is excluded from the byte-identical sweep rather than forced.
-const KNOWN_CORPUS_ARTIFACTS = new Set(["haenroha.frm"]);
-
-const frms = corpusFiles(FALLOUT_ART, ".frm").filter((f) => !KNOWN_CORPUS_ARTIFACTS.has(path.basename(f)));
+const frms = corpusFiles(FALLOUT_ART, ".frm");
 
 describe.skipIf(frms.length === 0)("FRM round-trip", () => {
     it("re-serializes a sample of real FRMs byte-for-byte", () => {

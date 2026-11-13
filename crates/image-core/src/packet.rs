@@ -28,6 +28,7 @@ pub fn pack(
         .len()
         .checked_mul(RECORD)
         .and_then(|n| n.checked_add(HEADER + palette_size))
+        .filter(|&n| n <= MAX_INFLATED_BYTES)
         .ok_or(Error::TooLarge)?;
     let total = frames.iter().filter(|f| f.readable).try_fold(payload, |n, f| {
         n.checked_add(f.frame.pixels.len())

@@ -208,3 +208,25 @@ test("reload replaces the animation, sidecar, and history", () => {
     expect(model.animation.meta.fps).toBe(makeMiniFrm().meta.fps);
     expect(asIndexedView(model.toView()).hasSidecarPal).toBe(true);
 });
+
+test("FRM undo retains opaque trailing bytes", () => {
+    const encoded = serializeFrm(makeMiniFrm());
+    const raw = new Uint8Array(encoded.length + 2);
+    raw.set(encoded);
+    raw.set([99, 0], encoded.length);
+    const model = ImageDocumentModel.fromBytes(raw, "hero.frm");
+    model.applyMetaPatch({ fps: 17 });
+    model.undo();
+    expect(model.getBytes()).toEqual(raw);
+    model.dispose();
+});
+
+test("whole PAL sidecars retain lookup tables", () => {
+    const palette = Array.from({ length: 256 }, () => ({ r: 80, g: 40, b: 20, a: 255 }));
+    const raw = new Uint8Array(33536);
+    raw.set(serializePal(palette));
+    raw[800] = 91;
+    const model = ImageDocumentModel.fromBytes(serializeFrm(makeMiniFrm()), "hero.frm", raw);
+    expect(model.sidecarBytes()).toEqual(raw);
+    model.dispose();
+});

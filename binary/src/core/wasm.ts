@@ -54,7 +54,11 @@ export class CoreError extends Error {
 
 /** One instance of the core module. Its documents live in the instance and die with it. */
 export interface Core {
-    imageOpen(bytes: Uint8Array, format: "frm" | "pal" | "png"): Outcome<ImageMetadata>;
+    imageOpen(
+        bytes: Uint8Array,
+        format: "frm" | "pal" | "png" | "directory" | "fallout-palette",
+    ): Outcome<ImageMetadata>;
+    imageCreate(bytes: Uint8Array, options: ImageEncode): ImageMetadata;
     imageFrames(handle: number, indices: readonly number[], knownRevision?: number): Uint8Array;
     imageCall<T>(handle: number, operation: ImageOperation): T;
     imageBytes(handle: number): Uint8Array;
@@ -300,7 +304,15 @@ export function createCore(exports: CoreExports): Core {
     return {
         info: () => unwrap(callJson<CoreInfo>([], () => exports.core_info())),
         imageOpen: (bytes, format) =>
-            callJson<ImageMetadata>([bytes], (p, n) => exports.image_open(p, n, { frm: 1, pal: 2, png: 3 }[format])),
+            callJson<ImageMetadata>([bytes], (p, n) =>
+                exports.image_open(p, n, { frm: 1, pal: 2, png: 3, directory: 4, "fallout-palette": 5 }[format]),
+            ),
+        imageCreate: (bytes, options) =>
+            unwrap(
+                callJson<ImageMetadata>([bytes, JSON.stringify(options)], (p, n, o, m) =>
+                    exports.image_create(p, n, o, m),
+                ),
+            ),
         imageFrames: (handle, indices, knownRevision = 0) => {
             const bytes = new Uint8Array(indices.length * 4);
             const view = new DataView(bytes.buffer);

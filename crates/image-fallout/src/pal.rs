@@ -2,6 +2,8 @@
 use image_core::{Diagnostic, Error, Palette};
 
 pub const SPEC: &str = include_str!("../spec/pal.json");
+/// Canonical Fallout VGA table; whole game PAL files can have additional lookup tables.
+pub const DEFAULT_BYTES: &[u8; 768] = include_bytes!("../data/color.pal");
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Pal {

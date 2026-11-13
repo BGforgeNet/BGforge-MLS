@@ -137,7 +137,7 @@ pub fn import_directory(files: &BTreeMap<String, Vec<u8>>) -> Result<(Animation,
             let name = format!("{}/{i:03}.png", seq.id);
             let bytes = files
                 .get(&name)
-                .ok_or_else(|| invalid("PNG directory is missing a referenced frame"))?;
+                .ok_or_else(|| Error::Invalid(format!("PNG directory is missing referenced PNG at {name}")))?;
             let decoded = Png::open(bytes.clone())?.decode()?;
             if !initialized {
                 anim.model = decoded.model;

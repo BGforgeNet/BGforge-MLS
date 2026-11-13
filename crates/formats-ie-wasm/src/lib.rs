@@ -40,6 +40,19 @@ pub unsafe extern "C" fn image_open(bytes: *const u8, len: usize, format: u32) -
     reply(IMAGES.with(|s| s.borrow_mut().open(bytes, format)))
 }
 
+/// Creates an editable model from compact metadata and owned pixel spans.
+///
+/// # Safety
+/// Both ranges must be live initialized allocations from [`alloc`].
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn image_create(bytes: *const u8, len: usize, options: *const u8, options_len: usize) -> u32 {
+    // SAFETY: the host initialized this live allocation through alloc.
+    let bytes = unsafe { input(bytes, len) };
+    // SAFETY: the host initialized this live allocation through alloc.
+    let options = unsafe { input(options, options_len) };
+    reply(IMAGES.with(|s| s.borrow_mut().create(bytes, options)))
+}
+
 /// Releases the source and tables owned by an image handle.
 #[unsafe(no_mangle)]
 pub extern "C" fn image_free(handle: u32) -> u32 {

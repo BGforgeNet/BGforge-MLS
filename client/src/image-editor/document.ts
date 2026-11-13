@@ -761,6 +761,7 @@ export class ImageEditorDocument implements vscode.CustomDocument {
     }
 
     dispose(): void {
+        this.model.dispose();
         this._onDidChangeCustomDocument.dispose();
         this._onDidRefresh.dispose();
     }

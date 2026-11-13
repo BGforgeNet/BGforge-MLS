@@ -6,6 +6,6 @@
     "unsupported": "Other bit depths, grayscale, RGB without alpha, grayscale-alpha and Adam7 remain unreadable with diagnostics. APNG imports only the default PNG image, not animation sequences.",
     "read": "Validate chunk ranges and CRCs, bounded zlib inflate, filters 0 through 4 and dimensions against the shared caps. Preserve source bytes for unchanged output.",
     "write": "Validate pixel counts and palette references. Encode canonical IHDR, PLTE/tRNS where indexed, IDAT and IEND. Compression byte identity is not required for edited images.",
-    "apng": "Export indexed or RGBA full-canvas frames with acTL, fcTL, IDAT/fdAT and monotone sequence numbers. Delay numerator/denominator and play count are explicit. Dispose none and blend source. No APNG animation import.",
+    "apng": "Export indexed or RGBA frames centered on the largest canvas with transparent padding, acTL, fcTL, IDAT/fdAT and monotone sequence numbers. Delay is 1/fps, with zero fps selecting 10; play count is zero (infinite). Dispose background and blend source. No APNG animation import.",
     "interchange": "manifestVersion 1, kind bgforge-animation, meta and sequences remain unchanged; frame paths are <sequence-id>/<index padded to at least three digits>.png."
 }

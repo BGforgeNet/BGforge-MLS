@@ -1,6 +1,6 @@
 import * as path from "path";
 import * as vscode from "vscode";
-import { type Rgba, applyCreatureColors, isRgbaAnimation } from "@bgforge/image";
+import { type Rgba, applyCreatureColors, isRgbaAnimation, prepareFrmPixels } from "@bgforge/image";
 import type { CreatureEntry } from "../ie-resources/creature-index";
 import { backupHandle, warnBackupUnreadable } from "../hot-exit-backup";
 import { SHARED_TILES_CSS, buildSharedWebviewHtml, sharedWebviewRoots } from "../webview-html";
@@ -366,6 +366,7 @@ export class ImageEditorProvider implements vscode.CustomEditorProvider<ImageEdi
                 this.post(channel, { type: "init", view: initialView(document) });
                 break;
             case "requestFrames": {
+                prepareFrmPixels(document.animation, new Set(message.indices));
                 const all = document.animation.frames;
                 // Pairs, not two lists filtered separately: the webview zips `indices` to `frames` by
                 // position, so anything that can shorten one without the other silently maps every later
