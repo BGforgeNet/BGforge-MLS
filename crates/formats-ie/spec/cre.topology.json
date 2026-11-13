@@ -31,5 +31,10 @@
         },
         { "name": "items", "struct": "item", "offsetField": "itemsOffset", "countField": "itemsCount" }
     ],
-    "itemSlots": { "offsetField": "itemSlotsOffset" }
+    "itemSlots": { "offsetField": "itemSlotsOffset" },
+    "memorizationRanges": {
+        "owner": "spellMemInfo",
+        "startField": "firstMemorizedSpellIndex",
+        "countField": "memorizedSpellCount"
+    }
 }
