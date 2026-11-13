@@ -6,12 +6,15 @@
 //! or 2 by a header byte; and a fixed block of 16-bit item slots. The encoder writes the sections in that order
 //! after the header, then the slot block, as the TypeScript writer does.
 
-use std::fmt;
-
 use crate::diagnostic::{Code, Diagnostic, Path, SectionId};
 use crate::record::{self, as_i64, no_record, outside, put, section_path, uint};
 use crate::table::{Field, Struct};
 
+mod boundary;
+mod ops;
+pub use boundary::{BoundaryDoc, create, sections};
+
+pub use crate::ie_common::Refused;
 pub use crate::record::Value;
 
 mod tables {
@@ -19,9 +22,10 @@ mod tables {
     include!(concat!(env!("OUT_DIR"), "/cre_tables.rs"));
 }
 
+use crate::ie_common::effects::{V1 as EFFECT_V1, V2 as EFFECT_V2};
 use tables::{
-    EFFECT_V1, EFFECT_V2, EFFECT_VERSION, EFFECTS_COUNT, EFFECTS_OFFSET, HEADER, ITEM, ITEM_REF_SLOT_COUNT,
-    ITEM_SLOT_COUNT, ITEM_SLOT_LABELS, ITEM_SLOTS_OFFSET, ITEMS_COUNT, ITEMS_OFFSET, KNOWN_SPELL, KNOWN_SPELLS_COUNT,
+    EFFECT_VERSION, EFFECTS_COUNT, EFFECTS_OFFSET, HEADER, ITEM, ITEM_REF_SLOT_COUNT, ITEM_SLOT_COUNT,
+    ITEM_SLOT_LABELS, ITEM_SLOTS_OFFSET, ITEMS_COUNT, ITEMS_OFFSET, KNOWN_SPELL, KNOWN_SPELLS_COUNT,
     KNOWN_SPELLS_OFFSET, MEMORIZED_SPELL, MEMORIZED_SPELLS_COUNT, MEMORIZED_SPELLS_OFFSET, SIGNATURE, SIGNATURE_FIELD,
     SPELL_MEM_INFO, SPELL_MEM_INFO_COUNT, SPELL_MEM_INFO_OFFSET, VERSION, VERSION_FIELD,
 };
@@ -47,48 +51,6 @@ const EMPTY: i64 = -1;
 pub fn slot_label(slot: usize) -> Option<&'static str> {
     ITEM_SLOT_LABELS.get(slot).copied()
 }
-
-/// Why decode refused the bytes: they are not a CRE v1.0 file this decoder reads.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum Refused {
-    /// Fewer bytes than the header.
-    TooShort {
-        /// Bytes given.
-        len: usize,
-        /// Header size.
-        need: usize,
-    },
-    /// The first four bytes are not the CRE signature.
-    Signature {
-        /// The bytes found.
-        found: Vec<u8>,
-    },
-    /// The version is not V1.0.
-    Version {
-        /// The bytes found.
-        found: Vec<u8>,
-    },
-    /// The effect-version byte is neither 0 (version 1 effects) nor 1 (version 2).
-    EffectVersion {
-        /// The value found.
-        found: i64,
-    },
-}
-
-impl fmt::Display for Refused {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::TooShort { len, need } => write!(f, "{len} bytes, the CRE header needs {need}"),
-            Self::Signature { found } => {
-                write!(f, "signature {:?}, expected \"CRE \"", found.escape_ascii().to_string())
-            }
-            Self::Version { found } => write!(f, "version {:?}, expected \"V1.0\"", found.escape_ascii().to_string()),
-            Self::EffectVersion { found } => write!(f, "effect version {found}, expected 0 or 1"),
-        }
-    }
-}
-
-impl std::error::Error for Refused {}
 
 /// A counted section of a creature.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -181,6 +143,7 @@ pub struct Doc {
     effect_version: EffectVersion,
     sections: [Records; 5],
     slots: Option<Vec<u8>>,
+    findings: Vec<Diagnostic>,
 }
 
 fn layout(section: Section, version: EffectVersion) -> &'static Struct {
@@ -203,6 +166,7 @@ fn layout(section: Section, version: EffectVersion) -> &'static Struct {
 /// [`Refused`] when the bytes are not a CRE v1.0 file.
 pub fn decode(bytes: &[u8]) -> Result<(Doc, Vec<Diagnostic>), Refused> {
     let too_short = || Refused::TooShort {
+        format: "CRE",
         len: bytes.len(),
         need: HEADER.size,
     };
@@ -216,11 +180,13 @@ pub fn decode(bytes: &[u8]) -> Result<(Doc, Vec<Diagnostic>), Refused> {
     };
     if found(&SIGNATURE_FIELD) != SIGNATURE {
         return Err(Refused::Signature {
+            expected: SIGNATURE,
             found: found(&SIGNATURE_FIELD).to_vec(),
         });
     }
     if found(&VERSION_FIELD) != VERSION {
         return Err(Refused::Version {
+            expected: VERSION,
             found: found(&VERSION_FIELD).to_vec(),
         });
     }
@@ -238,6 +204,16 @@ pub fn decode(bytes: &[u8]) -> Result<(Doc, Vec<Diagnostic>), Refused> {
         let (offset, count) = (header(offset_field)?, header(count_field)?);
         let size = layout(section, effect_version).size;
         let end = count.checked_mul(size).and_then(|len| len.checked_add(offset));
+        if count == 0 && offset > bytes.len() {
+            diagnostics.push(Diagnostic::warning(
+                Code::EmptySectionOffsetOutsideFile,
+                Some(section_path(section.id())),
+                format!(
+                    "empty {section:?} stores offset {offset:#x} outside the file ({:#x})",
+                    bytes.len()
+                ),
+            ));
+        }
         sections[section.index()] = match end {
             _ if count == 0 && IGNORE_OFFSET_OF_EMPTY_SECTION => Records::Readable {
                 stored_offset: offset,
@@ -281,6 +257,7 @@ pub fn decode(bytes: &[u8]) -> Result<(Doc, Vec<Diagnostic>), Refused> {
             effect_version,
             sections,
             slots,
+            findings: diagnostics.clone(),
         },
         diagnostics,
     ))
@@ -486,6 +463,13 @@ impl Doc {
         }
         let slots_at = at;
         let total = slots_at + ITEM_SLOTS_SIZE;
+        if total > 256 * 1024 {
+            return Err(Diagnostic::error(
+                Code::TooLarge,
+                None,
+                "CRE exceeds the 256 KiB size limit".into(),
+            ));
+        }
         for (section, computed, records) in &placed {
             let (offset_field, count_field) = section.fields();
             put(&mut header, count_field, as_i64(records.len()))?;
@@ -511,14 +495,7 @@ impl Doc {
     /// The decode findings of the encoded document plus the spec's value checks over every record, as warnings.
     #[must_use]
     pub fn validate(&self) -> Vec<Diagnostic> {
-        let bytes = match self.encode() {
-            Ok(bytes) => bytes,
-            Err(_) => return self.structural_findings(),
-        };
-        let mut found = match decode(&bytes) {
-            Ok((_, diagnostics)) => diagnostics,
-            Err(refused) => return vec![Diagnostic::error(Code::NotFormat, None, refused.to_string())],
-        };
+        let mut found = self.findings.clone();
         let header_path = |field| Path {
             section: SectionId::Header,
             index: None,
@@ -536,28 +513,6 @@ impl Doc {
                 };
                 record::value_findings(bytes, 0, table, path, &mut found);
             }
-        }
-        found
-    }
-
-    /// Decode's own findings for a document whose structure could not be encoded.
-    fn structural_findings(&self) -> Vec<Diagnostic> {
-        let mut found = Vec::new();
-        for section in SECTIONS {
-            if matches!(self.sections[section.index()], Records::Unreadable) {
-                found.push(Diagnostic::error(
-                    Code::SectionUnreadable,
-                    Some(section_path(section.id())),
-                    format!("{section:?} lies outside the file"),
-                ));
-            }
-        }
-        if self.slots.is_none() {
-            found.push(Diagnostic::error(
-                Code::SectionUnreadable,
-                Some(section_path(SectionId::ItemSlots)),
-                "the item-slot block lies outside the file".to_owned(),
-            ));
         }
         found
     }

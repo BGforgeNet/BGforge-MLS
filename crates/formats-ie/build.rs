@@ -205,12 +205,22 @@ fn cre(spec_dir: &Path) -> BuildResult<String> {
         ("knownSpell", "KNOWN_SPELL"),
         ("spellMemInfo", "SPELL_MEM_INFO"),
         ("memorizedSpell", "MEMORIZED_SPELL"),
-        ("effectV1", "EFFECT_V1"),
-        ("effectV2", "EFFECT_V2"),
         ("item", "ITEM"),
     ] {
         emit_struct(&mut out, ident, &export, name, &[])?;
     }
+    let ranges = topology
+        .get("memorizationRanges")
+        .ok_or("cre: no memorization ranges")?;
+    expect_eq(ranges, "owner", "spellMemInfo")?;
+    out += &format!(
+        "pub(crate) const MEM_START: &str = {:?};\n",
+        text(ranges, "startField")?
+    );
+    out += &format!(
+        "pub(crate) const MEM_COUNT: &str = {:?};\n",
+        text(ranges, "countField")?
+    );
 
     // The decoder reads the CRE shape: five counted sections in this order, the effect record chosen by a header
     // byte, and the fixed item-slot block. Anything else fails the build.
@@ -338,11 +348,25 @@ fn emit_struct(
         };
         let (closed_enum, domain) = value_checks(field, &format!("{name}.{field_name}"))?;
         let literal = format!(
-            "Field {{ name: {field_name:?}, offset: {offset}, kind: {}, role: Role::{role}, closed_enum: {closed_enum}, domain: {domain}, packed_mask: {packed_mask} }}",
+            "Field {{ name: {field_name:?}, offset: {offset}, kind: {}, role: Role::{role}, closed_enum: {closed_enum}, domain: {domain}, packed_mask: {packed_mask}, bit_range: None }}",
             kind(field)?
         );
         fields += &format!("        {literal},\n");
         literals.insert(field_name.to_owned(), literal);
+        if let Some(parts) = field.get("parts").and_then(Value::as_array) {
+            for part in parts {
+                let part_name = text(part, "name")?;
+                let range = array(part, "bitRange")?;
+                let start = range[0].as_u64().ok_or("invalid packed offset")?;
+                let width = range[1].as_u64().ok_or("invalid packed width")?;
+                let literal = format!(
+                    "Field {{ name: {part_name:?}, offset: {offset}, kind: {}, role: Role::{role}, closed_enum: None, domain: None, packed_mask: None, bit_range: Some(({start}, {width})) }}",
+                    kind(field)?
+                );
+                fields += &format!("        {literal},\n");
+                literals.insert(part_name.to_owned(), literal);
+            }
+        }
     }
     if next != size {
         return Err(format!("{name}: fields end at {next}, but the struct size is {size}").into());

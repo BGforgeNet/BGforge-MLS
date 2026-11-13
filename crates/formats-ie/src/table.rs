@@ -130,6 +130,8 @@ pub struct Field {
     pub domain: Option<(i64, i64)>,
     /// For a slot holding packed parts, the bits the parts cover; the canonical encoding writes the rest as zero.
     pub packed_mask: Option<i64>,
+    /// A named part of an integer slot: its bit offset and width. Other bits remain unchanged on edit.
+    pub bit_range: Option<(u32, u32)>,
 }
 
 /// A fixed-size record: the header, one ability, one effect.

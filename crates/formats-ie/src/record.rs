@@ -18,7 +18,12 @@ pub enum Value {
 pub(crate) fn read(bytes: &[u8], base: usize, field: &Field) -> Option<Value> {
     let at = base + field.offset;
     match field.kind {
-        Kind::Int(int) => int.read(bytes, at).map(Value::Int),
+        Kind::Int(int) => int.read(bytes, at).map(|value| {
+            Value::Int(match field.bit_range {
+                Some((start, width)) => (value >> start) & ((1_i64 << width) - 1),
+                None => value,
+            })
+        }),
         Kind::Chars(n) => bytes.get(at..at + n).map(|raw| {
             let end = raw.iter().position(|&byte| byte == 0).unwrap_or(n);
             Value::Chars(raw.iter().take(end).copied().collect())
@@ -68,6 +73,16 @@ pub(crate) fn restore(
     match (field.kind, value) {
         (Kind::Int(int), &Value::Int(v)) => {
             check_range(int, v).or_else(|message| refuse(Code::OutOfRange, format!("{name}: {message}")))?;
+            let v = if let Some((start, width)) = field.bit_range {
+                let mask = (1_i64 << width) - 1;
+                if !(0..=mask).contains(&v) {
+                    return refuse(Code::OutOfRange, format!("{name}: {v} does not fit {width} bits"));
+                }
+                let previous = int.read(bytes, at).ok_or_else(|| outside(path))?;
+                (previous & !(mask << start)) | (v << start)
+            } else {
+                v
+            };
             int.write(bytes, at, v).ok_or_else(|| outside(path))
         }
         (Kind::Chars(n), Value::Chars(text)) => {

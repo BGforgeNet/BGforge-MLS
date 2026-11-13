@@ -126,6 +126,9 @@ describe.skipIf(!builtArtifactsPresent([MODULE], "pnpm core:build"))("wasm core 
         const splSpec = JSON.parse(fs.readFileSync(path.join(path.dirname(SPEC), "spl.json"), "utf8")) as {
             hash: string;
         };
+        const creSpec = JSON.parse(fs.readFileSync(path.join(path.dirname(SPEC), "cre.json"), "utf8")) as {
+            hash: string;
+        };
         expect(json<CoreInfo>(reply)).toEqual({
             textSpecs: expect.any(Array),
             formats: [
@@ -153,6 +156,19 @@ describe.skipIf(!builtArtifactsPresent([MODULE], "pnpm core:build"))("wasm core 
                     sections: [
                         { id: 0, name: "header", recordSize: 8 },
                         { id: 1, name: "effects", recordSize: 264 },
+                    ],
+                },
+                {
+                    id: "cre",
+                    specHash: creSpec.hash,
+                    sections: [
+                        { id: 0, name: "header", recordSize: 724 },
+                        { id: 1, name: "knownSpells", recordSize: 12 },
+                        { id: 2, name: "spellMemInfo", recordSize: 16 },
+                        { id: 3, name: "memorizedSpells", recordSize: 12 },
+                        { id: 4, name: "effects", recordSize: 48 },
+                        { id: 5, name: "items", recordSize: 20 },
+                        { id: 6, name: "itemSlots", recordSize: 2 },
                     ],
                 },
             ],

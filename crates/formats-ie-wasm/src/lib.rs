@@ -215,7 +215,7 @@ pub unsafe extern "C" fn doc_create(format: *const u8, format_len: usize, record
         text(format).unwrap_or(""),
         with_store(|store| {
             let format = text(format)?;
-            if !matches!(format, "itm" | "spl" | "eff") {
+            if !matches!(format, "itm" | "spl" | "eff" | "cre") {
                 return Err(Failure::BadInput(format!("unknown format {format:?}")));
             }
             let records: Vec<Vec<BTreeMap<String, WireValue>>> =
@@ -229,6 +229,7 @@ pub unsafe extern "C" fn doc_create(format: *const u8, format_len: usize, record
                 })
                 .collect();
             let bytes = match format {
+                "cre" => formats_ie::cre::create(&records),
                 "eff" => formats_ie::eff::create(&records),
                 "spl" => formats_ie::spl::create(&records),
                 _ => formats_ie::itm::create(&records),

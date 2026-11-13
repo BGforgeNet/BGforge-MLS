@@ -44,6 +44,8 @@ pub enum Code {
     /// A structure operation would leave the effect ranges overlapping, out of order, or with an effect no range
     /// owns; the operation is refused.
     EffectPartition,
+    /// Memorized spells have overlapping, incomplete or out-of-bounds ownership.
+    MemorizationPartition,
     /// The file would grow past what its count and offset fields can store.
     TooLarge,
     /// The bytes are not a file of the format at all (signature, version or header size).
@@ -73,6 +75,7 @@ impl Code {
             Self::OutOfRange => "out-of-range",
             Self::Charset => "charset",
             Self::EffectPartition => "effect-partition",
+            Self::MemorizationPartition => "memorization-partition",
             Self::TooLarge => "too-large",
             Self::NotFormat => "not-format",
             Self::EnumUnknown => "enum-unknown",

@@ -43,6 +43,11 @@ pub(crate) struct Tables {
 /// Why decode refused the bytes as a file of the requested format.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Refused {
+    /// A creature's effect selector is neither v1 nor v2.
+    EffectVersion {
+        /// The selector read from the header.
+        found: i64,
+    },
     /// Fewer bytes than the header.
     TooShort {
         /// The format name.
@@ -71,6 +76,7 @@ pub enum Refused {
 impl fmt::Display for Refused {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
+            Self::EffectVersion { found } => write!(f, "effect version {found}, expected 0 or 1"),
             Self::TooShort { format, len, need } => write!(f, "{len} bytes, the {format} header needs {need}"),
             Self::Signature { found, expected } => {
                 write!(

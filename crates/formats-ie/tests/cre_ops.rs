@@ -130,11 +130,15 @@ fn a_slot_may_name_only_an_item_of_the_table() {
 }
 
 #[test]
-fn an_empty_section_stored_past_the_end_of_the_file_decodes_clean_and_encodes_in_place() {
+fn an_empty_section_stored_past_the_end_of_the_file_warns_and_encodes_in_place() {
     // ohhghst1-3 store such an offset; the TypeScript parser refuses them.
     let mut source = fixture("four-items.cre");
     source[0x2b0..0x2b4].copy_from_slice(&0x3984u32.to_le_bytes()); // memorized spells, count 0
-    let doc = doc(&source);
+    let (doc, diagnostics) = decode(&source).unwrap();
+    assert_eq!(
+        diagnostics.iter().map(|d| d.code).collect::<Vec<_>>(),
+        [Code::EmptySectionOffsetOutsideFile]
+    );
     let encoded = doc.encode().unwrap();
     let canonical = fixture("four-items.cre");
     assert_eq!(encoded[0x2b0..0x2b4], canonical[0x2b0..0x2b4]);

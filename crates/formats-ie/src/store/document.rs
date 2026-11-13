@@ -1,6 +1,7 @@
 //! Format dispatch for a journal state.
 use super::{AbilityDoc, Failure, Layout, Op, SectionLayout, SectionState, apply, layout, no_section, place, refused};
 use crate::{
+    cre,
     diagnostic::{Diagnostic, SectionId},
     eff,
     record::Value,
@@ -10,6 +11,7 @@ use crate::{
 pub(super) enum Doc {
     AbilityEffects(AbilityDoc),
     Effect(eff::Doc),
+    Creature(cre::BoundaryDoc),
 }
 
 impl Doc {
@@ -17,35 +19,41 @@ impl Doc {
         match self {
             Self::AbilityEffects(doc) => doc.format(),
             Self::Effect(_) => "eff",
+            Self::Creature(_) => "cre",
         }
     }
     pub(super) fn bytes(&self) -> &[u8] {
         match self {
             Self::AbilityEffects(doc) => doc.bytes(),
             Self::Effect(doc) => doc.bytes(),
+            Self::Creature(doc) => doc.bytes(),
         }
     }
     pub(super) fn structure_editable(&self) -> bool {
         match self {
             Self::AbilityEffects(doc) => doc.structure_editable(),
             Self::Effect(doc) => doc.readable(),
+            Self::Creature(doc) => doc.structure_editable(),
         }
     }
     pub(super) fn validate(&self) -> Vec<Diagnostic> {
         match self {
             Self::AbilityEffects(doc) => doc.validate(),
             Self::Effect(doc) => doc.validate(),
+            Self::Creature(doc) => doc.validate(),
         }
     }
     pub(super) fn encode(&self) -> Result<Vec<u8>, Diagnostic> {
         match self {
             Self::AbilityEffects(doc) => doc.encode(),
             Self::Effect(doc) => doc.encode(),
+            Self::Creature(doc) => doc.encode(),
         }
     }
     pub(super) fn layout(&self) -> Layout {
         match self {
             Self::AbilityEffects(doc) => layout(doc),
+            Self::Creature(doc) => doc.layout(),
             Self::Effect(doc) => {
                 let [header, effect] = eff::sections();
                 Layout {
@@ -69,6 +77,7 @@ impl Doc {
         match self {
             Self::AbilityEffects(doc) => doc.get(place(doc.label(), section, index)?, name),
             Self::Effect(doc) => doc.get(eff_section(section)?, index, name),
+            Self::Creature(doc) => doc.get(section, index, name),
         }
         .map_err(refused)
     }
@@ -76,12 +85,14 @@ impl Doc {
         match self {
             Self::AbilityEffects(doc) => doc.set(place(doc.label(), section, index)?, name, value),
             Self::Effect(doc) => doc.set(eff_section(section)?, index, name, value),
+            Self::Creature(doc) => doc.set(section, index, name, value),
         }
         .map_err(refused)
     }
     pub(super) fn apply(&mut self, op: &Op) -> Result<Option<usize>, Failure> {
         match self {
             Self::AbilityEffects(doc) => apply(doc, op),
+            Self::Creature(doc) => doc.apply(op),
             Self::Effect(_) => Err(Failure::BadInput(
                 "EFF has fixed records and takes no structure operations".into(),
             )),

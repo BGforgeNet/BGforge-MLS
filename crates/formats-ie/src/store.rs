@@ -7,6 +7,7 @@
 
 use std::fmt;
 
+use crate::cre;
 use crate::diagnostic::{Code, Diagnostic, SectionId, Severity};
 use crate::eff;
 use crate::ie_common::{Doc as AbilityDoc, Owner, Place, SectionInfo, SectionState, Value};
@@ -78,6 +79,11 @@ pub fn formats() -> Vec<FormatInfo> {
             id: "eff",
             spec_hash: eff::SPEC_HASH,
             sections: eff::sections().to_vec(),
+        },
+        FormatInfo {
+            id: "cre",
+            spec_hash: cre::SPEC_HASH,
+            sections: cre::sections().to_vec(),
         },
     ]
 }
@@ -558,13 +564,18 @@ fn refused(diagnostic: Diagnostic) -> Failure {
 }
 
 fn decode(format: &str, bytes: &[u8]) -> Result<(Doc, Vec<Diagnostic>), Failure> {
+    if format == "cre" {
+        return cre::BoundaryDoc::decode(bytes)
+            .map(|(doc, findings)| (Doc::Creature(doc), findings))
+            .map_err(|error| refused(Diagnostic::error(Code::NotFormat, None, error.to_string())));
+    }
     match format {
         "itm" => itm::decode(bytes).map(|(doc, findings)| (Doc::AbilityEffects(doc), findings)),
         "spl" => spl::decode(bytes).map(|(doc, findings)| (Doc::AbilityEffects(doc), findings)),
         "eff" => eff::decode(bytes).map(|(doc, findings)| (Doc::Effect(doc), findings)),
         _ => {
             return Err(Failure::BadInput(format!(
-                "unknown format {format:?}; this core opens \"itm\", \"spl\" and \"eff\""
+                "unknown format {format:?}; this core opens \"itm\", \"spl\", \"eff\" and \"cre\""
             )));
         }
     }
@@ -796,8 +807,8 @@ mod tests {
     fn open_refuses_an_unknown_format_and_bytes_that_are_not_an_itm() {
         let mut store = Store::new();
         assert_eq!(
-            bad_input(store.open("cre", ITM)),
-            "unknown format \"cre\"; this core opens \"itm\", \"spl\" and \"eff\""
+            bad_input(store.open("unknown", ITM)),
+            "unknown format \"unknown\"; this core opens \"itm\", \"spl\", \"eff\" and \"cre\""
         );
         let Err(Failure::Refused(diagnostics)) = store.open("itm", b"CRE V1.0") else {
             panic!("non-ITM bytes opened");
