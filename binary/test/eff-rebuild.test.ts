@@ -12,13 +12,11 @@
  *      identity for EFF header and body specs.
  *   3. Edit-survives: mutating a display field (body `opcode`) is reflected
  *      in the rebuilt document and round-trips to bytes.
- *   4. (Smoke) rebuildEffCanonicalDocument does not throw on a parsed result.
+ *   4. Rebuilding a parsed result succeeds without a cached document.
  */
 
 import { describe, expect, it } from "vitest";
-import { effParser } from "../src/eff";
-import { rebuildEffCanonicalDocument } from "../src/eff/canonical-reader";
-import { serializeEffCanonicalDocument } from "../src/eff/canonical-writer";
+import { effParser, effDocument, effBytes } from "../src/eff";
 import { effCanonicalDocumentSchemaPermissive } from "../src/eff/canonical-schemas";
 import { EFF_SIGNATURE, EFF_VERSION_V2 } from "../src/eff/types";
 import { walkStruct, structFromDisplay } from "../src/spec/walk-display";
@@ -77,7 +75,7 @@ describe("EFF rebuild - byte round-trip", () => {
     it("rebuild -> serialize produces the same bytes as eager -> serialize", () => {
         const minimalRaw = buildMinimalEffDoc();
         const doc = parseWithSchemaValidation(effCanonicalDocumentSchemaPermissive, minimalRaw, "minimal EFF doc");
-        const bytes = serializeEffCanonicalDocument(doc);
+        const bytes = effBytes(doc);
 
         const parsed = effParser.parse(new Uint8Array(bytes));
         expect(parsed.errors).toBeUndefined();
@@ -86,7 +84,7 @@ describe("EFF rebuild - byte round-trip", () => {
         const eagerBytes = effParser.serialize(parsed);
 
         // Rebuild path: strip document to force display-tree rebuild, then serialize.
-        const rebuiltDoc = rebuildEffCanonicalDocument({ ...parsed, document: undefined });
+        const rebuiltDoc = effDocument({ ...parsed, document: undefined });
         const rebuiltBytes = effParser.serialize({ ...parsed, document: rebuiltDoc });
 
         expect([...rebuiltBytes]).toEqual([...eagerBytes]);
@@ -143,7 +141,7 @@ describe("EFF rebuild - edit survives", () => {
     it("mutating the display tree opcode field is reflected in the rebuilt document", () => {
         const minimalRaw = buildMinimalEffDoc();
         const doc = parseWithSchemaValidation(effCanonicalDocumentSchemaPermissive, minimalRaw, "minimal EFF doc");
-        const bytes = serializeEffCanonicalDocument(doc);
+        const bytes = effBytes(doc);
         const parsed = effParser.parse(new Uint8Array(bytes));
         expect(parsed.errors).toBeUndefined();
 
@@ -166,14 +164,14 @@ describe("EFF rebuild - edit survives", () => {
         };
 
         const editedResult = { ...parsed, root: editedRoot, document: undefined };
-        const rebuilt = rebuildEffCanonicalDocument(editedResult);
+        const rebuilt = effDocument(editedResult);
         expect(rebuilt.body.opcode).toBe(7);
 
         // Serialize the rebuilt document and reparse to confirm bytes carry the edit.
-        const editedBytes = serializeEffCanonicalDocument(rebuilt);
+        const editedBytes = effBytes(rebuilt);
         const reparsed = effParser.parse(new Uint8Array(editedBytes));
         expect(reparsed.errors).toBeUndefined();
-        const reparsedDoc = rebuildEffCanonicalDocument(reparsed);
+        const reparsedDoc = effDocument(reparsed);
         expect(reparsedDoc.body.opcode).toBe(7);
     });
 });

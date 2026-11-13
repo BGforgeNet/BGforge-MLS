@@ -1,36 +1,47 @@
-/** Full EFF corpus parity, including loose overrides and BIF resources. */
+/** Core-only invariants over every installed EFF, including loose overrides and BIF resources. */
 import fs from "node:fs";
-import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { openGame } from "@bgforge/binary/archive";
 import { instantiateCore } from "../../../binary/src/core/index";
-import { compareEff, effParityTally } from "../../../binary/test/core/eff-codec-compare";
+import { CORE_MODULE, createIeInvariants, emptyTally, formatTally } from "../../../binary/test/core/ie-parity-check";
 
 const GAME = process.env.BGFORGE_IE_GAME;
 describe.skipIf(!GAME)("EFF parity on an install", () => {
-    it("compares every installed EFF field and unchanged write", async () => {
-        const core = await instantiateCore(
-            fs.readFileSync(path.resolve(import.meta.dirname, "../../../binary/wasm/formats-ie.wasm")),
-        );
+    it("opens every installed EFF and writes stable bytes", async () => {
+        const core = await instantiateCore(fs.readFileSync(CORE_MODULE));
+        const invariants = createIeInvariants(core, "eff");
         const game = openGame(GAME!);
-        const tally = effParityTally();
+        const tally = emptyTally();
         const missing: string[] = [];
+        let truncated = 0;
         try {
             const files = game
                 .list()
                 .filter((r) => r.ext === "eff")
                 .sort((a, b) => (a.resref < b.resref ? -1 : a.resref > b.resref ? 1 : 0));
             for (const ref of files) {
-                if (game.canRead(ref.resref, ref.type))
-                    compareEff(core, `${ref.resref}.eff`, game.read(ref.resref, ref.type), tally);
-                else missing.push(`${ref.resref}.eff (${ref.bif})`);
+                const label = `${ref.resref.toLowerCase()}.eff`;
+                if (!game.canRead(ref.resref, ref.type)) {
+                    missing.push(`${label} (${ref.bif})`);
+                    continue;
+                }
+                const bytes = game.read(ref.resref, ref.type);
+                // BGEE ships this effect one byte short. It opens with findings and cannot be saved.
+                const expectedTruncation = label === "spandead.eff" && bytes.length === 271;
+                const allowed = new Map<string, string>();
+                if (expectedTruncation) {
+                    allowed.set(label, "The final effect byte is absent");
+                    truncated++;
+                }
+                invariants.check(label, bytes, tally, allowed);
             }
-            process.stdout.write(`EFF parity ${JSON.stringify({ listed: files.length, missing, ...tally })}\n`);
+            process.stdout.write(`${formatTally("EFF", GAME!, tally)}\nMissing: ${JSON.stringify(missing)}\n`);
             expect(tally.files).toBe(files.length - missing.length);
             expect(tally.files).toBeGreaterThan(0);
             expect(tally.failures).toEqual([]);
-            expect(tally.oneSidedRefusals).toBe(0);
-            expect(tally.writes).toBe(tally.tsOpened);
+            expect(tally.refused).toBe(0);
+            expect(tally.gracefulRead).toBe(truncated);
+            expect(tally.writesCompared + tally.gracefulRead).toBe(tally.opened);
         } finally {
             game.close();
         }

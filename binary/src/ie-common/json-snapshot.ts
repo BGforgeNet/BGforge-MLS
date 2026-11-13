@@ -34,6 +34,8 @@ export interface IeJsonSnapshotConfig<Snap> {
      * The thunk is invoked on first load.
      */
     readonly getParser: () => BinaryParser;
+    /** The persisted data to compare when informational findings are recomputed during load. */
+    readonly comparableSnapshot?: (snapshot: Snap) => unknown;
 }
 
 export interface IeLoadedJsonSnapshot<Snap> {
@@ -73,7 +75,8 @@ export function createIeJsonSnapshot<Snap>(config: IeJsonSnapshotConfig<Snap>): 
             throw new Error(`Canonical ${formatLabel} snapshot did not round-trip: ${reparsed.errors[0]}`);
         }
         const reparsedSnapshot = createSnapshot(reparsed);
-        if (JSON.stringify(snapshot) !== JSON.stringify(reparsedSnapshot)) {
+        const comparable = config.comparableSnapshot ?? ((value: Snap) => value);
+        if (JSON.stringify(comparable(snapshot)) !== JSON.stringify(comparable(reparsedSnapshot))) {
             throw new Error(`Canonical ${formatLabel} snapshot did not round-trip semantically`);
         }
         return { snapshot, bytes, parseResult: reparsed };

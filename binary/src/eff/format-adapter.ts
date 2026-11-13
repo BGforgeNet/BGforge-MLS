@@ -1,6 +1,6 @@
 import type { BinaryFormatAdapter } from "../format-adapter";
 import type { ParseOptions, ParseResult } from "../types";
-import { rebuildEffCanonicalDocument } from "./canonical";
+import { effDocument } from "./core";
 import {
     buildCanonicalEffJsonSnapshot,
     createCanonicalEffJsonSnapshot,
@@ -46,7 +46,7 @@ export const effFormatAdapter: BinaryFormatAdapter = {
     },
 
     rebuildCanonicalDocument(parseResult: ParseResult) {
-        return rebuildEffCanonicalDocument(parseResult);
+        return effDocument(parseResult);
     },
 
     toSemanticFieldKey(segments: readonly string[]): string | undefined {

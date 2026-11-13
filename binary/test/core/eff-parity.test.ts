@@ -6,8 +6,8 @@ import { beforeAll, describe, expect, test } from "vitest";
 import { instantiateCore, type Core } from "../../src/core/index";
 import { effHeaderSpec } from "../../src/eff/specs/header";
 import { effBodySpecAnnotated } from "../../src/eff/specs/body.overrides";
-import { compareEff, effParityTally } from "./eff-codec-compare";
 import goldens from "./eff-goldens.json";
+import { createIeInvariants, emptyTally } from "./ie-parity-check";
 
 const ROOT = path.resolve(import.meta.dirname, "../../..");
 const hash = (bytes: Uint8Array | string) => createHash("sha256").update(bytes).digest("hex");
@@ -40,11 +40,13 @@ describe("EFF golden parity", () => {
             doc.free();
         }
     });
-    test("compares both codecs over every fixture", () => {
-        const tally = effParityTally();
+    test("opens and stably writes every fixture through the core", () => {
+        const invariants = createIeInvariants(core, "eff");
+        const tally = emptyTally();
         for (const golden of goldens)
-            compareEff(core, golden.file, fs.readFileSync(path.join(ROOT, golden.file)), tally);
+            invariants.check(golden.file, fs.readFileSync(path.join(ROOT, golden.file)), tally, new Map());
         expect(tally.failures).toEqual([]);
-        expect(tally.writes).toBe(goldens.length);
+        expect(tally.writesCompared).toBe(goldens.length);
+        expect(tally.refused).toBe(0);
     });
 });
