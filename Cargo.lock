@@ -1935,6 +1935,7 @@ name = "scripts-ie"
 version = "0.0.0"
 dependencies = [
  "cc",
+ "formats-ie",
  "tree-sitter",
  "tree-sitter-language",
 ]

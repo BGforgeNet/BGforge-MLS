@@ -5,6 +5,9 @@ set -eu -o pipefail
 # shellcheck source=scripts/esbuild-lib.sh
 source "$(dirname "$0")/esbuild-lib.sh"
 
+# Node entry points share the module shipped with the standalone server's files.
+core_flags=(--define:CORE_WASM_EXTERNAL=true --inject:./binary/src/core/node-bytes.ts)
+
 # Build client extension bundle. Forwards args (--sourcemap, --minify, --watch) to esbuild.
 # The __imu shim is needed because the compiled-script editor loads web-tree-sitter to compile a saved
 # script, and its Emscripten glue resolves paths through import.meta.url - which esbuild's CJS output
@@ -17,19 +20,18 @@ esbuild ./client/src/extension.ts \
     --platform=node \
     --banner:js="$imu_banner" \
     "$imu_define" \
+    "${core_flags[@]}" '--define:CORE_WASM_FILE="../../server/out/formats-ie.wasm"' \
     "$@"
 
 # Binary-editor worker bundle (runs in the extension host via worker_threads).
-# The .wasm loader embeds the core's module as bytes where the worker imports it; it fires only on a real import.
-# Embedded as base64; without a target esbuild decodes it with Uint8Array.fromBase64, which the host's Node lacks.
+# The worker reads the same installed core module as the extension host and server.
 esbuild ./client/src/binary-editor/worker.ts \
     --bundle \
     --outfile=client/out/binary-editor/worker.js \
     --external:vscode \
     --format=cjs \
     --platform=node \
-    --loader:.wasm=binary \
-    --supported:from-base64=false \
+    "${core_flags[@]}" '--define:CORE_WASM_FILE="../../../server/out/formats-ie.wasm"' \
     "$@"
 
 # Gallery worker bundle (thumbnail decode off the extension host, also via worker_threads).
@@ -39,6 +41,7 @@ esbuild ./client/src/gallery/worker.ts \
     --external:vscode \
     --format=cjs \
     --platform=node \
+    "${core_flags[@]}" '--define:CORE_WASM_FILE="../../../server/out/formats-ie.wasm"' \
     "$@"
 
 # Copy codicons font assets for webview usage

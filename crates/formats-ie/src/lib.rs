@@ -9,6 +9,7 @@
 pub mod are;
 pub mod cre;
 pub mod diagnostic;
+pub mod ids;
 pub mod ie_common;
 mod inplace;
 pub mod itm;
@@ -18,3 +19,4 @@ pub mod spl;
 pub mod sto;
 pub mod store;
 pub mod table;
+pub mod text_resource;

@@ -2,6 +2,10 @@
 
 ## 3.20.0
 
+### Infinity Engine
+
+- IDS lookups and script symbols share the Rust core, preserving aliases, animation codes and legacy text decoding.
+
 ### Fallout SSL
 
 - The built-in compiler keeps a macro's expansion apart from a token it would join: `a-N` under `#define N -1`

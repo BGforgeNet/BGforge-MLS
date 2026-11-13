@@ -14,6 +14,7 @@ export default defineConfig({
         // Map the workspace package to its source so vitest can import it
         // without requiring a build step (mirrors vitest.config.mts).
         alias: {
+            "@bgforge/binary/core": path.resolve(import.meta.dirname, "../binary/src/core/index.ts"),
             "@bgforge/bcs": path.resolve(import.meta.dirname, "../compilers/bcs/src/index.ts"),
             "@bgforge/binary/archive": path.resolve(import.meta.dirname, "../binary/src/archive/index.ts"),
             "@bgforge/format/internal": path.resolve(import.meta.dirname, "../format/src/internal.ts"),

@@ -11,10 +11,13 @@ set -eu -o pipefail
 # shellcheck source=scripts/esbuild-lib.sh
 source "$(dirname "$0")/esbuild-lib.sh"
 
+core_flags=(--define:CORE_WASM_EXTERNAL=true --inject:./binary/src/core/node-bytes.ts '--define:CORE_WASM_FILE="formats-ie.wasm"')
+
 esbuild ./server/src/server.ts --bundle --outfile=server/out/server.js \
     --external:vscode --external:esbuild-wasm --format=cjs --platform=node \
     --banner:js="$imu_banner_with_shebang" \
     "$imu_define" \
+    "${core_flags[@]}" \
     "$@"
 
 # The SSL compile worker is a second entry point, not part of the server bundle: a worker thread is
@@ -24,6 +27,7 @@ esbuild ./server/src/fallout-ssl/compile-worker.ts --bundle --outfile=server/out
     --external:vscode --external:esbuild-wasm --format=cjs --platform=node \
     --banner:js="$imu_banner" \
     "$imu_define" \
+    "${core_flags[@]}" \
     "$@"
 
 # The shared ts-morph worker, a third entry point for the same reason: a worker thread is started from
@@ -44,11 +48,15 @@ esbuild ./server/src/worker/ts-morph-worker.ts --bundle --outfile=server/out/ts-
     --external:vscode --external:esbuild-wasm --format=cjs --platform=node \
     --banner:js="$imu_banner" \
     "$imu_define" \
+    "${core_flags[@]}" \
     "$@"
 
 # The WebAssembly compiler's wrapper. Copied rather than bundled: it is forked as a file. It must sit beside
 # server.js, which is where ssl_compiler.ts looks for it - the same relative path that finds it next to the source.
 cp server/src/sslc/sslc-wrapper.mjs server/out/
+
+# The extension's Node bundles use this same file. It also travels in the standalone server package.
+cp binary/wasm/formats-ie.wasm server/out/formats-ie.wasm
 
 # The compiler itself, copied from its dev dependency into the bundle directory. It is a GitHub-release tarball,
 # not a registry package, and pnpm refuses such a dependency inside an installed package by default, so the

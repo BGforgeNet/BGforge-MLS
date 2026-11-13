@@ -13,6 +13,7 @@
         "rootDir": "..",
         "tsBuildInfoFile": "../tmp/server.tsbuildinfo",
         "paths": {
+            "@bgforge/binary/core": ["../binary/src/core/index.ts"],
             "@bgforge/bcs": ["../compilers/bcs/src/index.ts"],
             "@bgforge/binary/archive": ["../binary/src/archive/index.ts"],
             "@bgforge/format": ["../format/src/index.ts"],

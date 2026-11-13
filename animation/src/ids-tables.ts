@@ -6,6 +6,8 @@
  * a second parser with its own idea of which row wins.
  */
 
+import { defaultCore } from "@bgforge/binary/core";
+
 /**
  * `<hex id> <symbol> <comment>` per line, after a leading `IDS` line, latin-1.
  *
@@ -13,13 +15,9 @@
  * `ANIMATE.IDS` gives it a descriptive name, and the same id has a different symbol in each.
  */
 export function readIdsCodes(bytes: Uint8Array): Map<number, string> {
-    const codes = new Map<number, string>();
-    for (const line of new TextDecoder("latin1").decode(bytes).split(/\r?\n/)) {
-        const [id, code] = line.trim().split(/\s+/);
-        if (id === undefined || code === undefined) continue;
-        const value = Number.parseInt(id, 16);
-        // The first key wins: an install can name one id twice, and the earlier row is the one it ships for.
-        if (Number.isFinite(value) && /^0x/i.test(id) && !codes.has(value)) codes.set(value, code.toUpperCase());
-    }
-    return codes;
+    const decoded = defaultCore().textRead(bytes, { format: "ids", profile: "animation" });
+    const result = new Map<number, string>();
+    // The boundary's value/name arrays have the same length and already contain only the first code.
+    for (let i = 0; i < decoded.values.length; i++) result.set(decoded.values[i]!, decoded.names[i]!);
+    return result;
 }

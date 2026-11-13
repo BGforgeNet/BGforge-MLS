@@ -7,8 +7,7 @@
         "tsBuildInfoFile": "../tmp/animation-lib.tsbuildinfo",
         "paths": {
             "@bgforge/animation": ["./src/index.ts"],
-            // Test-only: the corpus suites open a real install. `src/` reads a game through the
-            // structural `GameHandle` and never imports this.
+            // Archive access is test-only; production IDS decoding uses the core subpath.
             "@bgforge/binary": ["../binary/src/index.ts"],
             "@bgforge/binary/core": ["../binary/src/core/index.ts"],
             "@bgforge/image": ["../image/src/index.ts"],

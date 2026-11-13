@@ -1,0 +1,50 @@
+{
+    "format": "ids",
+    "version": 1,
+    "read": "Every input opens. Empty and header-only files are valid. Bad rows are retained with diagnostics.",
+    "archive": {
+        "encoding": "windows-1252",
+        "xor": "Decrypt the body after an FFFF prefix with the repeating Infinity Engine key.",
+        "lines": "LF or CRLF. Trim ECMAScript whitespace. A lone CR within a name invalidates the row.",
+        "header": "Optional IDS signature and count. Neither enters the values.",
+        "value": "An integer-valued finite ECMAScript Number; retain its original spelling.",
+        "name": "The entire nonempty trimmed remainder, including spaces and signature arguments.",
+        "duplicates": "Keep every row in order. Last-name lookup chooses the last row. Aliases group by first-seen value."
+    },
+    "animation": {
+        "encoding": "windows-1252 without decryption",
+        "value": "Require 0x or 0X; parse the hexadecimal prefix as parseInt does.",
+        "name": "Uppercase the second whitespace-separated token.",
+        "duplicates": "The first code for a value wins."
+    },
+    "native": "Script symbols use signed 64-bit prefixed integers and decimal integers with magnitude below 9e15.",
+    "spans": "Zero-based lines and UTF-16 columns, end exclusive; byte offsets include the encryption prefix.",
+    "write": "No IDS consumer writes. The original bytes remain available unchanged.",
+    "cases": [
+        {
+            "profile": "archive",
+            "text": "IDS V1.0\r\n2\r\n8 Dialogue(O:Object*)\r\n8 Dialog(O:Object*)\r\n",
+            "entries": [
+                [8, "Dialogue(O:Object*)"],
+                [8, "Dialog(O:Object*)"]
+            ]
+        },
+        {
+            "profile": "archive",
+            "text": "3 Arrow Exploding\n1e20 LARGE\n-0x10 bad\n",
+            "entries": [
+                [3, "Arrow Exploding"],
+                [1e20, "LARGE"]
+            ]
+        },
+        {
+            "profile": "animation",
+            "text": "0x10 chmc comment\n0x10 CHMB\n16 DECIMAL\n0x11tail ab\n",
+            "entries": [
+                [16, "CHMC"],
+                [17, "AB"]
+            ]
+        },
+        { "profile": "archive", "text": "", "entries": [] }
+    ]
+}

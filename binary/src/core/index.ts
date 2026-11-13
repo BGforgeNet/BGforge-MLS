@@ -21,6 +21,10 @@ export type {
     Section,
     SectionInfo,
     Severity,
+    TextReadOptions,
+    TextReadResult,
+    IdsReadResult,
+    TextSpan,
     Value,
 } from "./boundary";
 export { CoreError, createCore, instantiateCore } from "./wasm";

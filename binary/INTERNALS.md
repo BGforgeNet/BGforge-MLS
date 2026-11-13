@@ -613,7 +613,8 @@ Rust side guarantees. `src/core/wasm.ts` is the TypeScript side of it, published
 
 - **Getting the module.** `pnpm core:build` (also the first step of `pnpm build`) writes
   `binary/wasm/formats-ie.wasm` and its generated embedded representation, both gitignored. The package bundles
-  that representation; `defaultCore()` creates one synchronous instance per JS realm. A host can instead pass
+  that representation; extension Node bundles load one shared `server/out/formats-ie.wasm` instead.
+  The standalone server carries this file too. `defaultCore()` creates one synchronous instance per JS realm. A host can instead pass
   module bytes to `instantiateCore`, or wrap an export table with `createCore`. The module takes no imports.
 - **What crosses.** Bytes and UTF-8 JSON, copied into module memory per call and out of it before the next. A
   string field's value crosses as its bytes (`chars`), not as text.
@@ -623,6 +624,12 @@ Rust side guarantees. `src/core/wasm.ts` is the TypeScript side of it, published
 - **Shared format machinery.** `crates/formats-ie/src/ie_common.rs` owns header, ability and v1 effect records,
   including effect lists owned by the header or an ability. `itm.rs` and `spl.rs` supply generated spec tables
   and format identity. Decode, validation, mutations and encoding share this implementation.
+- **Text resources.** `text_read` receives a file and explicit consumer options, and returns ordered IDS values
+  and names in parallel arrays with recoverable diagnostics. `ids.rs` owns numeric and duplicate policies;
+  `text_resource.rs` owns XOR, Windows-1252 and byte-to-UTF-16 source positions. Archive adapters form both cached
+  maps from one result. Animation preserves its hexadecimal, first-code policy. Native script compilation uses
+  the same library with its signed integer domain. The specification and conformance cases live under
+  `crates/formats-ie/spec/`; `core_info.textSpecs` exports the exact compiled declaration for the guard test.
 - **The library and CLI on it.** `itmParser` and `splParser` open temporary core documents, project readable records
   through their format trees, and free them. Serialization constructs records in Rust from the snapshot projection and
   writes them canonically. The adapter maps compatibility operations to boundary operations.

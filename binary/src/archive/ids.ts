@@ -5,7 +5,28 @@
  * BG2's SNDSLOT.IDS disagree on most sound slots, and mods extend these tables.
  */
 
-import { decodeTextResource } from "./text-resource";
+import { defaultCore } from "../core/runtime";
+
+/** Related installed-table views share one core decode and its encoding warning count. */
+export function readIdsViews(bytes: Uint8Array): {
+    last: Map<number, string>;
+    all: Map<number, string[]>;
+    nonAscii: number;
+} {
+    const decoded = defaultCore().textRead(bytes, { format: "ids", profile: "archive" });
+    const all = new Map<number, string[]>();
+    const last = new Map<number, string>();
+    for (let i = 0; i < decoded.values.length; i++) {
+        // The boundary's value/name arrays have the same length.
+        const value = decoded.values[i]!;
+        const name = decoded.names[i]!;
+        last.set(value, name);
+        const previous = all.get(value);
+        if (previous) previous.push(name);
+        else all.set(value, [name]);
+    }
+    return { last, all, nonAscii: decoded.source.nonAscii };
+}
 
 /**
  * Every row of an IDS resource, keyed by value, in file order.
@@ -18,7 +39,11 @@ import { decodeTextResource } from "./text-resource";
  */
 export function parseIdsAll(bytes: Uint8Array): Map<number, string[]> {
     const table = new Map<number, string[]>();
-    for (const [value, name] of idsRows(bytes)) {
+    const decoded = defaultCore().textRead(bytes, { format: "ids", profile: "archive" });
+    for (let i = 0; i < decoded.values.length; i++) {
+        // The boundary's value/name arrays have the same length.
+        const value = decoded.values[i]!;
+        const name = decoded.names[i]!;
         const rows = table.get(value);
         if (rows === undefined) table.set(value, [name]);
         else rows.push(name);
@@ -37,25 +62,9 @@ export function parseIdsAll(bytes: Uint8Array): Map<number, string[]> {
  * genuinely differ reads `parseIdsAll` and decides from the record it holds.
  */
 export function parseIds(bytes: Uint8Array): Map<number, string> {
-    return new Map(idsRows(bytes));
-}
-
-function* idsRows(bytes: Uint8Array): Generator<[number, string]> {
-    const text = decodeTextResource(bytes);
-    for (const line of text.split(/\r?\n/)) {
-        // Two columns, value then identifier (IESDP ids.htm), the identifier running to end of line: MISSILE.IDS
-        // names projectiles in prose ("3 Arrow Exploding") and TRIGGER.IDS writes signatures whose parameter
-        // names carry spaces, so a first-token-only read drops those rows instead of shortening them. The header
-        // lines - a file identifier such as "IDS V1.0" and an entry count - still fail this shape, the first on
-        // its non-numeric value and the second on having no second column.
-        // Trimmed first: a lazy `.*?` directly against a trailing `\s*$` lets a run of spaces split
-        // between the two quantifiers in polynomially many ways (CodeQL js/polynomial-redos).
-        const trimmed = line.trim();
-        const match = /^(\S+)\s+(\S.*)$/.exec(trimmed);
-        const name = match?.[2];
-        if (match === null || name === undefined) continue;
-        const value = Number(match[1]);
-        if (!Number.isInteger(value)) continue;
-        yield [value, name];
-    }
+    const decoded = defaultCore().textRead(bytes, { format: "ids", profile: "archive" });
+    const result = new Map<number, string>();
+    // The boundary's value/name arrays have the same length.
+    for (let i = 0; i < decoded.values.length; i++) result.set(decoded.values[i]!, decoded.names[i]!);
+    return result;
 }

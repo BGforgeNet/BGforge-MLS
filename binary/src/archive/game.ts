@@ -17,7 +17,7 @@ import { atomicWriteFileSync, fileSource } from "./byte-source";
 import { detectGameIdentity, refineGameFlavour, type GameIdentity } from "./game-type";
 import { parseKey, type KeyIndex } from "./key";
 import { RESOURCE_TYPE_TIS, resourceTypeCode, resourceTypeExt } from "./resource-type";
-import { parseIds, parseIdsAll } from "./ids";
+import { readIdsViews } from "./ids";
 import { nonAsciiByteCount } from "./text-resource";
 import { parse2daRowNames, parse2daTable, type TwoDaTable } from "./two-da";
 import { openTlk, type Tlk } from "./tlk";
@@ -415,8 +415,7 @@ export function openGame(gameDir: string, options: OpenGameOptions = {}): Game {
     const baseIdentity = detectGameIdentity(key);
     const tlkEncoding = options.encoding ?? (baseIdentity.edition === "ee" ? "utf-8" : "windows-1252");
     const tlkCache = new Map<"male" | "female", Tlk | null>();
-    const idsCache = new Map<string, TableEntry<ReadonlyMap<number, string>>>();
-    const idsAllCache = new Map<string, TableEntry<ReadonlyMap<number, readonly string[]>>>();
+    const idsCache = new Map<string, TableEntry<ReturnType<typeof readIdsViews>>>();
     const twoDaCache = new Map<string, TableEntry<ReadonlyMap<number, string>>>();
     const twoDaTableCache = new Map<string, TableEntry<TwoDaTable>>();
 
@@ -433,6 +432,7 @@ export function openGame(gameDir: string, options: OpenGameOptions = {}): Game {
         resref: string,
         resType: number,
         parse: (bytes: Uint8Array) => T,
+        encodingCount?: (table: T) => number,
     ): T | undefined {
         const cacheKey = resref.toLowerCase();
         let entry = cache.get(cacheKey);
@@ -442,14 +442,15 @@ export function openGame(gameDir: string, options: OpenGameOptions = {}): Game {
             } else {
                 try {
                     const bytes = readResource(resref, resType);
-                    const nonAscii = nonAsciiByteCount(bytes);
+                    const table = parse(bytes);
+                    const nonAscii = encodingCount ? encodingCount(table) : nonAsciiByteCount(bytes);
                     if (nonAscii > 0) {
                         const name = `${resref.toUpperCase()}.${(resourceTypeExt(resType) ?? "").toUpperCase()}`;
                         options.onWarning?.(
                             `${name} holds ${nonAscii} byte(s) outside ASCII; read as windows-1252, which may not be its codepage`,
                         );
                     }
-                    entry = { table: parse(bytes) };
+                    entry = { table };
                 } catch (error) {
                     const name = `${resref.toUpperCase()}.${(resourceTypeExt(resType) ?? "").toUpperCase()}`;
                     const reason = error instanceof Error ? error.message : String(error);
@@ -786,10 +787,10 @@ export function openGame(gameDir: string, options: OpenGameOptions = {}): Game {
             return entry ?? undefined;
         },
         ids(resref) {
-            return cachedTable(idsCache, resref, IDS_RESTYPE, parseIds);
+            return cachedTable(idsCache, resref, IDS_RESTYPE, readIdsViews, (table) => table.nonAscii)?.last;
         },
         idsAll(resref) {
-            return cachedTable(idsAllCache, resref, IDS_RESTYPE, parseIdsAll);
+            return cachedTable(idsCache, resref, IDS_RESTYPE, readIdsViews, (table) => table.nonAscii)?.all;
         },
         twoDa(resref) {
             return cachedTable(twoDaCache, resref, TWO_DA_RESTYPE, parse2daRowNames);

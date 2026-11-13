@@ -360,13 +360,13 @@ importers:
 
   animation:
     dependencies:
+      '@bgforge/binary':
+        specifier: workspace:*
+        version: link:../binary
       '@bgforge/image':
         specifier: workspace:*
         version: link:../image
     devDependencies:
-      '@bgforge/binary':
-        specifier: workspace:*
-        version: link:../binary
       '@bgforge/shared':
         specifier: workspace:*
         version: link:../shared

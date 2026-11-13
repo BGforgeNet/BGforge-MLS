@@ -1,6 +1,6 @@
 #!/bin/bash
 
-# Builds the Rust core for wasm32 (crates/formats-ie-wasm) with the size-optimized profile and copies the module to
+# Builds the Rust core for wasm32 (crates/formats-ie-wasm) with the configured wasm profile and copies the module to
 # binary/wasm/formats-ie.wasm, where the TypeScript hosts and the smoke test load it. The copy is gitignored and
 # built locally.
 set -eu -o pipefail

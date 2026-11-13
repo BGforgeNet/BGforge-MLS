@@ -24,6 +24,22 @@ use formats_ie::itm::{SectionState, Value, decode};
 use formats_ie::store::{self, Failure, Op, Store};
 use serde::{Deserialize, Serialize};
 
+mod text_api;
+
+/// Reads a complete text resource with the requested consumer policy. Returns views and source diagnostics.
+///
+/// # Safety
+///
+/// Both ranges must be live allocations initialized through [`alloc`].
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn text_read(bytes: *const u8, len: usize, options: *const u8, options_len: usize) -> u32 {
+    // SAFETY: both ranges follow the allocation contract above.
+    let bytes = unsafe { input(bytes, len) };
+    // SAFETY: both ranges follow the allocation contract above.
+    let options = unsafe { input(options, options_len) };
+    reply(text_api::read(bytes, options))
+}
+
 thread_local! {
     static OUT: RefCell<Vec<u8>> = const { RefCell::new(Vec::new()) };
     static STORE: RefCell<Store> = const { RefCell::new(Store::new()) };
@@ -139,7 +155,10 @@ pub extern "C" fn core_info() -> u32 {
                 .collect(),
         })
         .collect();
-    reply(json(&WireCoreInfo { formats }))
+    reply(json(&WireCoreInfo {
+        formats,
+        text_specs: [formats_ie::ids::SPEC],
+    }))
 }
 
 /// Opens the bytes `bytes..bytes + len` as a document of the format named by the UTF-8 `format..format +
@@ -467,6 +486,8 @@ fn wire_diagnostics(diagnostics: &[Diagnostic]) -> Vec<WireDiagnostic> {
 #[derive(Debug, Serialize)]
 struct WireCoreInfo {
     formats: Vec<WireFormat>,
+    #[serde(rename = "textSpecs")]
+    text_specs: [&'static str; 1],
 }
 
 #[derive(Debug, Serialize)]

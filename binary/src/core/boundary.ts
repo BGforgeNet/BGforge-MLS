@@ -89,6 +89,7 @@ export interface CoreExports {
     out_ptr(): number;
     out_len(): number;
     core_info(): Status;
+    text_read(bytes: number, len: number, options: number, optionsLen: number): Status;
     doc_open(bytes: number, len: number, format: number, formatLen: number): Status;
     /** Creates from JSON Records. Raw chars and ownership survive; derived offsets/counts are recomputed. */
     doc_create(format: number, formatLen: number, records: number, len: number): Status;
@@ -120,6 +121,8 @@ export interface CoreExports {
 /** `core_info()`: the formats this build serves. */
 export interface CoreInfo {
     readonly formats: readonly FormatInfo[];
+    /** Exact declarative text specifications compiled into the module. */
+    readonly textSpecs: readonly string[];
 }
 
 export interface FormatInfo {
@@ -184,7 +187,35 @@ export interface Diagnostic {
     readonly message: string;
     /** Absent for a finding about the whole file. */
     readonly path?: DiagnosticPath;
+    /** Text resources use source positions instead of record paths. */
+    readonly span?: TextSpan;
 }
+
+/** End-exclusive decoded-source range. Columns are LSP UTF-16 units; bytes include any XOR prefix. */
+export interface TextSpan {
+    readonly start: { readonly line: number; readonly character: number };
+    readonly end: { readonly line: number; readonly character: number };
+    readonly byteStart: number;
+    readonly byteEnd: number;
+}
+
+/** One policy selects a whole-file projection, never a token or cell query. */
+export type TextReadOptions = { readonly format: "ids"; readonly profile: "archive" | "animation" };
+
+/** Opened text projection. Damaged rows appear in diagnostics beside the readable entries. */
+export interface IdsReadResult {
+    readonly format: "ids";
+    readonly specVersion: number;
+    readonly source: { readonly encoding: "windows-1252"; readonly encrypted: boolean; readonly nonAscii: number };
+    /** Parallel arrays preserve row order without allocating a JSON pair for each entry. */
+    readonly values: readonly number[];
+    readonly names: readonly string[];
+    readonly diagnostics: readonly Diagnostic[];
+}
+
+export type TextReadResult<O extends TextReadOptions = TextReadOptions> = O extends { readonly format: "ids" }
+    ? IdsReadResult
+    : never;
 
 export interface DiagnosticPath {
     readonly section: number;

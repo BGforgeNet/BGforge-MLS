@@ -136,6 +136,7 @@ describe.skipIf(!builtArtifactsPresent([MODULE], "pnpm core:build"))("wasm core 
             hash: string;
         };
         expect(core.info()).toEqual({
+            textSpecs: expect.any(Array),
             formats: [
                 {
                     id: "itm",

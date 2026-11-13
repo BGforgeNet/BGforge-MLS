@@ -161,7 +161,7 @@ const config: KnipConfig = {
             // paths, so list it explicitly - same treatment the server's copy had while the mutation
             // scope lived there.
             // test/tools/ holds the spec exporter, run through the root `spec-export` script.
-            entry: ["vitest.mutation.config.ts", "test/**/*.test.ts", "test/tools/*.ts"],
+            entry: ["vitest.mutation.config.ts", "test/**/*.test.ts", "test/tools/*.ts", "src/core/node-bytes.ts"],
             ignoreDependencies: sharedCliDependencies,
         },
         image: {

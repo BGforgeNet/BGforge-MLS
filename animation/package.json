@@ -43,10 +43,10 @@
         "test": "vitest run --config vitest.config.ts"
     },
     "dependencies": {
+        "@bgforge/binary": "workspace:*",
         "@bgforge/image": "workspace:*"
     },
     "devDependencies": {
-        "@bgforge/binary": "workspace:*",
         "@bgforge/shared": "workspace:*",
         "@types/node": "catalog:",
         "tsdown": "catalog:",

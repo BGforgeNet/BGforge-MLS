@@ -19,6 +19,8 @@ import {
     type OpResult,
     type Opened,
     type Records,
+    type TextReadOptions,
+    type TextReadResult,
     type Value,
 } from "./boundary";
 
@@ -45,6 +47,8 @@ export class CoreError extends Error {
 export interface Core {
     /** The formats this build serves. */
     info(): CoreInfo;
+    /** A complete text file in one call, including recoverable source diagnostics. */
+    textRead<O extends TextReadOptions>(input: Uint8Array, options: O): TextReadResult<O>;
     /** Opens `bytes` as a document of `format` (a `FormatInfo.id`); refused only for bytes that are not the format. */
     open(bytes: Uint8Array, format: string): Outcome<CoreDoc>;
     /** Constructs wire records, preserving raw chars. Refuses wrong shapes, widths, identity or oversized data. */
@@ -139,23 +143,38 @@ export function createCore(exports: CoreExports): Core {
      * Copies each input into module memory, calls with each one's address and length in turn, frees the inputs and
      * copies the output out: the next call replaces the output, and memory growth detaches every view over it.
      */
-    function call(inputs: readonly Uint8Array[], run: (...args: number[]) => Status): Outcome<Uint8Array> {
-        const blocks = inputs.map((input): [number, number] => {
-            const at = exports.alloc(input.length);
-            if (at === 0 && input.length > 0) {
-                throw new Error(`the core could not allocate ${input.length} bytes for an input`);
+    function call(inputs: readonly (Uint8Array | string)[], run: (...args: number[]) => Status): Outcome<Uint8Array>;
+    function call<T>(
+        inputs: readonly (Uint8Array | string)[],
+        run: (...args: number[]) => Status,
+        read: (out: Uint8Array) => T,
+    ): Outcome<T>;
+    function call<T>(
+        inputs: readonly (Uint8Array | string)[],
+        run: (...args: number[]) => Status,
+        read?: (out: Uint8Array) => T,
+    ): Outcome<Uint8Array | T> {
+        const blocks = inputs.map((input): [number, number, number] => {
+            // UTF-8 needs at most three bytes per UTF-16 unit, including replacement of lone surrogates.
+            const capacity = typeof input === "string" ? input.length * 3 : input.length;
+            const at = exports.alloc(capacity);
+            if (at === 0 && capacity > 0) {
+                throw new Error(`the core could not allocate ${capacity} bytes for an input`);
             }
             // A fresh view per input: an earlier alloc may have grown memory and detached the previous one.
-            new Uint8Array(exports.memory.buffer, at, input.length).set(input);
-            return [at, input.length];
+            const view = new Uint8Array(exports.memory.buffer, at, capacity);
+            if (typeof input === "string") return [at, capacity, encoder.encodeInto(input, view).written];
+            view.set(input);
+            return [at, capacity, input.length];
         });
         // No finally around the call: an export that throws has trapped, and the instance is lost with its heap.
-        const status = run(...blocks.flat());
+        const status = run(...blocks.flatMap(([at, , length]) => [at, length]));
         for (const [at, length] of blocks) exports.dealloc(at, length);
-        const out = new Uint8Array(exports.memory.buffer, exports.out_ptr(), exports.out_len()).slice();
+        const out = new Uint8Array(exports.memory.buffer, exports.out_ptr(), exports.out_len());
         switch (status) {
             case Status.Ok:
-                return { ok: true, value: out };
+                // JSON is consumed synchronously; byte results must outlive the module's next call.
+                return { ok: true, value: read ? read(out) : new Uint8Array(out) };
             case Status.Refused:
                 return { ok: false, diagnostics: parseJson<Diagnostic[]>(out) };
             case Status.BadHandle:
@@ -166,8 +185,8 @@ export function createCore(exports: CoreExports): Core {
         }
     }
 
-    const callJson = <T>(inputs: readonly Uint8Array[], run: (...args: number[]) => Status): Outcome<T> =>
-        mapOutcome(call(inputs, run), (out) => parseJson<T>(out));
+    const callJson = <T>(inputs: readonly (Uint8Array | string)[], run: (...args: number[]) => Status): Outcome<T> =>
+        call(inputs, run, parseJson<T>);
     const nothing = (): undefined => undefined;
 
     function document(opened: Opened): CoreDoc {
@@ -218,6 +237,12 @@ export function createCore(exports: CoreExports): Core {
 
     return {
         info: () => unwrap(callJson<CoreInfo>([], () => exports.core_info())),
+        textRead: <O extends TextReadOptions>(input: Uint8Array, options: O) =>
+            unwrap(
+                callJson<TextReadResult<O>>([input, encoder.encode(JSON.stringify(options))], (b, n, o, m) =>
+                    exports.text_read(b, n, o, m),
+                ),
+            ),
         create: (format, records = []) =>
             mapOutcome(
                 callJson<Opened>([encoder.encode(format), encoder.encode(JSON.stringify(records))], (f, n, r, m) =>

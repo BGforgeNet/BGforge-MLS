@@ -358,6 +358,12 @@ Both formats bind their spec tables to shared header, ability and effect machine
 and uses its undo journal. TypeScript retains the specs, display tree, layout and JSON snapshot envelope. Snapshot
 load passes field values to the core's record constructor, which preserves raw bytes and derives the binary layout.
 
+IDS parsing also lives in `formats-ie`, below script compilation and installation. Its whole-file `text_read`
+boundary returns ordered names and diagnostics with UTF-16 source positions. Archive callers cache both the last
+name and all aliases from one read; animation keeps its first hexadecimal code and byte-decoding policy.
+Node extension bundles and the language server load one shared `server/out/formats-ie.wasm` file, with one lazy
+instance per process. The standalone server includes that file; portable library builds retain an embedded module.
+
 ### TypeScript Plugins for the TypeScript-Based Languages
 
 `.tssl` and `.td` files are valid TypeScript. TS plugins intercept tsserver to suppress false errors and inject

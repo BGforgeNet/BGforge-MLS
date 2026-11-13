@@ -116,6 +116,17 @@ file. The reasoning behind that scope is in the header of `.github/workflows/mut
 The `external/` mod trees are gitignored but reproducible - `pnpm test:external` checks them out at pinned refs. So
 real-corpus coverage belongs in a committed test, never a throwaway script.
 
+The IDS core corpus gate is `server/test/integration/ids-core-parity.test.ts`. Set `BGFORGE_IE_GAME` to an
+install and run `pnpm test:project server-integration ids-core-parity`. It checks every effective resource,
+every indexed KEY copy (including backup namespaces), and every loose file, plus the external corpus.
+Committed digests preserve the retired reader's last-name, ordered-alias and animation views without game data.
+An unknown payload fails instead of silently reducing coverage. Run each available install separately.
+Set `BGFORGE_IDS_CORPUS_OUTPUT` to a new absolute scratch file to capture the compared IDS bytes for the native
+gate. Then set `BGFORGE_IDS_CORPUS` to that file and run `cargo test -p formats-ie --test ids_corpus -- --nocapture`.
+Multiple captures use the platform path separator. The native gate checks the same independent alias digests;
+the synthetic Rust cases separately pin the native integer domain. A missing capture reports an explicit skip.
+Test setup checks tracked external fixtures without resetting shared checkouts or removing untracked files.
+
 - Home: `server/test/integration/**`, run by `pnpm test:integration`.
 - Helpers: `test/integration/test-helpers.ts` - `FALLOUT_FIXTURES`, `IE_FIXTURES`, `loadFixture`/`loadFixtures`.
 - Gate a corpus sweep with `describe.skipIf(files.length === 0)` so it skips cleanly when the corpus is absent.

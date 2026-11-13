@@ -26,6 +26,7 @@ export default defineConfig({
         // pnpm --filter @bgforge/format build runs, but tests run from source.
         alias: {
             "@bgforge/bcs": path.resolve(import.meta.dirname, "../compilers/bcs/src/index.ts"),
+            "@bgforge/binary/core": path.resolve(import.meta.dirname, "../binary/src/core/index.ts"),
             "@bgforge/binary/archive": path.resolve(import.meta.dirname, "../binary/src/archive/index.ts"),
             "@bgforge/format/internal": path.resolve(import.meta.dirname, "../format/src/internal.ts"),
             "@bgforge/format": path.resolve(import.meta.dirname, "../format/src/index.ts"),

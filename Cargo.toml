@@ -54,8 +54,8 @@ strip = true
 opt-level = 3
 # No `panic = "abort"`: the Node-API addon catches panics at its exported functions, which needs unwinding.
 
-# The wasm module: smallest size; it has no host that could catch an unwinding panic.
+# Text projections are CPU-bound; optimize their whole-file calls for speed. The module has no unwinding host.
 [profile.wasm-size]
 inherits = "release"
-opt-level = "z"
+opt-level = 3
 panic = "abort"

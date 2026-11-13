@@ -5,8 +5,7 @@ import { coverageConfig } from "../scripts/utils/src/vitest-coverage-config.ts";
 export default defineConfig({
     resolve: {
         // Map the workspace packages to their sources so vitest runs without a build step, the way every
-        // other package config here does. `@bgforge/binary` is test-only: the corpus suites open a real
-        // install, while src/ reads a game through the structural GameHandle.
+        // other package config here does. Archive access is test-only; IDS decoding uses the core subpath.
         alias: {
             "@bgforge/animation": path.resolve(import.meta.dirname, "./src/index.ts"),
             // The subpath before the barrel, which would otherwise capture it (vite matches an alias on `key + "/"`).
