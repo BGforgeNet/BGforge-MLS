@@ -7,8 +7,9 @@ See also: [README.md](README.md) (npm-facing, library and `fgbin` CLI usage) |
 `.cre` (v1), and `.dlg` (v1) files. Round-trips bytes <-> structured data <-> canonical JSON snapshots. Bundled `fgbin`
 CLI uses the same code as the binary editor in the VSCode extension.
 
-ITM's byte codec is the Rust core. Its TypeScript directory retains specs, schemas, display and snapshot
-projections, layout and presentation; it has no section discovery, binary writer or entity mutation engine.
+ITM and SPL use the Rust core's shared header, ability and effect codec. Their TypeScript directories retain
+specs, schemas, display and snapshot projections, layout and presentation; neither has section discovery,
+a binary writer or an entity mutation engine.
 
 The IE `.itm` / `.spl` / `.eff` wire specs are generated from [IESDP](https://github.com/BGforgeNet/iesdp)'s
 `_data/file_formats/` YAML by `scripts/ie-binary-update/`; effect-opcode lookups are generated from
@@ -21,7 +22,7 @@ The IE `.itm` / `.spl` / `.eff` wire specs are generated from [IESDP](https://gi
 +----------------------------------------------------+
 | Display tree (ParsedGroup) - editor + JSON snapshot|
 | Canonical doc  (zod-validated)  - round-trip data  |
-| Wire codec     (Rust for ITM)   - bytes <-> data   |
+| Wire codec     (Rust: ITM/SPL)  - bytes <-> data   |
 | Wire spec      (StructSpec)     - single source    |
 +----------------------------------------------------+
 ```
@@ -68,8 +69,8 @@ binary/src/
   ie-common/                   # Shared IE pieces: the 48-byte effect spec, opcodes and their per-engine
                                #   readings, IE parse/serialize/snapshot factories, structure-op cores,
                                #   effect layout fragments
-  itm/                         # Rust-backed parser entry, snapshot projections, specs, schemas and presentation
-  pro/ map/ spl/ eff/ cre/ dlg/
+  itm/ spl/                    # Rust-backed parser entries, snapshot projections, specs, schemas and presentation
+  pro/ map/ eff/ cre/ dlg/
                                # One directory per format, laid out alike: specs/, schemas.ts,
                                #   canonical-{schemas,reader,writer}.ts, format-adapter.ts, json-snapshot.ts,
                                #   index.ts (the parser), and where the format has them presentation-schema.ts,
@@ -272,14 +273,14 @@ These are evaluated and intentionally kept in orchestrator code rather than lift
 exactly one consumer in the current codebase, and lifting it would carry significant API surface for marginal payoff.
 Document the trade-off rather than re-evaluate every time.
 
-| Concern                                                                                         | Where it lives                                                                                          | Why not a primitive                                                                                                                               |
-| ----------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Per-element subtype dispatch (script slot variants by `getScriptType(sid)`)                     | `parse-sections.ts`, `canonical-writer.ts`                                                              | One consumer; variants share most layout; discriminator is a single peeked field; the orchestrator-side dispatch is ~10 lines                     |
-| Recursive specs (object inventory: each entry is a full nested object record)                   | `parse-objects.ts`, `canonical-writer.ts`                                                               | Self-referential `SpecData` projection is chicken-and-egg; orchestrator recursion is the cleanest expression                                      |
-| Struct-element arrays (tile elevations as `arraySpec({ element: tilePairSpec, count: 10000 })`) | `parse-sections.ts` per-tile loop                                                                       | Sole consumer is tiles; scripts have variable-size elements, objects are recursive - neither would benefit                                        |
-| Conditional per-elevation tile presence (`header.flags & SkipElevationN`)                       | `parse-sections.ts`                                                                                     | Avoids a `presentIf` primitive whose audience is also one consumer                                                                                |
-| Environmental safety (count clamp against remaining buffer for malformed inputs)                | `clampVarCount` in `parse-sections.ts`                                                                  | Depends on remaining-bytes state the spec layer cannot see                                                                                        |
-| Per-format scaffolding (canonical reader/JSON snapshot/serializer wrappers for SPL, EFF, CRE)   | factored via `ie-common/canonical-reader.ts` + `ie-common/json-snapshot.ts` + `ie-common/serializer.ts` | Each format supplies its schemas and format id. ITM retains only the snapshot envelope factory; its record construction and encoding run in Rust. |
+| Concern                                                                                         | Where it lives                                                                                          | Why not a primitive                                                                                                                                        |
+| ----------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Per-element subtype dispatch (script slot variants by `getScriptType(sid)`)                     | `parse-sections.ts`, `canonical-writer.ts`                                                              | One consumer; variants share most layout; discriminator is a single peeked field; the orchestrator-side dispatch is ~10 lines                              |
+| Recursive specs (object inventory: each entry is a full nested object record)                   | `parse-objects.ts`, `canonical-writer.ts`                                                               | Self-referential `SpecData` projection is chicken-and-egg; orchestrator recursion is the cleanest expression                                               |
+| Struct-element arrays (tile elevations as `arraySpec({ element: tilePairSpec, count: 10000 })`) | `parse-sections.ts` per-tile loop                                                                       | Sole consumer is tiles; scripts have variable-size elements, objects are recursive - neither would benefit                                                 |
+| Conditional per-elevation tile presence (`header.flags & SkipElevationN`)                       | `parse-sections.ts`                                                                                     | Avoids a `presentIf` primitive whose audience is also one consumer                                                                                         |
+| Environmental safety (count clamp against remaining buffer for malformed inputs)                | `clampVarCount` in `parse-sections.ts`                                                                  | Depends on remaining-bytes state the spec layer cannot see                                                                                                 |
+| Per-format scaffolding (canonical reader/JSON snapshot/serializer wrappers for EFF, CRE)        | factored via `ie-common/canonical-reader.ts` + `ie-common/json-snapshot.ts` + `ie-common/serializer.ts` | Each format supplies its schemas and format id. ITM and SPL retain only the snapshot envelope factory; their record construction and encoding run in Rust. |
 
 ## Architectural rules
 
@@ -429,27 +430,24 @@ in the dialog editor. The block kinds, their components and the authoring conven
 
 ### Structure-op cores (`ie-common/`)
 
-Three shared cores produce the TypeScript IE byte-builders; each format's `entity-ops.ts` injects its doc accessors, defaults, and
-canonical serializer. What the first two assume about entry ordering, and the real-fixture evidence for it, is in the
-headers of `ie-common/effect-partition.ts` (ITM/SPL) and `slice-structure-ops.ts` (CRE); `flat-list-ops.ts` makes none:
+Two shared cores produce CRE's TypeScript byte-builders; its `entity-ops.ts` injects document accessors, defaults,
+and the canonical serializer. ITM and SPL use the Rust core's shared ability and effect operations.
 
-- **`structure-ops.ts`** - the in-order ability+effects core for SPL. Its ability ops relink via running-offset
-  re-derivation, which is correct only while the effect partition is equipping-first and contiguous in owner order.
 - **`slice-structure-ops.ts`** - the order-AGNOSTIC owner+slice core for CRE's spell-memorization partition
   (`spellMemInfo` entries owning `memorizedSpells` slices). Relinks surgically and never assumes owner order equals
   physical order, and validates with the relaxed partition (coverage + overlap + bounds, no ordering).
 - **`flat-list-ops.ts`** - single flat array + optional relink hook. CRE binds it for known spells, effects
   (kind-preserving v1/v2), and items, whose hook `relinkItemSlots` remaps the item-slot back-references.
 
-`ie-common/effect-partition.ts` underpins the first two: its header equipping range is optional and
-`requireContiguousOrder` is tunable, so one body serves both the in-order SPL config and the orderless CRE
-config. MAP has its own builders - variable sections in `binary/src/map/entity-ops.ts`, per-elevation objects and
+`ie-common/effect-partition.ts` validates compatibility projections for ITM and SPL and shifts references for
+CRE's slice operations. Its optional header range and `requireContiguousOrder` setting support both ordered
+and orderless partitions. MAP has its own builders - variable sections in `binary/src/map/entity-ops.ts`, per-elevation objects and
 their inventories in `binary/src/map/object-ops.ts` - because its writes also re-anchor the opaque ranges MAP
 keeps; `flat-list-ops.ts` says why that concern stays out of the shared cores.
 
 ### Structure-op design decisions (intentional, by design)
 
-- **Every structural mutation rebuilds bytes, then reparses the whole file.** A structure op builds new bytes via the
+- **TypeScript structural mutations rebuild bytes, then reparse the whole file.** A structure op builds new bytes via the
   adapter byte-builder, and `binary-editor` reparses them to rebuild the model (`binary-editor/src/structure-ops.ts`).
   This is `O(file)` per op but keeps the wire format the single source of truth - the post-op model is exactly what a
   fresh open of the resulting bytes would produce, so there is no separate "mutate the in-memory tree" path to keep
@@ -622,12 +620,17 @@ Rust side guarantees. `src/core/wasm.ts` is the TypeScript side of it, published
 - **Where refusals go.** A refusal (bytes that are not the format, a value the field does not take, nothing to undo)
   is an `Outcome` with `ok: false` and the core's diagnostics. A dead handle or an argument that does not parse
   throws `CoreError`; so does a refused call that returns a plain value, such as `get`.
-- **The library and CLI on it.** `itmParser` opens a temporary core document, projects its readable records
-  through `itmTree`, and frees it. Serialization constructs records in Rust from the snapshot projection and
+- **Shared format machinery.** `crates/formats-ie/src/ie_common.rs` owns header, ability and v1 effect records,
+  including effect lists owned by the header or an ability. `itm.rs` and `spl.rs` supply generated spec tables
+  and format identity. Decode, validation, mutations and encoding share this implementation.
+- **The library and CLI on it.** `itmParser` and `splParser` open temporary core documents, project readable records
+  through their format trees, and free them. Serialization constructs records in Rust from the snapshot projection and
   writes them canonically. The adapter maps compatibility operations to boundary operations.
 - **The binary editor on it.** The editor retains a core document and projects its bytes and layout through
-  `itmTree` (`src/itm/index.ts`). Edits, structure operations and undo/redo use the core and its journal;
-  ITM never enters the TypeScript whole-document history. The editor side is `binary-editor/src/core-session.ts`.
+  `itmTree` or `splTree`. Edits, structure operations and undo/redo use the core and its journal;
+  neither format enters the TypeScript whole-document history. The editor side is `binary-editor/src/core-session.ts`.
+  Damaged counts produce findings while readable sections stay editable. An unreadable section is locked and
+  prevents saving, so an edit cannot discard bytes the core could not decode.
 - **Snapshot load.** TypeScript owns the envelope, named flags and Latin-1 string projection. `doc_create`
   constructs section records from boundary values in Rust, preserving raw chars and effect ownership while
   deriving offsets and counts. Normal field setters cannot restore these values because they protect structural
@@ -636,9 +639,11 @@ Rust side guarantees. `src/core/wasm.ts` is the TypeScript side of it, published
 Tests: `test/core/exports.test.ts` drives the raw exports, `test/core/shim.test.ts` the shim; both need the built
 module.
 
-`test/core/itm-parity.test.ts` compares the core with committed field-value and byte digests captured from the
-retired TypeScript codec. The external corpus and install-gated `server/test/integration/itm-core-parity.test.ts`
-check opens, graceful reads, stable unchanged writes and validator findings using only the core.
+`test/core/itm-parity.test.ts` and `spl-parity.test.ts` compare the core with committed field-value and byte
+digests captured from the retired TypeScript codecs. The external corpus and install-gated
+`server/test/integration/{itm,spl}-core-parity.test.ts` check opens, graceful reads, stable unchanged writes and
+validator findings using only the core. The SPL install test counts the known ITM-signature CDDETECT resource
+as an expected identity refusal.
 
 ## Testing
 

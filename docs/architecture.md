@@ -78,14 +78,14 @@ The extension host is not a thin client: it runs libraries and compilers in-proc
 
 Synchronous CPU-heavy work runs off the main threads:
 
-| Worker                                                 | Started from                                 | Work                                                  |
-| ------------------------------------------------------ | -------------------------------------------- | ----------------------------------------------------- |
-| `client/src/binary-editor/worker.ts`                   | `client/src/binary-editor/worker-pool.ts`    | Editing one open binary file; an ITM on the Rust core |
-| `client/src/gallery/worker.ts`                         | `client/src/gallery/panel.ts`                | Archive reads, decodes and thumbnails                 |
-| ELK layout worker (blob URL, in the webview)           | `client/src/dialog-editor/webview/layout.ts` | Dialog graph layout                                   |
-| `server/src/worker/ts-morph-worker.ts` (two instances) | `server/src/worker/worker-client.ts`         | TSSL compile; TD/TBAF transpile; TD/TSSL dialog parse |
-| `server/src/fallout-ssl/compile-worker.ts`             | `server/src/worker/worker-client.ts`         | The extension's own SSL compiler                      |
-| `compilers/ssl/src/cli-worker.ts` (a pool)             | `compilers/ssl/src/cli-pool.ts`              | `ssl` CLI compiles, one input per worker              |
+| Worker                                                 | Started from                                 | Work                                                       |
+| ------------------------------------------------------ | -------------------------------------------- | ---------------------------------------------------------- |
+| `client/src/binary-editor/worker.ts`                   | `client/src/binary-editor/worker-pool.ts`    | Editing one open binary file; ITM and SPL on the Rust core |
+| `client/src/gallery/worker.ts`                         | `client/src/gallery/panel.ts`                | Archive reads, decodes and thumbnails                      |
+| ELK layout worker (blob URL, in the webview)           | `client/src/dialog-editor/webview/layout.ts` | Dialog graph layout                                        |
+| `server/src/worker/ts-morph-worker.ts` (two instances) | `server/src/worker/worker-client.ts`         | TSSL compile; TD/TBAF transpile; TD/TSSL dialog parse      |
+| `server/src/fallout-ssl/compile-worker.ts`             | `server/src/worker/worker-client.ts`         | The extension's own SSL compiler                           |
+| `compilers/ssl/src/cli-worker.ts` (a pool)             | `compilers/ssl/src/cli-pool.ts`              | `ssl` CLI compiles, one input per worker                   |
 
 ### External processes
 
@@ -352,8 +352,9 @@ The CLIs are bins of the same library packages the extension uses, so there is n
 formatting, transpiling, parsing or compiling. The binary editor and `fgbin` share one canonical JSON snapshot
 format ([binary/INTERNALS.md](../binary/INTERNALS.md)).
 
-ITM parsing, writing and structural edits run in the Rust core (`crates/formats-ie`) through its wasm boundary.
-`@bgforge/binary` embeds the module and keeps its synchronous `itmParser` API; the editor keeps a core document
+ITM and SPL parsing, writing and structural edits run in the Rust core (`crates/formats-ie`) through its wasm boundary.
+Both formats bind their spec tables to shared header, ability and effect machinery in `ie_common.rs`.
+`@bgforge/binary` embeds the module and keeps its synchronous `itmParser` and `splParser` APIs; the editor keeps a core document
 and uses its undo journal. TypeScript retains the specs, display tree, layout and JSON snapshot envelope. Snapshot
 load passes field values to the core's record constructor, which preserves raw bytes and derives the binary layout.
 
