@@ -1,0 +1,37 @@
+{
+    "format": "tlk",
+    "version": 1,
+    "endian": "little",
+    "headerBytes": 18,
+    "entryBytes": 26,
+    "identity": { "signature": "TLK ", "versionPrefix": "V1", "minimumBytes": 18 },
+    "header": [
+        { "name": "signature", "offset": 0, "size": 4 },
+        { "name": "version", "offset": 4, "size": 4 },
+        { "name": "languageId", "offset": 8, "size": 2 },
+        { "name": "stringCount", "offset": 10, "size": 4 },
+        { "name": "stringsOffset", "offset": 14, "size": 4 }
+    ],
+    "entry": [
+        { "name": "flags", "offset": 0, "size": 2 },
+        { "name": "soundResref", "offset": 2, "size": 8 },
+        { "name": "volumeVariance", "offset": 10, "size": 4 },
+        { "name": "pitchVariance", "offset": 14, "size": 4 },
+        { "name": "stringOffset", "offset": 18, "size": 4 },
+        { "name": "stringLength", "offset": 22, "size": 4 }
+    ],
+    "display": {
+        "textFlag": 1,
+        "nul": "first",
+        "defaultEncoding": "strict-utf8-then-windows-1252",
+        "searchLimit": 100,
+        "buildChunk": 2048
+    },
+    "append": {
+        "flags": 7,
+        "reuse": "first-exact-raw-text-with-zero-sound",
+        "encoding": "caller-bytes"
+    },
+    "recovery": "open-with-diagnostics",
+    "unchangedEncode": "byte-identical"
+}
