@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { formatAdapterRegistry, type ParsedField } from "@bgforge/binary";
 import { openSession, sessionStore } from "../src/session";
 import { serializeSession } from "../src/serialize";
-import { editField } from "../src/edit";
+import { editField } from "./cre-editor-ops";
 import { dispatch } from "../src/protocol";
 import { setExpanded, type FlatNode } from "../src/model";
 

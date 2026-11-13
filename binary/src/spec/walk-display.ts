@@ -323,7 +323,8 @@ export function walkStruct<TSpec, TData extends TSpec>(
 
 /** Compile a fixed record's presentation once when its format binding is registered. */
 export function createStructDisplay<T>(spec: StructSpec<T>, presentation: StructPresentation<T>) {
-    for (const { fs } of walkPlan(spec, presentation)) {
+    const plan = walkPlan(spec, presentation);
+    for (const { fs } of plan) {
         if (isCharsSpec(fs) || isArraySpec(fs)) continue;
         if (fs.enum) stringifyKeys(fs.enum);
         if (fs.flags) {
@@ -332,7 +333,19 @@ export function createStructDisplay<T>(spec: StructSpec<T>, presentation: Struct
             stringifyKeys(fs.flags);
         }
     }
-    return (offset: number, data: T, name: string): ParsedGroup => walkStruct(spec, presentation, offset, data, name);
+    // Fixed record projections have no regrouping or label prefix. Emit their fields directly instead of
+    // allocating the generic walk's key array, field map and subgroup maps for every effect in a creature.
+    return (offset: number, data: T, name: string): ParsedGroup => {
+        const fields: (ParsedField | ParsedGroup)[] = [];
+        let cursor = offset;
+        for (const step of plan) {
+            const key = step.key as keyof T & string;
+            const size = step.fixedSize ?? fieldSize(step.fs, data, key);
+            fields.push(fieldFor(step.baseLabel, step.fs, step.pres, cursor, size, data[key]));
+            cursor += step.advance ?? size;
+        }
+        return { name, fields, expanded: true };
+    };
 }
 
 /**

@@ -18,9 +18,7 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import type { ParsedField, ParsedGroup, ParseResult } from "@bgforge/binary";
 import { openSession, sessionStore, type EditorSession } from "../src/session";
-import { editField } from "../src/edit";
-import { structureOp } from "../src/structure-ops";
-import { spellbookEdit } from "../src/spellbook-ops";
+import { editField, structureOp, spellbookEdit } from "./cre-editor-ops";
 import { assertNotLocked, buildModel, isNodeLocked, type FlatNode, type Model } from "../src/model";
 import { findGroup } from "../src/relationship/model-helpers";
 
@@ -187,7 +185,8 @@ describe("editField: accepts a real unlocked edit per format", () => {
         const next = (node.source as ParsedField).value === 5 ? 6 : 5;
         expect(() => editField(session, node.id, next)).not.toThrow();
         expect(session.dirty).toBe(true);
-        expect((node.source as ParsedField).value).toBe(next);
+        const updated = session.model.nodes[session.model.byId.get(node.id)!]!;
+        expect((updated.source as ParsedField).value).toBe(next);
     });
 });
 

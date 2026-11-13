@@ -145,6 +145,24 @@ export interface SpecCodec<Doc, Ctx = void> {
  */
 const cache = new WeakMap<object, SpecCodec<unknown, unknown>>();
 
+/** A display reader for fixed records, with their property codecs prepared once rather than per record. */
+export function createStructReader<S extends Record<string, FieldSpec>>(spec: S): (input: ISerialInput) => SpecData<S> {
+    if (
+        Object.values(spec).some((f: FieldSpec) =>
+            isArraySpec(f) ? typeof f.count !== "number" : !isCharsSpec(f) && f.packedAs !== undefined,
+        )
+    ) {
+        const schema = toTypedBinarySchema(spec);
+        return (input) => schema.read(input);
+    }
+    const fields = Object.entries(spec).map(([key, fs]) => [key, fieldSpecToCodec(fs as FieldSpec)] as const);
+    return (input) => {
+        const record: Record<string, unknown> = {};
+        for (const [key, codec] of fields) record[key] = codec.read(input);
+        return record as SpecData<S>;
+    };
+}
+
 export function toTypedBinarySchema<S extends Record<string, FieldSpec>, Ctx = void>(
     spec: S,
 ): SpecCodec<SpecData<S>, Ctx> {

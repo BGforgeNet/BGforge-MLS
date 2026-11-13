@@ -33,6 +33,8 @@
     });
 
     const types = $derived(view?.types ?? []);
+    const structureDisabled = $derived(view?.structureDisabledReason !== undefined);
+    const memorizationDisabled = $derived(structureDisabled || view?.memorizationDisabledReason !== undefined);
     // Honor the user's explicit subtab choice; otherwise default to the first type that actually has spells
     // (so a pure mage opens on Wizard, not a Priest tab full of empty level rows), falling back to the first.
     const active = $derived(
@@ -79,6 +81,7 @@
     {#if !view || view.empty}
         <p class="placeholder">No spell tables in this record.</p>
     {:else}
+        {#if view.structureDisabledReason}<p class="sb-flag-note">{view.structureDisabledReason}</p>{/if}
         {#if tabItems.length > 0}
             <Tabs variant="secondary" ariaLabel="Spell types" tabs={tabItems}
                   active={active ? String(active.type) : ""} onselect={(id) => { activeType = Number(id); }} />
@@ -113,12 +116,13 @@
                             <span class="sb-flag-text">{level.flagReasons.join("; ")} - resolve to edit</span>
                             {#if level.clampCountFix}
                                 {@const fix = level.clampCountFix}
-                                <button class="sb-fix" onclick={() => onedit(fix.nodeId, fix.value)}>
+                                <button class="sb-fix" disabled={structureDisabled} onclick={() => onedit(fix.nodeId, fix.value)}>
                                     Clamp count to {fix.value}</button>
                             {/if}
                             {#if level.ownerNodeId !== undefined}
                                 {@const ownerId = level.ownerNodeId}
                                 <button class="sb-fix sb-remove-row"
+                                        disabled={structureDisabled || level.removeDisabled}
                                         title="Delete this memorization row and its memorized spells"
                                         onclick={() => removeEntry(ownerId)}>Remove row</button>
                             {/if}
@@ -130,7 +134,7 @@
                             {#each level.known as k (k.nodeId)}
                                 <div class="sb-known-row">
                                     <button class="sb-x" aria-label="Remove known spell" title="Remove"
-                                            disabled={level.flagged} onclick={() => removeEntry(k.nodeId)}>
+                                            disabled={structureDisabled || level.flagged} onclick={() => removeEntry(k.nodeId)}>
                                         <Icon name="close" /></button>
                                     <input class="sb-resref" type="text" maxlength="8" value={k.resref}
                                            aria-label="Known spell resref" placeholder="resref" spellcheck="false"
@@ -138,7 +142,7 @@
                                     {#if level.ownerNodeId !== undefined}
                                         {@const ownerId = level.ownerNodeId}
                                         <button class="sb-arrow" title="Memorize this spell"
-                                                aria-label="Memorize {k.resref}" disabled={level.flagged}
+                                                aria-label="Memorize {k.resref}" disabled={memorizationDisabled || level.flagged}
                                                 onclick={() => bridge.spellbookEdit({ op: "memorize", ownerNodeId: ownerId, resref: k.resref })}>
                                             <Icon name="arrow-right" /></button>
                                     {/if}
@@ -147,7 +151,7 @@
                             <!-- Add row mirrors the entry grid (empty remove cell) so "+ known" lines up under the resrefs. -->
                             <div class="sb-known-row">
                                 <span></span>
-                                <button class="sb-add" disabled={level.flagged}
+                                <button class="sb-add" disabled={structureDisabled || level.flagged}
                                         onclick={() => addKnown(level.type, level.level)}>+ known</button>
                             </div>
                         </div>
@@ -171,7 +175,7 @@
                                            aria-label="Memorized spell resref" placeholder="resref" spellcheck="false"
                                            onchange={(e) => editResref(s.resrefNodeId, e)} />
                                     <button class="sb-x" aria-label="Unmemorize" title="Remove"
-                                            disabled={level.flagged} onclick={() => removeEntry(s.nodeId)}>
+                                            disabled={memorizationDisabled || level.flagged} onclick={() => removeEntry(s.nodeId)}>
                                         <Icon name="close" /></button>
                                     <span class="sb-flags">
                                         <span class="sb-flag">
@@ -190,7 +194,7 @@
                             {/each}
                             {#if level.ownerNodeId !== undefined}
                                 {@const owner = level.ownerNodeId}
-                                <button class="sb-add" disabled={level.flagged} onclick={() => memorize(owner)}>
+                                <button class="sb-add" disabled={memorizationDisabled || level.flagged} onclick={() => memorize(owner)}>
                                     + memorize</button>
                             {/if}
                         </div>
@@ -203,7 +207,7 @@
             {/if}
             {@const next = nextLevel(active.levels, active.type)}
             {#if next !== undefined}
-                <button class="sb-add sb-add-level" onclick={() => addLevel(active.type, next)}>
+                <button class="sb-add sb-add-level" disabled={memorizationDisabled} onclick={() => addLevel(active.type, next)}>
                     + add level {next + 1} to {active.typeName}</button>
             {/if}
         {/if}
@@ -222,11 +226,13 @@
                         </span>
                         {#if b.reason === "orphan"}
                             <button class="sb-fix" title="Drop this orphaned memorized spell"
+                                    disabled={structureDisabled}
                                     onclick={() => bridge.spellbookEdit({ op: "removeOrphan", memorizedIndex: b.memorizedIndex })}>
                                 Remove</button>
                         {:else if b.resolveFix}
                             {@const fix = b.resolveFix}
                             <button class="sb-fix"
+                                    disabled={structureDisabled}
                                     title="Clamp the overlapping level so it no longer claims this entry"
                                     onclick={() => onedit(fix.nodeId, fix.value)}>
                                 Clamp {fix.levelLabel} to {fix.value}</button>

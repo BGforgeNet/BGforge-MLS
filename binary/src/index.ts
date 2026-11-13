@@ -72,6 +72,7 @@ export { itmParser, itmTree } from "./itm";
 export type { IeAbilityEffectsSection, IeAbilityEffectsTree, IeRecordRun } from "./ie-common/ability-effects-parser";
 export { splParser, splTree } from "./spl";
 export { effTree } from "./eff/tree";
+export { creTree } from "./cre/tree";
 export { projectCoreTree, type IeCoreTree } from "./ie-common/core-tree";
 export { effParser } from "./eff";
 export { buildDlg, dlgParser, readDlg, serializeDlg, toDlgBuildInput, DlgTransitionFlag } from "./dlg";

@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { BufferReader, BufferWriter, object, u8, u16, u32, i32 } from "typed-binary";
-import { toTypedBinarySchema } from "../src/spec/derive-typed-binary";
+import { createStructReader, toTypedBinarySchema } from "../src/spec/derive-typed-binary";
 import { arraySpec, type FieldSpec } from "../src/spec/types";
 
 describe("toTypedBinarySchema", () => {
@@ -21,6 +21,12 @@ describe("toTypedBinarySchema", () => {
         const r1 = new BufferReader(buf, { endianness: "big" });
         const r2 = new BufferReader(buf, { endianness: "big" });
         expect(derived.read(r2)).toEqual(handwritten.read(r1));
+        expect(createStructReader(spec)(new BufferReader(buf, { endianness: "big" }))).toEqual({
+            a: 0xdeadbeef,
+            b: -1,
+            c: 42,
+            d: 7,
+        });
     });
 
     it("derived struct writes identically to a handwritten one", () => {

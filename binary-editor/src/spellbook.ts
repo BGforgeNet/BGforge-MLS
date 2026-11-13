@@ -81,6 +81,8 @@ export interface SpellbookLevel {
      *  more than one Mem-Info row. The renderer gates structural edits on it until the user normalizes. */
     readonly flagged: boolean;
     readonly flagReasons: readonly string[];
+    /** Whether the core refuses removal of this flagged owner. */
+    readonly removeDisabled?: boolean;
     /** Safe one-click normalize for an overrun/out-of-bounds range: set the memorized-spell count field to the
      *  value that makes the range fit (a plain field edit, no byte-structural change). Absent for clean rows
      *  and for overlap/duplicate flags (which have no unambiguous field-edit fix). */
@@ -116,6 +118,10 @@ export interface SpellbookBucketEntry {
 }
 
 export interface SpellbookView {
+    /** Whole-file structure changes require every section to be readable. */
+    readonly structureDisabledReason?: string;
+    /** Memorization additions and list edits require consistent ownership. Repairs remain available. */
+    readonly memorizationDisabledReason?: string;
     readonly types: readonly SpellbookTypeGroup[];
     readonly bucket: readonly SpellbookBucketEntry[];
     /** True only when the file has NONE of the three spell sections (a non-spell record). A CRE always carries
@@ -394,7 +400,21 @@ export function projectSpellbook(model: Model): SpellbookView {
         };
     });
 
-    return { types, bucket, empty: false };
+    const unreadable = model.parseResult.unreadableSections;
+    const structureDisabledReason = unreadable?.length
+        ? `Cannot change structure while ${unreadable.join(", ")} could not be read`
+        : undefined;
+    const memorizationDisabledReason =
+        levels.some((level) => level.flagged) || bucket.length > 0
+            ? "Resolve memorization ownership before changing its lists"
+            : undefined;
+    return {
+        types,
+        bucket,
+        empty: false,
+        ...(structureDisabledReason === undefined ? {} : { structureDisabledReason }),
+        ...(memorizationDisabledReason === undefined ? {} : { memorizationDisabledReason }),
+    };
 }
 
 /**

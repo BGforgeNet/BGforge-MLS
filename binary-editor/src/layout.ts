@@ -73,8 +73,12 @@ export function resolveLayout(
                 if (group !== undefined) {
                     sections[block.sectionKey] = {
                         nodeId: group.id,
-                        canAdd: block.canAdd,
-                        canModify: block.canModify,
+                        canAdd:
+                            block.canAdd &&
+                            !(model.parseResult.format === "cre" && model.parseResult.unreadableSections?.length),
+                        canModify:
+                            block.canModify &&
+                            !(model.parseResult.format === "cre" && model.parseResult.unreadableSections?.length),
                         entryCount: group.entryCount,
                         ...(block.childAddSection !== undefined && { childAddSection: block.childAddSection }),
                     };

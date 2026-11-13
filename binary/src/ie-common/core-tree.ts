@@ -14,6 +14,8 @@ export interface IeCoreTree {
     readonly groups: Readonly<Record<string, string>>;
     /** Sections whose display group is the record itself, rather than a list of records. */
     readonly singleRecords: ReadonlySet<string>;
+    /** Lists of scalar records, displayed as fields directly below their section group. */
+    readonly scalarRecords?: ReadonlySet<string>;
     buildSections(data: Uint8Array, sections: Readonly<Record<string, IeRecordRun | undefined>>): ParseResult;
     fieldKey(section: string, label: string): string | undefined;
     fieldLabel(section: string, key: string): string | undefined;

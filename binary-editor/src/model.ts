@@ -87,15 +87,22 @@ export function buildModel(parseResult: ParseResult): Model {
     const expanded = new Set<NodeId>();
     const childrenByParent = new Map<NodeId | "", number[]>();
 
+    const adapter = formatAdapterRegistry.get(parseResult.format);
     const walk = (
-        entries: readonly ProjectedEntry[],
+        entries: readonly (ProjectedEntry | ParsedField | ParsedGroup)[],
         depth: number,
         parentId: NodeId | undefined,
         parentNamePath: NamePath,
         parentLocked: boolean,
-    ): void => {
-        entries.forEach((pe, index) => {
-            const entry = pe.entry;
+    ): number => {
+        let index = 0;
+        for (const pe of entries) {
+            const projected = "entry" in pe;
+            const entry = projected ? pe.entry : pe;
+            const group = isGroup(entry);
+            if (!projected && (group ? adapter?.shouldHideGroup?.(entry) : adapter?.shouldHideField?.(entry))) {
+                continue;
+            }
             const id = parentId === undefined ? String(index) : `${parentId}/${index}`;
             const namePath: NamePath = [...parentNamePath, entry.name];
             const locked = isEntryLocked(entry, parentLocked);
@@ -104,23 +111,31 @@ export function buildModel(parseResult: ParseResult): Model {
             const siblings = childrenByParent.get(parentKey);
             if (siblings) siblings.push(nodes.length);
             else childrenByParent.set(parentKey, [nodes.length]);
-            nodes.push({
+            const node: FlatNode = {
                 id,
                 namePath,
                 depth,
                 parentId,
-                kind: pe.kind,
+                kind: group ? "group" : "field",
                 source: entry,
-                childCount: pe.kind === "group" ? pe.children.length : 0,
+                childCount: 0,
                 name: entry.name,
                 parentLocked: parentLocked || undefined,
-                sourceSegments: pe.sourceSegments,
-            });
-            if (pe.kind === "group") walk(pe.children, depth + 1, id, namePath, locked);
-        });
+                sourceSegments: projected ? pe.sourceSegments : namePath,
+            };
+            nodes.push(node);
+            if (group) {
+                const children = projected && pe.kind === "group" ? pe.children : entry.fields;
+                node.childCount = walk(children, depth + 1, id, namePath, locked);
+            }
+            index++;
+        }
+        return index;
     };
 
-    walk(projectRoot(parseResult), 0, undefined, [], false);
+    // Identity projections need no intermediate tree: filter and flatten in the same pass. Custom projections
+    // still supply their source paths explicitly, since regrouping can make those differ from display paths.
+    walk(adapter?.projectDisplayRoot ? projectRoot(parseResult) : parseResult.root.fields, 0, undefined, [], false);
     return { parseResult, nodes, byId, expanded, childrenByParent, revision: 0 };
 }
 

@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import type { Core, Op, Value } from "../../src/core/index";
 import { fieldValue } from "../../src/ie-common/core-values";
 import type { FieldSpec } from "../../src/spec/types";
-import { creParser } from "../../src/cre";
+import { creParser } from "../../src/cre/legacy";
 import { rebuildCreCanonicalDocument } from "../../src/cre/canonical-reader";
 import { creHeaderSpecAnnotated } from "../../src/cre/specs/header.overrides";
 import { creKnownSpellSpecAnnotated } from "../../src/cre/specs/known-spell.overrides";

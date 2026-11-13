@@ -1,11 +1,26 @@
 import { describe, it, expect } from "vitest";
 import { u32, u16, i32 } from "typed-binary";
-import { walkStruct, walkGroup } from "../src/spec/walk-display";
+import { createStructDisplay, walkStruct, walkGroup } from "../src/spec/walk-display";
 import { arraySpec, charsSpec, type StructSpec } from "../src/spec/types";
 import { type StructPresentation } from "../src/spec/presentation";
 import type { ParsedGroup } from "../src/types";
 
 describe("walkStruct", () => {
+    it("projects compiled records with the same fields, offsets and presentation as the generic walk", () => {
+        const spec = {
+            kind: { codec: u16, enum: { 0: "None", 1: "Item" } },
+            flags: { codec: u32, flags: { 1: "Active", 2: "Known" } },
+            label: charsSpec(8),
+            values: arraySpec({ element: { codec: i32 }, count: 3, view: "slots", slotLabels: ["A", "B", "C"] }),
+        };
+        const presentation = { kind: { label: "Kind", editable: false } };
+        const display = createStructDisplay(spec, presentation);
+        for (const offset of [0, 264]) {
+            const data = { kind: 1, flags: ["active"], label: "SPPR101", values: [1, -1, 99] };
+            expect(display(offset, data, "Effect")).toEqual(walkStruct(spec, presentation, offset, data, "Effect"));
+        }
+    });
+
     it("emits a flat group with cumulative offsets and codec-derived types", () => {
         type Data = { a: number; b: number; c: number };
         const spec: StructSpec<Data> = {

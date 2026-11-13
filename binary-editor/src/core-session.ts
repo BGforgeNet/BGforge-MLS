@@ -4,7 +4,9 @@
  * accepted values. A request the core refuses changes nothing and says why on the node it targeted.
  */
 import { formatAdapterRegistry, type ParsedField } from "@bgforge/binary";
-import type { Diagnostic as CoreDiagnostic, EffectRange, Layout, Op, Outcome } from "@bgforge/binary/core";
+import type { Diagnostic as CoreDiagnostic, EffectRange, Op, Outcome } from "@bgforge/binary/core";
+import { applyCoreSpellbook, memorizationRanges } from "./core-spellbook";
+import type { SpellbookEditOp } from "./spellbook-ops";
 import {
     coreDiagnostics,
     coreParseResult,
@@ -132,8 +134,8 @@ export function editCoreField(
 }
 
 /** The effect range holding flat effect `index`. */
-function rangeOf(layout: Layout, index: number): EffectRange | undefined {
-    return layout.effectRanges.find((r) => index >= r.start && index < r.start + r.count);
+function childRanges(core: CoreState): readonly EffectRange[] {
+    return core.sections.includes("spellMemInfo") ? memorizationRanges(core.doc) : core.doc.layout().effectRanges;
 }
 
 /** The core op a structure-op request asks for, or why there is none. */
@@ -143,23 +145,33 @@ function coreOp(core: CoreState, req: StructureOpRequest, target: ResolvedTarget
     // A list section is a top-level group; an entry nested deeper (a slot group in a record) is no record.
     const [group, ...nested] = arrayPath;
     const section = group === undefined || nested.length > 0 ? undefined : sectionOfGroup(core, group);
-    if (section === undefined || section === "header") return `${where} is not a list of records`;
+    if (section === undefined || section === "header" || core.tree.scalarRecords?.has(section))
+        return `${where} is not a list of records`;
     const id = sectionId(core, section);
-    const effects = sectionId(core, "effects");
+    const creature = core.sections.includes("spellMemInfo");
+    const childSection = creature ? "memorizedSpells" : "effects";
+    const effects = sectionId(core, childSection);
     const entry = `${where} #${index + 1}`;
     const ownsEffects =
-        section === "abilities" && "childSection" in req && req.childSection === core.tree.groups.effects;
+        section === (creature ? "spellMemInfo" : "abilities") &&
+        "childSection" in req &&
+        req.childSection === core.tree.groups[childSection];
     switch (req.op) {
         case "add":
+            if (creature)
+                return section === childSection
+                    ? "A memorized spell needs an owning entry"
+                    : { op: "add", section: id };
             // An effect added to the list, not to an ability, is one of the header's own.
             return section === "abilities"
                 ? { op: "add", section: id }
                 : { op: "addChild", ownerSection: sectionId(core, "header"), ownerIndex: 0, section: effects };
         case "insert": {
             const after = req.position === "after" ? 1 : 0;
-            if (section === "abilities") return { op: "insert", section: id, at: index + after };
+            if (section === "abilities" || (creature && section !== childSection))
+                return { op: "insert", section: id, at: index + after };
             // The new effect joins the owner of the effect it is placed beside.
-            const range = rangeOf(core.doc.layout(), index);
+            const range = childRanges(core).find((r) => index >= r.start && index < r.start + r.count);
             if (range === undefined) return `${entry} belongs to no owner`;
             const { ownerSection, ownerIndex, start } = range;
             return { op: "insertChild", ownerSection, ownerIndex, section: effects, at: index - start + after };
@@ -177,7 +189,7 @@ function coreOp(core: CoreState, req: StructureOpRequest, target: ResolvedTarget
             return { op: "addChild", ownerSection: id, ownerIndex: index, section: effects };
         case "removeChild": {
             if (!ownsEffects) return `${entry} has no ${req.childSection} list`;
-            const range = core.doc.layout().effectRanges.find((r) => r.ownerSection === id && r.ownerIndex === index);
+            const range = childRanges(core).find((r) => r.ownerSection === id && r.ownerIndex === index);
             if (range === undefined || req.childIndex < 0 || req.childIndex >= range.count) {
                 return `${entry} has no effect #${req.childIndex + 1}`;
             }
@@ -194,7 +206,8 @@ export function coreStructureOp(session: EditorSession, core: CoreState, req: St
     if (target === undefined) throw new Error(`Node ${targetId} is not a list section or an entry of one`);
     const op = coreOp(core, req, target);
     const addRefusal =
-        typeof op !== "string" && op.op === "addChild" && op.section === sectionId(core, "effects")
+        session.parserId === "cre" ||
+        (typeof op !== "string" && op.op === "addChild" && op.section === sectionId(core, "effects"))
             ? effectAddDisabledReason(session.model.parseResult)
             : undefined;
     const refused =
@@ -211,6 +224,26 @@ export function coreStructureOp(session: EditorSession, core: CoreState, req: St
     rebuild(session, core, false);
     syncDirty(session, core);
     return { changeSet: buildChangeSet(session, session.dirty), selection: postOpSelection(session, req, target) };
+}
+
+/** A compound spellbook edit is prepared on a temporary core document and committed as one byte state. */
+export function coreSpellbookEdit(session: EditorSession, core: CoreState, op: SpellbookEditOp): StructureResult {
+    if (session.parserId !== "cre")
+        throw new Error(`${session.parserId.toUpperCase()} files have no spellbook to edit`);
+    const result = applyCoreSpellbook(session, core, op);
+    if (!result.ok) {
+        core.refusals = coreDiagnostics(core, session.model, result.diagnostics);
+        const changeSet = buildChangeSet(session, session.dirty);
+        return {
+            changeSet: { ...changeSet, diagnostics: [...core.refusals, ...changeSet.diagnostics] },
+            undoStep: false,
+        };
+    }
+    if (!result.value) return { changeSet: buildChangeSet(session, session.dirty), undoStep: false };
+    core.refusals = [];
+    rebuild(session, core, false);
+    syncDirty(session, core);
+    return { changeSet: buildChangeSet(session, session.dirty) };
 }
 
 /** Undo or redo one journal step; with nothing to step to, the current state. */

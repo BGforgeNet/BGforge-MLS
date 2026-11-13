@@ -124,7 +124,7 @@ export function openSession(uri: string, bytes: Uint8Array, options: ParseOption
         const opened = configuredCore.core.open(bytes, parser.id);
         if (!opened.ok) return failed(opened.diagnostics.map((d) => d.message));
         try {
-            core = createCoreState(opened.value, tree, coreFormat);
+            core = createCoreState(opened.value, tree, coreFormat, configuredCore.core);
             parseResult = coreParseResult(core, opened.value.openDiagnostics, {
                 bytes,
                 layout: opened.value.openLayout,

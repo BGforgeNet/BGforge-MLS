@@ -2,7 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { openSession, sessionStore, type EditorSession } from "../src/session";
-import { structureOp, undo, redo } from "../src/structure-ops";
+import { structureOp, undo, redo } from "./cre-editor-ops";
 import { buildLayout } from "../src/layout";
 import type { FlatNode } from "../src/model";
 

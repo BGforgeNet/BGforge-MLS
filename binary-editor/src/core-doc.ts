@@ -5,8 +5,23 @@
  * The core addresses a field by its spec key; the display tree names it by the label the spec's presentation
  * gives that key. The format's tree binding maps one to the other through that same labelling rule.
  */
-import { itmTree, splTree, effTree, projectCoreTree, type IeCoreTree, type ParseResult } from "@bgforge/binary";
-import type { CoreDoc, Diagnostic as CoreDiagnostic, DiagnosticPath, FormatInfo, Layout } from "@bgforge/binary/core";
+import {
+    itmTree,
+    splTree,
+    effTree,
+    creTree,
+    projectCoreTree,
+    type IeCoreTree,
+    type ParseResult,
+} from "@bgforge/binary";
+import type {
+    Core,
+    CoreDoc,
+    Diagnostic as CoreDiagnostic,
+    DiagnosticPath,
+    FormatInfo,
+    Layout,
+} from "@bgforge/binary/core";
 import type { FlatNode, Model } from "./model";
 import type { NodeId, Diagnostic } from "./types";
 
@@ -14,7 +29,7 @@ import type { NodeId, Diagnostic } from "./types";
  * The per-format switch: the formats the editor shows from the core, by format id. A format the core serves but
  * this table lacks still opens through its TypeScript parser.
  */
-const CORE_TREES: Readonly<Record<string, IeCoreTree>> = { itm: itmTree, spl: splTree, eff: effTree };
+const CORE_TREES: Readonly<Record<string, IeCoreTree>> = { itm: itmTree, spl: splTree, eff: effTree, cre: creTree };
 
 export function coreTreeFor(formatId: string): IeCoreTree | undefined {
     return CORE_TREES[formatId];
@@ -38,6 +53,7 @@ export function effectAddDisabledReason(result: ParseResult): string | undefined
 }
 
 export interface CoreState {
+    readonly runtime: Core;
     readonly doc: CoreDoc;
     readonly tree: IeCoreTree;
     /** The topology name of each section, by section id. */
@@ -46,14 +62,14 @@ export interface CoreState {
     refusals: Diagnostic[];
 }
 
-export function createCoreState(doc: CoreDoc, tree: IeCoreTree, format: FormatInfo): CoreState {
+export function createCoreState(doc: CoreDoc, tree: IeCoreTree, format: FormatInfo, runtime: Core): CoreState {
     const sections = format.sections.map(({ name }) => {
         if (!(name in tree.groups)) {
             throw new Error(`The format core's ${format.id} has a section "${name}" the editor does not display`);
         }
         return name;
     });
-    return { doc, tree, sections, refusals: [] };
+    return { doc, tree, sections, runtime, refusals: [] };
 }
 
 /** The id of the section with topology name `name`. */
@@ -118,6 +134,10 @@ export function fieldAddress(core: CoreState, model: Model, node: FlatNode): Fie
     const [group, ...below] = lineage(model, node);
     const section = group === undefined ? undefined : sectionOfGroup(core, group.name);
     if (group === undefined || section === undefined) return undefined;
+    if (core.tree.scalarRecords?.has(section)) {
+        if (below.length !== 1) return undefined;
+        return { section: sectionId(core, section), index: childNodes(model, group.id).indexOf(node), key: "value" };
+    }
     const single = core.tree.singleRecords.has(section);
     const record = single ? group : below.shift();
     if (record === undefined) return undefined;
@@ -140,6 +160,7 @@ export function nodeForPath(core: CoreState, model: Model, path: DiagnosticPath 
     if (path === undefined || name === undefined || group === undefined) return "";
     const record = core.tree.singleRecords.has(name) ? group : childNodes(model, group.id)[path.index ?? -1];
     if (record === undefined) return group.id;
+    if (core.tree.scalarRecords?.has(name)) return record.id;
     const label = path.field === undefined ? undefined : core.tree.fieldLabel(name, path.field);
     const field = label === undefined ? undefined : childNodes(model, record.id).find((n) => n.name === label);
     return (field ?? record).id;

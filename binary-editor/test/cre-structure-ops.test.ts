@@ -10,7 +10,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { openSession, sessionStore, type EditorSession } from "../src/session";
-import { structureOp, undo } from "../src/structure-ops";
+import { structureOp, undo } from "./cre-editor-ops";
 
 // finaluf.CRE: EFF v2, with known + memorized spells, spell-mem-info, effects, items.
 const CRE_FIXTURE = path.resolve(

@@ -9,10 +9,12 @@ import { spellbookEdit, type SpellbookEditOp } from "./spellbook-ops";
 import { serializeSession } from "./serialize";
 import { validate } from "./validate";
 import { projectSpellbook, type SpellbookView } from "./spellbook";
+import { projectCoreSpellbook } from "./core-spellbook";
 import { projectEffectTree, type EffectTreeView } from "./effect-tree";
 import { isCoreTrap, snapshotDisabledReason } from "./core-doc";
 import {
     coreStructureOp,
+    coreSpellbookEdit,
     editCoreField,
     loadCoreJson,
     markCoreSaved,
@@ -124,7 +126,10 @@ export function dispatch(req: Request): Response {
             }
             case "getSpellbook": {
                 const s = need(req.sessionId);
-                return { type: "spellbook", view: projectSpellbook(s.model) };
+                return {
+                    type: "spellbook",
+                    view: s.core ? projectCoreSpellbook(s, s.core) : projectSpellbook(s.model),
+                };
             }
             case "getEffectTree": {
                 const s = need(req.sessionId);
@@ -161,9 +166,10 @@ export function dispatch(req: Request): Response {
             }
             case "spellbookEdit": {
                 const s = need(req.sessionId);
-                // Spellbooks are a creature's, and the TypeScript ops would change the model behind the core's back.
-                if (s.core) throw new Error(`${s.parserId.toUpperCase()} files have no spellbook to edit`);
-                return { type: "structure", result: spellbookEdit(s, req.op) };
+                return {
+                    type: "structure",
+                    result: s.core ? coreSpellbookEdit(s, s.core, req.op) : spellbookEdit(s, req.op),
+                };
             }
             case "undo": {
                 const s = need(req.sessionId);

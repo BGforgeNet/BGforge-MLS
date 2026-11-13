@@ -2,20 +2,33 @@ import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { openSession, sessionStore, type EditorSession } from "../src/session";
-import { spellbookEdit } from "../src/spellbook-ops";
 import { projectSpellbook, type SpellbookView } from "../src/spellbook";
-import { undo, structureOp } from "../src/structure-ops";
-import { editField } from "../src/edit";
+import { undo, structureOp, editField, spellbookEdit } from "./cre-editor-ops";
 import { serializeSession } from "../src/serialize";
-import { childGroups, fieldsByKey, findGroup, normKey } from "../src/relationship/model-helpers";
 import { creParser } from "@bgforge/binary";
 
 const CRE_FIXTURE = path.resolve(__dirname, "../../external/infinity-engine/BGT-WeiDU/bgt/modify/cre/edwin6.cre");
 const present = fs.existsSync(CRE_FIXTURE);
 const maybe = present ? describe : describe.skip;
 
-function open(): EditorSession {
-    const { sessionId } = openSession("file:///edwin6.cre", new Uint8Array(fs.readFileSync(CRE_FIXTURE)));
+function open(wizardCount?: number): EditorSession {
+    const bytes = new Uint8Array(fs.readFileSync(CRE_FIXTURE));
+    if (wizardCount !== undefined) {
+        const data = new DataView(bytes.buffer);
+        const start = data.getUint32(0x2a8, true);
+        const count = data.getUint32(0x2ac, true);
+        let found = false;
+        for (let i = 0; i < count; i++) {
+            const at = start + i * 16;
+            if (data.getUint16(at, true) === 0 && data.getUint16(at + 6, true) === 1) {
+                data.setUint32(at + 12, wizardCount, true);
+                found = true;
+                break;
+            }
+        }
+        if (!found) throw new Error("No Wizard L1 memorization row");
+    }
+    const { sessionId } = openSession("file:///edwin6.cre", bytes);
     return sessionStore.get(sessionId)!;
 }
 const view = (s: EditorSession): SpellbookView => projectSpellbook(s.model);
@@ -133,27 +146,12 @@ maybe("spellbookEdit", () => {
         expect(added.numMemorizableEffective).toBe(1);
     });
 
-    // Find the Memorized Spell Count field node of the Wizard Lvl-1 memorization row, to corrupt the range.
-    const l1CountNodeId = (s: EditorSession): string => {
-        const meminfo = findGroup(s.model, "Spell Memorization Info")!;
-        const row = childGroups(s.model, meminfo).find((g) => {
-            const f = fieldsByKey(s.model, g);
-            return (
-                f.get(normKey("Spell Type"))?.source &&
-                Number((f.get(normKey("Spell Type"))!.source as { rawValue?: unknown }).rawValue) === 1 &&
-                Number((f.get(normKey("Spell Level"))!.source as { rawValue?: unknown }).rawValue) === 0
-            );
-        })!;
-        return fieldsByKey(s.model, row).get(normKey("Memorized Spell Count"))!.id;
-    };
-
     it("normalize: shrinking a range orphans entries; removeOrphan drops one and shrinks the bucket", () => {
-        const s = open();
+        const s = open(3);
         // Total memorized entries = cleanly-owned slots + bucketed (orphan/contested) entries.
         const totalEntries = (v: SpellbookView): number => totalSlots(v) + v.bucket.length;
         const before = totalEntries(view(s));
         // Edwin's Wizard L1 has 5 memorized. Shrink the count to 3 -> entries #3,#4 become orphaned (no entry lost).
-        editField(s, l1CountNodeId(s), 3);
         const v1 = view(s);
         expect(v1.bucket.length).toBe(2);
         expect(v1.bucket.every((b) => b.reason === "orphan")).toBe(true);
@@ -167,9 +165,8 @@ maybe("spellbookEdit", () => {
     });
 
     it("normalize: overrunning a range flags the level and offers a clamp fix that clears it", () => {
-        const s = open();
+        const s = open(999);
         // Push Wizard L1's count past the table -> overrun. The level flags with a clampCountFix.
-        editField(s, l1CountNodeId(s), 999);
         const flagged = level(view(s), 1, 0)!;
         expect(flagged.flagged).toBe(true);
         expect(flagged.clampCountFix).toBeDefined();
