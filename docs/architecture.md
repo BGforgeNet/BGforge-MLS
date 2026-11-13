@@ -369,6 +369,13 @@ Node extension bundles and the language server load one shared `server/out/forma
 instance per process. The standalone server includes that file; portable library builds retain an embedded module.
 Editor text uses one UTF-8 transport. Unpaired surrogates produce a diagnostic and prevent lossy formatting.
 
+TLK wire reads, raw metadata, validation, encoding and installer appends also live in `formats-ie`.
+Display handles open a header and resolve requested entry/text ranges; the first search loads owned bytes and
+reads raw entries in batches. Hosts retain their existing character decoders, NUL trimming, string caches and
+case-insensitive search, including the first-build yields. Encoding overrides and edition defaults stay with the
+game opener. Native installer and CLI callers keep raw byte input. Damaged tables open with diagnostics;
+unsafe writes refuse without changing the table.
+
 ### TypeScript Plugins for the TypeScript-Based Languages
 
 `.tssl` and `.td` files are valid TypeScript. TS plugins intercept tsserver to suppress false errors and inject

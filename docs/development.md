@@ -116,6 +116,13 @@ file. The reasoning behind that scope is in the header of `.github/workflows/mut
 The `external/` mod trees are gitignored but reproducible - `pnpm test:external` checks them out at pinned refs. So
 real-corpus coverage belongs in a committed test, never a throwaway script.
 
+The [TLK core corpus gate](../server/test/integration/tlk-core-parity.test.ts) uses `BGFORGE_TLK_CORPUS` for the
+parent of `bg2ee`, `bgee` and `tob`, then run `pnpm test:project server-integration tlk-core-parity`. It checks
+all 40 localized male/female tables against an independent reader: every strref, raw metadata, unchanged bytes,
+encoding views and search results. `BGFORGE_TLK_PARITY_REPORT` optionally appends aggregate counts to an absolute
+output path. The same corpus variable enables native unchanged-encoding and append/reuse parity in
+[native corpus test](../crates/formats-ie/tests/tlk_corpus.rs). Missing installs skip explicitly; a configured corpus must be complete.
+
 The IDS core corpus gate is `server/test/integration/ids-core-parity.test.ts`. Set `BGFORGE_IE_GAME` to an
 install and run `pnpm test:project server-integration ids-core-parity`. It checks every effective resource,
 every indexed KEY copy (including backup namespaces), and every loose file, plus the external corpus.

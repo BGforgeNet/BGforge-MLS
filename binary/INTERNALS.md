@@ -573,8 +573,11 @@ a real install), not an editor format - so it deliberately does NOT go through t
 - **`tlk.ts`** - `openTlk(source, {encoding?})` / `parseTlk(bytes, {encoding?}): Tlk`, the `dialog.tlk` string
   table (IESDP `tlk_v1.htm`). Records reference strings by strref; `Tlk.get(strref)` resolves one to text
   (NUL-trimmed). A TLK is uniformly one encoding; the caller passes it (with no encoding, falls back to a
-  UTF-8-then-windows-1252 guess). dialog.tlk holds hundreds of thousands of strings, so it reads the header once
-  and does a positioned read per strref - never bulk-loaded. `openGame().tlk(variant?)` opens the game's TLK
+  UTF-8-then-windows-1252 guess). Rust owns the header, raw entries, flags, byte extents, validation, encoding
+  and append. The display adapter reads the header once and resolves a positioned entry/text pair per uncached
+  strref. First search loads raw bytes into the core and decodes batches in the host, yielding between batches;
+  later searches use cached original and lowercased strings. `Tlk.validate()` returns raw-layout diagnostics.
+  `openGame().tlk(variant?)` opens the game's TLK
   lazily - `"male"`/default `dialog.tlk` or `"female"` `dialogF.tlk`, under `lang/<lang>/` for EE games else the
   game root. The EE language folder is resolved WeiDU-style: an explicit `OpenGameOptions.lang` wins, else
   `weidu.conf`'s `lang_dir`, else the sorted-first `lang/<x>` that has a `dialog.tlk` - so the viewer resolves EE
@@ -630,6 +633,11 @@ Rust side guarantees. `src/core/wasm.ts` is the TypeScript side of it, published
   repeated line numbers and keeps transport cost within the original scan's measured spread. Both installer
   paths use the same CR/LF-run splitting rule. The specifications and conformance cases live under
   `crates/formats-ie/spec/`; `core_info.textSpecs` exports the exact compiled declarations for the guard test.
+- **TLK records.** `tlk_open` retains whole bytes or an externally backed header; `tlk_range` resolves a checked
+  entry/text extent, and `tlk_rows` returns compact raw batches. The open/range transport contains fixed-width
+  metadata; rows carry flags and raw payloads. `tlk_call` serves raw fields, individual text bytes, validation,
+  encoding, append and handle release. Character decoding and search belong to the host. The compiled TLK
+  specification crosses as `core_info.tlkSpec`; unchanged encoding preserves every byte, including gaps and trailers.
 - **The library and CLI on it.** `itmParser`, `splParser`, `effParser` and `creParser` open temporary core documents, project readable records
   through their format trees, and free them. Serialization constructs records in Rust from the snapshot projection and
   writes them canonically. The adapter maps compatibility operations to boundary operations.

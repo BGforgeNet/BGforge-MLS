@@ -23,6 +23,11 @@ Installed IDS and 2DA lookups use the same core. They preserve ordered aliases, 
 row indices and Windows-1252/XOR decoding. Damaged rows produce source diagnostics without hiding readable names
 or cells. The packaged `@bgforge/binary/core` entry also serves 2DA formatting and UTF-16 semantic spans.
 
+TLK wire reads, validation, encoding and append use the same core. File-backed display reads retain only the
+header until a strref is requested; search loads raw entries in batches. Hosts keep their existing character
+decoding, NUL trimming and search behavior. Raw sound bytes, flags, variance fields and unchanged file bytes
+survive encoding. A damaged table opens with diagnostics; unsafe output refuses without changing it.
+
 Creature edits preserve memorization ownership and inventory-slot references. Known spells, memorized spells,
 memorization rows, items and either effect version use core operations. A creature with an empty section's offset
 past the file end opens with a warning. Damaged memorization ranges retain their readable fields and offer safe

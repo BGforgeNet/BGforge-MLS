@@ -4,6 +4,9 @@
 
 ### Infinity Engine
 
+- TLK wire reads and installer appends share the Rust core, preserving display decoding, search and encoding
+  defaults. Damaged tables retain readable entries with diagnostics.
+
 - IDS lookups and script symbols share the Rust core, preserving aliases, animation codes and legacy text decoding.
 - 2DA lookups, formatting, semantic colors and installer rows share the Rust core. Zero-minimum installer reads
   now follow WeiDU's empty-line rule in both paths; malformed tables still open with source diagnostics.

@@ -6,6 +6,9 @@ Notable changes to `@bgforge/binary` (the library and the `fgbin` CLI). Binary-e
 
 ### Changed
 
+- TLK wire reads, validation, encoding and installer appends use the Rust core. Hosts preserve character decoding,
+  search and encoding defaults; damaged tables retain readable entries with diagnostics.
+
 - CRE uses the Rust core throughout the library, CLI and editor, including spellbook, item-slot and effect edits. Snapshots retain their shape. Damaged ranges open with diagnostics and safe repairs; unreadable sections prevent saving.
 - ITM uses the Rust core throughout the library, CLI and editor, preserving JSON snapshots and opening malformed sections with diagnostics.
 - SPL uses the same Rust header, ability and effect machinery as ITM throughout the library, CLI and editor. JSON snapshots retain their shape; damaged files open with diagnostics, and unreadable sections prevent saving.
