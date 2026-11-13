@@ -18,6 +18,8 @@ pnpm build:grammar
 cargo fmt --all --check
 cargo clippy --workspace --all-targets --locked -- -D warnings
 cargo clippy -p formats-ie-wasm --target wasm32-unknown-unknown --locked -- -D warnings
+# Link a script consumer: checking libraries alone misses unresolved grammar scanner symbols.
+cargo build --release -p fginstall --locked
 # The smoke test skips without the module it loads; the strict flag makes a missing module a failure here.
 ./scripts/build-core-wasm.sh
 MLS_REQUIRE_BUILT_ARTIFACTS=1 pnpm test:project binary-lib core/exports
