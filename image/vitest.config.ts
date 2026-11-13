@@ -4,7 +4,10 @@ import { coverageConfig } from "../scripts/utils/src/vitest-coverage-config.ts";
 
 export default defineConfig({
     resolve: {
-        alias: { "@bgforge/image": path.resolve(import.meta.dirname, "./src/index.ts") },
+        alias: {
+            "@bgforge/binary/core": path.resolve(import.meta.dirname, "../binary/src/core/index.ts"),
+            "@bgforge/image": path.resolve(import.meta.dirname, "./src/index.ts"),
+        },
     },
     test: {
         name: "image-lib",

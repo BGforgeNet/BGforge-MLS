@@ -11,6 +11,8 @@ crate-type = ["cdylib"]
 
 [dependencies]
 formats-ie = { path = "../formats-ie" }
+image-core = { path = "../image-core" }
+image-fallout = { path = "../image-fallout" }
 # The boundary's small JSON (layout, diagnostics, values, ops) is parsed and written here, at the edge; the library
 # carries no serialization dependency.
 serde = { version = "=1.0.229", features = ["derive"] }

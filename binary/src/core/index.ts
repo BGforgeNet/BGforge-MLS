@@ -38,6 +38,7 @@ export type {
 export { CoreError, createCore, instantiateCore } from "./wasm";
 export type { Core, CoreDoc, CoreTlk, Outcome } from "./wasm";
 export { defaultCore } from "./runtime";
+export type { ImageMetadata, ImageEncode, ImageOperation } from "./image";
 export {
     readTraFile,
     readTraEntries,

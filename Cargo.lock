@@ -669,6 +669,8 @@ name = "formats-ie-wasm"
 version = "0.0.0"
 dependencies = [
  "formats-ie",
+ "image-core",
+ "image-fallout",
  "serde",
  "serde_json",
 ]
@@ -1013,6 +1015,22 @@ name = "icu_segmenter_data"
 version = "2.3.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "ae293c039020f9ec10710af98d29ce6aa2051486638b49c9a6409f3b4a9e98ad"
+
+[[package]]
+name = "image-core"
+version = "0.0.0"
+dependencies = [
+ "miniz_oxide",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "image-fallout"
+version = "0.0.0"
+dependencies = [
+ "image-core",
+]
 
 [[package]]
 name = "indexmap"

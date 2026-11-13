@@ -638,6 +638,10 @@ importers:
   grammars/weidu-tra: {}
 
   image:
+    dependencies:
+      '@bgforge/binary':
+        specifier: workspace:*
+        version: link:../binary
     devDependencies:
       '@types/node':
         specifier: 'catalog:'

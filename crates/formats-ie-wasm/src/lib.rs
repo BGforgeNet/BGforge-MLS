@@ -24,9 +24,62 @@ use formats_ie::itm::{SectionState, Value, decode};
 use formats_ie::store::{self, Failure, Op, Store};
 use serde::{Deserialize, Serialize};
 
+mod image_api;
 mod text_api;
 mod tlk_api;
 mod tra_api;
+
+/// Opens an owned image without decoding its frame payloads.
+///
+/// # Safety
+/// The input must be a live initialized allocation from [`alloc`].
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn image_open(bytes: *const u8, len: usize, format: u32) -> u32 {
+    // SAFETY: the host initialized this live allocation through alloc.
+    let bytes = unsafe { input(bytes, len) };
+    reply(IMAGES.with(|s| s.borrow_mut().open(bytes, format)))
+}
+
+/// Releases the source and tables owned by an image handle.
+#[unsafe(no_mangle)]
+pub extern "C" fn image_free(handle: u32) -> u32 {
+    reply(IMAGES.with(|s| s.borrow_mut().free(handle)))
+}
+
+/// Copies selected frame payloads into one owned IMG1 packet.
+///
+/// # Safety
+/// Indices must be a live initialized allocation of little-endian u32 values.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn image_frames(handle: u32, indices: *const u8, len: usize, known_revision: u32) -> u32 {
+    // SAFETY: the host initialized this live allocation through alloc.
+    let indices = unsafe { input(indices, len) };
+    reply(IMAGES.with(|s| s.borrow().frames(handle, indices, known_revision)))
+}
+
+/// Runs an image document operation with compact JSON options.
+///
+/// # Safety
+/// Options must be a live initialized allocation from [`alloc`].
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn image_call(handle: u32, options: *const u8, len: usize) -> u32 {
+    // SAFETY: the host initialized this live allocation through alloc.
+    let options = unsafe { input(options, len) };
+    reply(IMAGES.with(|s| s.borrow_mut().call(handle, options)))
+}
+
+/// Encodes owned pixels described by compact frame metadata.
+///
+/// # Safety
+/// Both ranges must be live initialized allocations from [`alloc`].
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn image_encode(bytes: *const u8, len: usize, options: *const u8, options_len: usize) -> u32 {
+    // SAFETY: the host initialized this live allocation through alloc.
+    let bytes = unsafe { input(bytes, len) };
+    // SAFETY: the host initialized this live allocation through alloc.
+    let options = unsafe { input(options, options_len) };
+    reply(image_api::encode(bytes, options))
+}
 
 /// Initializes the TLK raw lookup paths once per instance.
 #[unsafe(no_mangle)]
@@ -140,6 +193,7 @@ thread_local! {
     static OUT: RefCell<Vec<u8>> = const { RefCell::new(Vec::new()) };
     static STORE: RefCell<Store> = const { RefCell::new(Store::new()) };
     static TLKS: RefCell<tlk_api::Tables> = RefCell::default();
+    static IMAGES: RefCell<image_api::Images> = RefCell::default();
 }
 
 /// The boundary's `Status` values, copied from its declaration; the smoke test `binary/test/core/exports.test.ts`

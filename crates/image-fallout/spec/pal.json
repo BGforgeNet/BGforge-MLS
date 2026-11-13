@@ -1,7 +1,10 @@
 {
-  "id": "pal", "paletteBytes": 768, "entries": 256, "channels": "RGB",
-  "identity": "No magic. Any input of at least 768 bytes is accepted with explicit PAL selection. Shorter input opens only with a PAL filename or format hint and reports truncation.",
-  "decode": "Channel expansion is ((v << 2) | (v >> 4)) & 255, including the index-zero 255 sentinel. Alpha is 255.",
-  "preservation": "An unchanged whole document returns all original bytes. An edited palette replaces only its leading table and retains all trailing lookup tables.",
-  "write": "A palette projection has exactly 256 RGBA entries and emits 768 RGB bytes, each channel shifted right by two. A whole-document write retains opaque trailing bytes. A truncated document needs a complete replacement palette before an edited write."
+    "id": "pal",
+    "paletteBytes": 768,
+    "entries": 256,
+    "channels": "RGB",
+    "identity": "No magic. Any input of at least 768 bytes is accepted with explicit PAL selection. Shorter input opens only with a PAL filename or format hint and reports truncation.",
+    "decode": "Channel expansion is ((v << 2) | (v >> 4)) & 255, including the index-zero 255 sentinel. Alpha is 255.",
+    "preservation": "An unchanged whole document returns all original bytes. An edited palette replaces only its leading table and retains all trailing lookup tables.",
+    "write": "A palette projection has exactly 256 RGBA entries and emits 768 RGB bytes, each channel shifted right by two. A whole-document write retains opaque trailing bytes. A truncated document needs a complete replacement palette before an edited write."
 }

@@ -52,6 +52,9 @@
         "build": "tsdown",
         "test": "vitest run --config vitest.config.ts"
     },
+    "dependencies": {
+        "@bgforge/binary": "workspace:*"
+    },
     "devDependencies": {
         "@types/node": "catalog:",
         "tsdown": "catalog:",

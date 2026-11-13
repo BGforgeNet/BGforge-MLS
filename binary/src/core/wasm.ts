@@ -31,6 +31,7 @@ import {
     type TlkRangeRead,
     type TlkRow,
 } from "./boundary";
+import type { ImageMetadata, ImageEncode, ImageOperation } from "./image";
 
 /** What a call that the core may refuse returns: its value, or the diagnostics saying why it was refused. */
 export type Outcome<T> =
@@ -53,6 +54,12 @@ export class CoreError extends Error {
 
 /** One instance of the core module. Its documents live in the instance and die with it. */
 export interface Core {
+    imageOpen(bytes: Uint8Array, format: "frm" | "pal" | "png"): Outcome<ImageMetadata>;
+    imageFrames(handle: number, indices: readonly number[], knownRevision?: number): Uint8Array;
+    imageCall<T>(handle: number, operation: ImageOperation): T;
+    imageBytes(handle: number): Uint8Array;
+    imageFree(handle: number): void;
+    imageEncode(bytes: Uint8Array, options: ImageEncode): Uint8Array;
     /** Opens whole TLK bytes, or a prefix backed by fileSize. Only an invalid file identity refuses. */
     openTlk(bytes: Uint8Array, fileSize?: number): Outcome<CoreTlk>;
     readonly tlkLayout: { readonly headerBytes: number; readonly entryBytes: number };
@@ -292,6 +299,23 @@ export function createCore(exports: CoreExports): Core {
 
     return {
         info: () => unwrap(callJson<CoreInfo>([], () => exports.core_info())),
+        imageOpen: (bytes, format) =>
+            callJson<ImageMetadata>([bytes], (p, n) => exports.image_open(p, n, { frm: 1, pal: 2, png: 3 }[format])),
+        imageFrames: (handle, indices, knownRevision = 0) => {
+            const bytes = new Uint8Array(indices.length * 4);
+            const view = new DataView(bytes.buffer);
+            indices.forEach((index, i) => view.setUint32(i * 4, index, true));
+            return unwrap(call([bytes], (p, n) => exports.image_frames(handle, p, n, knownRevision)));
+        },
+        imageCall: <T>(handle: number, operation: ImageOperation): T =>
+            unwrap(callJson<T>([JSON.stringify(operation)], (p, n) => exports.image_call(handle, p, n))),
+        imageBytes: (handle) =>
+            unwrap(call([JSON.stringify({ op: "bytes" })], (p, n) => exports.image_call(handle, p, n))),
+        imageFree: (handle) => {
+            unwrap(call([], () => exports.image_free(handle)));
+        },
+        imageEncode: (bytes, options) =>
+            unwrap(call([bytes, JSON.stringify(options)], (p, n, o, m) => exports.image_encode(p, n, o, m))),
         tlkLayout: { headerBytes: exports.tlk_header_size(), entryBytes: exports.tlk_entry_size() },
         openTlk: (bytes, fileSize) =>
             mapOutcome(

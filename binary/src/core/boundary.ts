@@ -93,6 +93,11 @@ export interface CoreExports {
     out_ptr(): number;
     out_len(): number;
     core_info(): Status;
+    image_open(bytes: number, len: number, format: number): Status;
+    image_free(handle: number): Status;
+    image_frames(handle: number, indices: number, len: number, knownRevision: number): Status;
+    image_call(handle: number, options: number, len: number): Status;
+    image_encode(bytes: number, len: number, options: number, optionsLen: number): Status;
     text_read(bytes: number, len: number, options: number, optionsLen: number): Status;
     text_format(bytes: number, len: number, options: number, optionsLen: number): Status;
     text_edit(bytes: number, len: number, options: number, optionsLen: number): Status;

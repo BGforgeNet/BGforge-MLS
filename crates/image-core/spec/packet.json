@@ -1,9 +1,33 @@
 {
-  "id": "image-packet", "version": 1, "endian": "little",
-  "magic": "IMG1", "headerBytes": 32, "recordBytes": 40,
-  "header": ["magic", "version", "count", "recordBytes", "paletteRevision", "paletteBytes", "payloadOffset", "packetBytes"],
-  "record": ["index", "width", "height", "offsetX:i32", "offsetY:i32", "anchorX2:i32", "anchorY:i32", "stride", "offset", "bytes"],
-  "ownership": "Owned output; indexed pixels retain stride 1; RGBA pixels have stride 4; unreadable frames have stride 0 and no payload.",
-  "palette": "RGBA bytes follow records, once per revision; matching revision suppresses transmission.",
-  "limits": {"framePixels": 16777216, "inflatedBytes": 268435456, "animationPixels": 67108864}
+    "id": "image-packet",
+    "version": 1,
+    "endian": "little",
+    "magic": "IMG1",
+    "headerBytes": 32,
+    "recordBytes": 40,
+    "header": [
+        "magic",
+        "version",
+        "count",
+        "recordBytes",
+        "paletteRevision",
+        "paletteBytes",
+        "payloadOffset",
+        "packetBytes"
+    ],
+    "record": [
+        "index",
+        "width",
+        "height",
+        "offsetX:i32",
+        "offsetY:i32",
+        "anchorX2:i32",
+        "anchorY:i32",
+        "stride",
+        "offset",
+        "bytes"
+    ],
+    "ownership": "Owned output; indexed pixels retain stride 1; RGBA pixels have stride 4; unreadable frames have stride 0 and no payload.",
+    "palette": "RGBA bytes follow records, once per revision; matching revision suppresses transmission.",
+    "limits": { "framePixels": 16777216, "inflatedBytes": 268435456, "animationPixels": 67108864 }
 }
