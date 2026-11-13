@@ -67,7 +67,7 @@ pub(crate) fn key_encode(input: &Path, out: &Path) -> Result<(), String> {
 /// Appends each text file's bytes to a TLK in order and writes the result, printing the strrefs.
 pub(crate) fn tlk_append(input: &Path, out: &Path, texts: &[String]) -> Result<(), String> {
     let bytes = fs::read(input).map_err(|e| format!("{}: {e}", input.display()))?;
-    let mut tlk = archive_ie::tlk::Tlk::parse(bytes).map_err(|e| e.to_string())?;
+    let mut tlk = formats_ie::tlk::Tlk::parse(bytes).map_err(|e| e.to_string())?;
     for text in texts {
         let content = fs::read(text).map_err(|e| format!("{text}: {e}"))?;
         println!("{text}: strref {}", tlk.append(&content).map_err(|e| e.to_string())?);

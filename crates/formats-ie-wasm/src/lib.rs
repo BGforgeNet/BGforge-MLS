@@ -25,6 +25,75 @@ use formats_ie::store::{self, Failure, Op, Store};
 use serde::{Deserialize, Serialize};
 
 mod text_api;
+mod tlk_api;
+
+/// Initializes the TLK raw lookup paths once per instance.
+#[unsafe(no_mangle)]
+pub extern "C" fn tlk_warm() -> u32 {
+    reply(TLKS.with(|tables| tables.borrow_mut().warm()))
+}
+
+/// Opens owned TLK bytes, optionally backed by an external immutable file.
+///
+/// # Safety
+/// The byte range must be a live allocation initialized through [`alloc`].
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn tlk_open(bytes: *const u8, len: usize, file_size: usize) -> u32 {
+    // SAFETY: the host initialized this live allocation through alloc.
+    let bytes = unsafe { input(bytes, len) };
+    reply(TLKS.with(|tables| tables.borrow_mut().open(bytes, file_size)))
+}
+
+/// Resolves one entry to a checked raw byte range.
+///
+/// # Safety
+/// The entry range must be a live allocation initialized through [`alloc`], or empty for an owned entry.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn tlk_range(handle: u32, index: usize, entry: *const u8, len: usize) -> u32 {
+    // SAFETY: the host initialized this live allocation through alloc, or supplied an empty range.
+    let entry = unsafe { input(entry, len) };
+    reply(TLKS.with(|tables| tables.borrow().range(handle, index, entry)))
+}
+
+/// Runs one TLK operation, returning only its requested projection.
+///
+/// # Safety
+/// The operation range must be a live allocation initialized through [`alloc`].
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn tlk_call(handle: u32, operation: *const u8, len: usize) -> u32 {
+    // SAFETY: the host initialized this live allocation through alloc.
+    let operation = unsafe { input(operation, len) };
+    reply(TLKS.with(|tables| tables.borrow_mut().call(handle, operation)))
+}
+
+/// Replaces a TLK handle's bytes with a full file or its entry-table prefix.
+///
+/// # Safety
+/// The byte range must be a live allocation initialized through [`alloc`].
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn tlk_load(handle: u32, bytes: *const u8, len: usize, file_size: usize) -> u32 {
+    // SAFETY: the host initialized this live allocation through alloc.
+    let bytes = unsafe { input(bytes, len) };
+    reply(TLKS.with(|tables| tables.borrow_mut().load(handle, bytes, file_size)))
+}
+
+/// Reads at most 2,048 raw entries in the compact row transport.
+#[unsafe(no_mangle)]
+pub extern "C" fn tlk_rows(handle: u32, start: usize, count: usize) -> u32 {
+    reply(TLKS.with(|tables| tables.borrow().rows(handle, start, count)))
+}
+
+/// Fixed TLK header size for a positioned-source adapter.
+#[unsafe(no_mangle)]
+pub extern "C" fn tlk_header_size() -> usize {
+    formats_ie::tlk::HEADER
+}
+
+/// Fixed TLK entry size for a positioned-source adapter.
+#[unsafe(no_mangle)]
+pub extern "C" fn tlk_entry_size() -> usize {
+    formats_ie::tlk::ENTRY
+}
 
 /// Reads a complete text resource with the requested consumer policy. Returns views and source diagnostics.
 ///
@@ -56,6 +125,7 @@ pub unsafe extern "C" fn text_format(bytes: *const u8, len: usize, options: *con
 thread_local! {
     static OUT: RefCell<Vec<u8>> = const { RefCell::new(Vec::new()) };
     static STORE: RefCell<Store> = const { RefCell::new(Store::new()) };
+    static TLKS: RefCell<tlk_api::Tables> = RefCell::default();
 }
 
 /// The boundary's `Status` values, copied from its declaration; the smoke test `binary/test/core/exports.test.ts`
@@ -171,6 +241,7 @@ pub extern "C" fn core_info() -> u32 {
     reply(json(&WireCoreInfo {
         formats,
         text_specs: [formats_ie::ids::SPEC, formats_ie::two_da::SPEC],
+        tlk_spec: formats_ie::tlk::SPEC,
     }))
 }
 
@@ -542,6 +613,8 @@ struct WireCoreInfo {
     formats: Vec<WireFormat>,
     #[serde(rename = "textSpecs")]
     text_specs: [&'static str; 2],
+    #[serde(rename = "tlkSpec")]
+    tlk_spec: &'static str,
 }
 
 #[derive(Debug, Serialize)]

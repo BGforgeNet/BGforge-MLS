@@ -559,7 +559,7 @@ describe("TLK (dialog.tlk)", () => {
 
     it("closes its source when refusing a file shorter than the header or an unsupported encoding", () => {
         const short = trackedSource(buildTlk(["x"]).subarray(0, 10));
-        expect(() => openTlk(short.source)).toThrow("Read out of bounds: offset=0 length=18 exceeds size=10");
+        expect(() => openTlk(short.source)).toThrow("Not a TLK V1 file");
         expect(short.closes()).toBe(1);
 
         const badLabel = trackedSource(buildTlk(["x"]));
@@ -568,12 +568,18 @@ describe("TLK (dialog.tlk)", () => {
     });
 
     // Strings start at 18 + 26 = 44; "Hello" ends the file at 49, and the entry claims 1000 bytes of it.
-    it("refuses an entry whose text runs past the file, naming the entry, in get and search alike", async () => {
+    it("keeps a damaged text range open with a named diagnostic", async () => {
         const bytes = buildTlk(["Hello"]);
         new DataView(bytes.buffer).setUint32(18 + 22, 1000, true);
         const message = "TLK entry 0 text region [44, 1044) exceeds file size 49";
-        expect(() => parseTlk(bytes).get(0)).toThrow(new RangeError(message));
-        await expect(parseTlk(bytes).search("H")).rejects.toThrow(new RangeError(message));
+        const tlk = parseTlk(bytes);
+        try {
+            expect(tlk.get(0)).toBeUndefined();
+            expect(await tlk.search("H")).toEqual([]);
+            expect(tlk.validate()).toContainEqual(expect.objectContaining({ code: "unreadable", message }));
+        } finally {
+            tlk.close();
+        }
     });
 
     describe("search", () => {

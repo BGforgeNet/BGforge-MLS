@@ -23,6 +23,11 @@ import {
     type TextReadResult,
     type TextFormatResult,
     type Value,
+    type TlkOpened,
+    type TlkRead,
+    type TlkEntry,
+    type TlkRangeRead,
+    type TlkRow,
 } from "./boundary";
 
 /** What a call that the core may refuse returns: its value, or the diagnostics saying why it was refused. */
@@ -46,6 +51,9 @@ export class CoreError extends Error {
 
 /** One instance of the core module. Its documents live in the instance and die with it. */
 export interface Core {
+    /** Opens whole TLK bytes, or a prefix backed by fileSize. Only an invalid file identity refuses. */
+    openTlk(bytes: Uint8Array, fileSize?: number): Outcome<CoreTlk>;
+    readonly tlkLayout: { readonly headerBytes: number; readonly entryBytes: number };
     /** The formats this build serves. */
     info(): CoreInfo;
     /** A complete text file in one call, including recoverable source diagnostics. */
@@ -61,6 +69,25 @@ export interface Core {
     open(bytes: Uint8Array, format: string): Outcome<CoreDoc>;
     /** Constructs wire records, preserving raw chars. Refuses wrong shapes, widths, identity or oversized data. */
     create(format: string, records?: Records): Outcome<CoreDoc>;
+}
+
+/** One TLK wire table. Its owned bytes die with free(); hosts own decoding and search caches. */
+export interface CoreTlk {
+    readonly count: number;
+    readonly languageId: number;
+    /** Findings in the currently loaded metadata, computed on access. */
+    readonly openDiagnostics: readonly Diagnostic[];
+    get(index: number): TlkRead;
+    entry(index: number): TlkEntry | null;
+    range(index: number, entry?: Uint8Array): TlkRangeRead;
+    load(bytes: Uint8Array, fileSize?: number): Diagnostic[];
+    /** Returns at most 2,048 raw entries for host decoding and search construction. */
+    rows(start: number, count: number): TlkRow[];
+    validate(): Diagnostic[];
+    bytes(): Uint8Array;
+    encode(): Outcome<Uint8Array>;
+    append(bytes: Uint8Array): number;
+    free(): void;
 }
 
 /** An open document. Every call but `free` throws `CoreError` with `Status.BadHandle` once it is freed. */
@@ -198,6 +225,8 @@ export function createCore(exports: CoreExports): Core {
     const callJson = <T>(inputs: readonly (Uint8Array | string)[], run: (...args: number[]) => Status): Outcome<T> =>
         call(inputs, run, parseJson<T>);
     const nothing = (): undefined => undefined;
+    // TLK lookups share the once-per-instance initialization used by the binary document paths.
+    unwrap(call([], () => exports.tlk_warm()));
 
     function document(opened: Opened): CoreDoc {
         const { handle } = opened;
@@ -248,6 +277,95 @@ export function createCore(exports: CoreExports): Core {
 
     return {
         info: () => unwrap(callJson<CoreInfo>([], () => exports.core_info())),
+        tlkLayout: { headerBytes: exports.tlk_header_size(), entryBytes: exports.tlk_entry_size() },
+        openTlk: (bytes, fileSize) =>
+            mapOutcome(
+                call(
+                    [bytes],
+                    (p, n) => exports.tlk_open(p, n, fileSize ?? n),
+                    (packet): TlkOpened => {
+                        const view = new DataView(packet.buffer, packet.byteOffset, packet.byteLength);
+                        return {
+                            handle: view.getUint32(0, true),
+                            count: view.getUint32(4, true),
+                            languageId: view.getUint16(8, true),
+                        };
+                    },
+                ),
+                (opened): CoreTlk => {
+                    const request = (operation: object): Outcome<Uint8Array> =>
+                        call([JSON.stringify(operation)], (p, n) => exports.tlk_call(opened.handle, p, n));
+                    const query = <T>(operation: object): T =>
+                        unwrap(
+                            callJson<T>([JSON.stringify(operation)], (p, n) => exports.tlk_call(opened.handle, p, n)),
+                        );
+                    let freed = false;
+                    let count = opened.count;
+                    return {
+                        get count() {
+                            return count;
+                        },
+                        languageId: opened.languageId,
+                        get openDiagnostics() {
+                            return query<Diagnostic[]>({ op: "validate" });
+                        },
+                        get: (index) => query<TlkRead>({ op: "get", index }),
+                        entry: (index) => query<TlkEntry | null>({ op: "entry", index }),
+                        range: (index, entry) =>
+                            unwrap(
+                                call(
+                                    [entry ?? new Uint8Array()],
+                                    (p, n) => exports.tlk_range(opened.handle, index, p, n),
+                                    (packet): TlkRangeRead => {
+                                        const view = new DataView(packet.buffer, packet.byteOffset, packet.byteLength);
+                                        const state = view.getUint16(2, true);
+                                        return {
+                                            flags: view.getUint16(0, true),
+                                            range:
+                                                state === 1 ? [view.getUint32(4, true), view.getUint32(8, true)] : null,
+                                            diagnostics:
+                                                state === 2 ? parseJson<Diagnostic[]>(packet.subarray(12)) : [],
+                                        };
+                                    },
+                                ),
+                            ),
+                        load: (input, size = input.length) =>
+                            unwrap(
+                                callJson<Diagnostic[]>([input], (p, n) => exports.tlk_load(opened.handle, p, n, size)),
+                            ),
+                        rows: (start, rowCount) => {
+                            const packet = unwrap(call([], () => exports.tlk_rows(opened.handle, start, rowCount)));
+                            const view = new DataView(packet.buffer, packet.byteOffset, packet.byteLength);
+                            const rows: TlkRow[] = [];
+                            const length = view.getUint32(0, true);
+                            let offset = 4;
+                            for (let i = 0; i < length; i++) {
+                                const flags = view.getUint16(offset, true);
+                                const present = view.getUint16(offset + 2, true) !== 0;
+                                const size = view.getUint32(offset + 4, true);
+                                offset += 8;
+                                rows.push({ flags, bytes: present ? packet.subarray(offset, offset + size) : null });
+                                offset += size;
+                            }
+                            return rows;
+                        },
+                        validate: () => query<Diagnostic[]>({ op: "validate" }),
+                        bytes: () => unwrap(request({ op: "bytes" })),
+                        encode: () => request({ op: "encode" }),
+                        append: (input) => {
+                            const index = query<number>({ op: "append", bytes: [...input] });
+                            count = Math.max(count, index + 1);
+                            return index;
+                        },
+                        free: () => {
+                            if (!freed) {
+                                unwrap(request({ op: "free" }));
+                                freed = true;
+                            }
+                        },
+                    };
+                },
+            ),
         textRead: <O extends TextReadOptions>(input: Uint8Array | string, options: O) =>
             unwrap(
                 callJson<TextReadResult<O>>(

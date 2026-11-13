@@ -14,11 +14,15 @@
  *   a JSON `Diagnostic[]`, on `BadHandle` and `BadInput` a UTF-8 message, on `Ok` what the export's row says.
  * - Text and JSON cross as UTF-8. A string field's value crosses as its bytes (`chars`), never as text: a resource
  *   reference may hold bytes that are not text.
- * - A handle is a `u32`: the slot's generation in the high 16 bits, its index in the low 16. Freeing a slot bumps
+ * - A document handle is a `u32`: the slot's generation in the high 16 bits, its index in the low 16. Freeing a slot bumps
  *   its generation, so a stale handle fails with `BadHandle` instead of addressing the slot's next document.
  * - Section ids are per format, from `core_info()`: the header is always section 0 with one record; the others
  *   follow the format's topology order (ITM: 1 abilities, 2 effects). Fields are addressed by their spec name.
  * - Single-threaded; the core keeps its state in thread-local cells and never calls back into the host.
+ * - TLK handles are monotonic and never reused. Character decoding and search belong to the host.
+ *   Open replies contain handle/count u32 and language u16. Range replies contain flags/state u16 and
+ *   offset/length u32; state 2 appends JSON diagnostics. Rows use the compact TlkRow transport below.
+ *   All compact integers are little-endian. Validation reports every loaded extent; unloaded metadata is a warning.
  *
  * Exports and what `Ok` leaves in the output buffer:
  *
@@ -91,6 +95,14 @@ export interface CoreExports {
     core_info(): Status;
     text_read(bytes: number, len: number, options: number, optionsLen: number): Status;
     text_format(bytes: number, len: number, options: number, optionsLen: number): Status;
+    tlk_open(bytes: number, len: number, fileSize: number): Status;
+    tlk_range(handle: number, index: number, entry: number, len: number): Status;
+    tlk_call(handle: number, operation: number, len: number): Status;
+    tlk_load(handle: number, bytes: number, len: number, fileSize: number): Status;
+    tlk_rows(handle: number, start: number, count: number): Status;
+    tlk_header_size(): number;
+    tlk_entry_size(): number;
+    tlk_warm(): Status;
     doc_open(bytes: number, len: number, format: number, formatLen: number): Status;
     /** Creates from JSON Records. Raw chars and ownership survive; derived offsets/counts are recomputed. */
     doc_create(format: number, formatLen: number, records: number, len: number): Status;
@@ -124,6 +136,44 @@ export interface CoreInfo {
     readonly formats: readonly FormatInfo[];
     /** Exact declarative text specifications compiled into the module. */
     readonly textSpecs: readonly string[];
+    /** Exact TLK layout and compatibility declaration compiled into the module. */
+    readonly tlkSpec: string;
+}
+
+/** Compact open metadata; queries return only requested raw bytes or fields. */
+export interface TlkOpened {
+    readonly handle: number;
+    readonly count: number;
+    readonly languageId: number;
+}
+
+export interface TlkRead {
+    readonly bytes: readonly number[] | null;
+    readonly flags: number | null;
+    readonly diagnostics: readonly Diagnostic[];
+}
+
+/** Checked external byte range and flags; character decoding belongs to the host. */
+export interface TlkRangeRead {
+    readonly range: readonly [number, number] | null;
+    readonly flags: number;
+    readonly diagnostics: readonly Diagnostic[];
+}
+
+/** Compact row transport: count u32, then flags u16, present u16, size u32 and payload per row. */
+export interface TlkRow {
+    readonly flags: number;
+    readonly bytes: Uint8Array | null;
+}
+
+/** Raw words and sound bytes, independent of display decoding. */
+export interface TlkEntry {
+    readonly flags: number;
+    readonly sound: readonly number[];
+    readonly volume: number;
+    readonly pitch: number;
+    readonly offset: number;
+    readonly length: number;
 }
 
 export interface FormatInfo {

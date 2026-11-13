@@ -18,6 +18,7 @@ function fakeTlk(strings: string[]): Tlk {
         get: (strref) => (strref >= 0 && strref < strings.length ? strings[strref] : undefined),
         // Present to satisfy the reader's surface; strref resolution never searches.
         search: () => Promise.resolve([]),
+        validate: () => [],
         close: () => undefined,
     };
 }

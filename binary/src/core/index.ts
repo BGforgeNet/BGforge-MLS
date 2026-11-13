@@ -27,8 +27,12 @@ export type {
     IdsReadResult,
     TwoDaReadResult,
     TextSpan,
+    TlkRead,
+    TlkRangeRead,
+    TlkRow,
+    TlkEntry,
     Value,
 } from "./boundary";
 export { CoreError, createCore, instantiateCore } from "./wasm";
-export type { Core, CoreDoc, Outcome } from "./wasm";
+export type { Core, CoreDoc, CoreTlk, Outcome } from "./wasm";
 export { defaultCore } from "./runtime";

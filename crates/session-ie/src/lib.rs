@@ -5,7 +5,8 @@
 
 use std::path::Path;
 
-use archive_ie::{FileSystem, Game, key::Key, resource_type, tlk::Tlk};
+use archive_ie::{FileSystem, Game, key::Key, resource_type};
+use formats_ie::tlk::Tlk;
 use formats_ie::{
     are, cre,
     diagnostic::{Diagnostic, Severity},

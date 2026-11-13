@@ -27,11 +27,6 @@ pub enum Error {
         /// What is wrong.
         reason: String,
     },
-    /// A string table (`dialog.tlk`) is malformed, or an edit no longer fits its fields.
-    Tlk {
-        /// What is wrong.
-        reason: String,
-    },
     /// No resource of that name and type exists.
     NotFound {
         /// The resource name as asked.
@@ -58,7 +53,6 @@ impl fmt::Display for Error {
             Self::NoKey { game_dir } => write!(f, "chitin.key not found in {}", game_dir.display()),
             Self::Key { reason } => write!(f, "chitin.key: {reason}"),
             Self::Bif { path, reason } => write!(f, "{}: {reason}", path.display()),
-            Self::Tlk { reason } => write!(f, "dialog.tlk: {reason}"),
             Self::NotFound { resref, ty } => write!(f, "resource not found: {resref} (type {ty:#x})"),
             Self::BifMissing { name } => write!(f, "BIF file not found: {name}"),
             Self::BifOutsideGame { name } => write!(f, "refusing to load BIF outside the game directory: {name}"),
@@ -73,7 +67,6 @@ impl std::error::Error for Error {
             Self::NoKey { .. }
             | Self::Key { .. }
             | Self::Bif { .. }
-            | Self::Tlk { .. }
             | Self::NotFound { .. }
             | Self::BifMissing { .. }
             | Self::BifOutsideGame { .. } => None,

@@ -143,6 +143,7 @@ describe.skipIf(!builtArtifactsPresent([MODULE], "pnpm core:build"))("wasm core 
         };
         expect(core.info()).toEqual({
             textSpecs: expect.any(Array),
+            tlkSpec: expect.any(String),
             formats: [
                 {
                     id: "itm",

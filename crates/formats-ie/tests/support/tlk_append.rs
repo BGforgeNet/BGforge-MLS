@@ -2,7 +2,17 @@
 //! 26-byte entries go after the entry table, their text after the string data, and the header's count and string
 //! offset move. The rest of the file keeps its bytes.
 
-use crate::Error;
+#[derive(Debug)]
+pub enum Error {
+    Tlk { reason: String },
+}
+impl std::fmt::Display for Error {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Tlk { reason } => f.write_str(reason),
+        }
+    }
+}
 
 const HEADER: usize = 18;
 const ENTRY: usize = 26;
