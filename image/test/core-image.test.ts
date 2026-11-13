@@ -64,7 +64,9 @@ describe("owned image boundary", () => {
         } finally {
             defaultCore().imageFree(doc.handle);
         }
-        a.frames[0]!.offsetX = 12;
+        const frame = a.frames[0];
+        if (!frame) throw new Error("fixture frame missing");
+        frame.offsetX = 12;
         const output = encodeCore(a, "frm");
         expect(output).toEqual(serializeFrm(a));
         expect(readFrmCore(output).frames[0]?.offsetX).toBe(12);
@@ -73,7 +75,7 @@ describe("owned image boundary", () => {
         const doc = openImage(new Uint8Array([0, 0, 0, 4]), "frm");
         expect(doc.diagnostics[0]?.code).toBe("truncated-header");
         defaultCore().imageFree(doc.handle);
-        expect(() => defaultCore().imageBytes(doc.handle)).toThrow();
+        expect(() => defaultCore().imageBytes(doc.handle)).toThrow(/handle/);
         expect(defaultCore().imageOpen(new Uint8Array([0, 0, 0, 3]), "frm").ok).toBe(false);
     });
     it("matches PAL channels and transports the palette once per revision", () => {

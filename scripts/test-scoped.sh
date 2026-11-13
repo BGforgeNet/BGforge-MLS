@@ -111,7 +111,7 @@ declare -A suite_cmd=(
 # A suite's prefixes cover every tree its tests import (scripts/utils/test/test-scoped-reach.test.ts checks it):
 # the server's tests drive the formatters, transpilers and compilers it serves, so a change there reaches it.
 declare -A suite_prefixes=(
-    [server]="server/ shared/ format/ transpilers/ compilers/bcs/ compilers/ssl/ binary/ client/src/dialog-editor/ scripts/utils/"
+    [server]="server/ shared/ format/ transpilers/ compilers/bcs/ compilers/ssl/ binary/ image/ client/src/dialog-editor/ scripts/utils/"
     # The set model is built on the image library's own animation model, so a change to either reaches it.
     [animation]="animation/ image/ binary/ shared/"
     [binary]="binary/ shared/ scripts/utils/"
@@ -121,7 +121,7 @@ declare -A suite_prefixes=(
     [client]="client/ server/ shared/ binary-editor/ binary/ image/ animation/ compilers/bcs/ compilers/ssl/ package.json scripts/esbuild-"
     ["client-unit"]="client/ server/ shared/ binary-editor/ binary/ image/ animation/ compilers/bcs/ compilers/ssl/ package.json scripts/esbuild-"
     [format]="format/ shared/ binary/"
-    [image]="image/"
+    [image]="image/ binary/src/core/ binary/wasm/"
     [shared]="shared/"
     [ssl]="compilers/ssl/ shared/"
     # The front end builds the IR the ssl back end emits, and both routes share `desugar.ts`, so a

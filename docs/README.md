@@ -59,6 +59,8 @@ The index of every document in the repo. Start here.
 | -------------------------------------------------------------------------------------------------------- | ---------------------------------------------------- |
 | [../binary-editor/test/harness/README.md](../binary-editor/test/harness/README.md)                       | Binary-editor webview render harness and its drivers |
 | [../binary-editor/test/fixtures/README.md](../binary-editor/test/fixtures/README.md)                     | Where the binary-editor fixtures come from           |
+| [../crates/image-core/tests/fixtures/README.md](../crates/image-core/tests/fixtures/README.md)           | Independent PNG wire vector                          |
+| [../crates/image-fallout/tests/fixtures/README.md](../crates/image-fallout/tests/fixtures/README.md)     | Independent Fallout image wire vectors               |
 | [../client/src/dialog-editor/test/harness/README.md](../client/src/dialog-editor/test/harness/README.md) | Dialog-editor webview harness                        |
 
 ## Data, grammars, and assets
