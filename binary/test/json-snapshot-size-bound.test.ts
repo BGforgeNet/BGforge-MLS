@@ -3,7 +3,7 @@ import "../src"; // side-effect: register all parsers and adapters
 import { loadBinaryJsonSnapshot } from "../src/json-snapshot";
 import { splParser } from "../src/spl";
 import { createCanonicalSplJsonSnapshot } from "../src/spl/json-snapshot";
-import { defaultSplAbility } from "../src/spl/entity-ops";
+import { defaultSplAbility } from "./spl-fixtures";
 import { splHeaderSpecAnnotated } from "../src/spl/specs/header.overrides";
 import { SPL_ABILITY_SIZE, SPL_HEADER_SIZE } from "../src/spl/types";
 import { enforceDerivedFields } from "../src/spec/types";
@@ -36,8 +36,8 @@ const NUL_ICON = String.fromCodePoint(0).repeat(8);
  * Builds a valid SPL canonical snapshot JS object with `abilityCount` abilities (each a
  * clone of `defaultSplAbility()`) and zero effects. The header's derived fields
  * (`extendedHeadersCount`/`extendedHeadersOffset`/`featureBlocksOffset`) are recomputed via
- * `enforceDerivedFields` - the same helper the real writer uses - so the snapshot is
- * internally consistent and would only be rejected by the writer's new size-bound check,
+ * `enforceDerivedFields` so the snapshot is internally consistent and reaches the
+ * writer's size-bound check,
  * not by the pre-existing structural/semantic round-trip validation.
  */
 function splSnapshotDocWithAbilities(abilityCount: number): Record<string, unknown> {
@@ -49,8 +49,9 @@ function splSnapshotDocWithAbilities(abilityCount: number): Record<string, unkno
         unknown
     >;
 
+    const ability = defaultSplAbility();
     const abilities = Array.from({ length: abilityCount }, () => ({
-        ...defaultSplAbility(),
+        ...ability,
         memorisedIcon: NUL_ICON,
     }));
     const abilitiesOffset = SPL_HEADER_SIZE;
@@ -73,9 +74,7 @@ describe("loadBinaryJsonSnapshot - snapshot expansion size bound", () => {
     test("rejects a SPL snapshot whose declared abilities array would expand past the format budget", () => {
         const jsonText = JSON.stringify(splSnapshotDocWithAbilities(OVERSIZE_ABILITY_COUNT));
 
-        expect(() => loadBinaryJsonSnapshot(jsonText)).toThrow(
-            /spl snapshot would expand to \d+ bytes .*exceeding the format's 262144 byte budget/,
-        );
+        expect(() => loadBinaryJsonSnapshot(jsonText)).toThrow("SPL exceeds 256 KiB");
     });
 
     test("a normal-size SPL snapshot still loads (no false positive on legitimate input)", () => {

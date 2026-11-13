@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ITM_FIELDS } from "../../binary/src/itm/format-adapter";
-import { SPL_FIELDS } from "../../binary/src/spl/entity-ops";
+import { SPL_FIELDS } from "../../binary/src/spl/format-adapter";
 import { RANGE_FIELDS } from "../src/effect-tree";
 
 // effect-tree.ts duplicates the ITM/SPL effect-range field keys as plain strings because the binary adapters do

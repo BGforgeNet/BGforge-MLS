@@ -119,7 +119,7 @@ describe("ITM/SPL parser error paths", () => {
     test("SPL rejects too-small input", () => {
         const result = splParser.parse(new Uint8Array(4));
         expect(result.errors).toBeDefined();
-        expect(result.errors![0]).toMatch(/too small/i);
+        expect(result.errors![0]).toBe("4 bytes, the SPL header needs 114");
     });
 });
 
@@ -155,7 +155,7 @@ function concatBytes(...parts: Uint8Array[]): Uint8Array {
 }
 
 describe("ITM corruption handling", () => {
-    test("rejects header.extendedHeadersCount that runs past EOF", () => {
+    test("marks abilities unreadable when their count runs past EOF", () => {
         // Header declares 1000 abilities at offset 0x72; file is only 0x72 bytes.
         const bytes = forgeItmHeader({
             extendedHeadersOffset: 0x72,
@@ -221,10 +221,11 @@ describe("SPL corruption handling", () => {
         });
         const result = splParser.parse(bytes);
         expect(result.errors).toBeDefined();
-        expect(result.errors![0]).toMatch(/abilities extend past eof/i);
+        expect(result.errors![0]).toContain("extend past the end of the file");
+        expect(result.unreadableSections).toContain("abilities");
     });
 
-    test("rejects effects region misaligned to EFFECT_SIZE", () => {
+    test("marks a misaligned effects region unreadable", () => {
         const header = forgeSplHeader({
             extendedHeadersOffset: 0x72,
             extendedHeadersCount: 0,
@@ -233,13 +234,10 @@ describe("SPL corruption handling", () => {
         const bytes = concatBytes(header, new Uint8Array(0x10));
         const result = splParser.parse(bytes);
         expect(result.errors).toBeDefined();
-        expect(result.errors![0]).toMatch(/misaligned/i);
+        expect(result.errors![0]).toContain("not a multiple of 0x30");
+        expect(result.unreadableSections).toContain("effects");
     });
 
-    // SPL's corrupt-file diagnostics carry detailed wording (computed end offset +
-    // actual file size). These pin that wording: the older SPL messages were terser
-    // ("Abilities extend past EOF: 0x.. + ..*0x.. > size", "bytes past 0x.. not a
-    // multiple of") and would not match the patterns below.
     test("abilities-past-EOF error carries the detailed offset/size wording", () => {
         const bytes = forgeSplHeader({
             extendedHeadersOffset: 0x72,
@@ -247,9 +245,7 @@ describe("SPL corruption handling", () => {
             featureBlocksOffset: 0x72,
         });
         const result = splParser.parse(bytes);
-        expect(result.errors![0]).toMatch(
-            /Abilities extend past EOF: offset 0x[0-9a-f]+ \+ \d+\*0x[0-9a-f]+ = 0x[0-9a-f]+ > size 0x[0-9a-f]+/i,
-        );
+        expect(result.errors![0]).toBe("1000 abilities of 0x28 bytes at 0x72 extend past the end of the file (0x72)");
     });
 
     test("misaligned-effects error carries the detailed offset wording", () => {
@@ -260,8 +256,8 @@ describe("SPL corruption handling", () => {
         });
         const bytes = concatBytes(header, new Uint8Array(0x10));
         const result = splParser.parse(bytes);
-        expect(result.errors![0]).toMatch(
-            /Effects region misaligned: \d+ bytes past offset 0x[0-9a-f]+ is not a multiple of 0x[0-9a-f]+/i,
+        expect(result.errors![0]).toBe(
+            "16 bytes from the effects offset 0x72 to the end of the file are not a multiple of 0x30",
         );
     });
 });

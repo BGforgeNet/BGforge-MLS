@@ -4,7 +4,7 @@ import type { Op } from "../core/boundary";
 import type { CoreDoc } from "../core/wasm";
 import type { ParseResult } from "../types";
 import { abilityEffectsSemanticFieldKey } from "../ie-common/semantic-keys";
-import { ABILITIES_SECTION, EFFECTS_SECTION } from "../ie-common/structure-ops";
+import { ABILITIES_SECTION, EFFECTS_SECTION } from "../ie-common/ability-effects-sections";
 import { itmDocument, itmFromDocument } from "./core";
 import {
     buildCanonicalItmJsonSnapshot,

@@ -1,5 +1,5 @@
 /**
- * Shared display-tree projection for ITM and SPL, plus the TypeScript SPL parser factory.
+ * Shared display-tree projection for ITM and SPL records located by the Rust core.
  *
  * ITM v1 and SPL v1 decode identically: a fixed header, a variable-length
  * abilities array (extended headers, `abilitySize` each) at
@@ -7,29 +7,21 @@
  * `EFFECT_SIZE` each) filling the rest of the file from
  * `header.featureBlocksOffset`. Only the header/ability layouts and the format
  * identity differ; the effects layout is shared via `ie-common/specs/effect`.
- * SPL binds its schemas/specs/sizes to the parser factory. ITM uses only the tree projection;
- * the Rust core discovers its sections.
+ * The Rust core discovers both formats' sections.
  */
 
-import { group, iePreambleError, readerAt } from "./parse-helpers";
+import { group, readerAt } from "./parse-helpers";
 import { walkStruct } from "../spec/walk-display";
 import { effectPresentation, effectSpecAnnotated } from "./specs/effect.overrides";
-import { ABILITIES_SECTION, EFFECTS_SECTION } from "./structure-ops";
+import { ABILITIES_SECTION, EFFECTS_SECTION } from "./ability-effects-sections";
 import { EFFECT_SIZE } from "./types";
 import { toTypedBinarySchema, type SpecCodec } from "../spec/derive-typed-binary";
 import type { SpecData, StructSpec } from "../spec/types";
 import { fieldLabel, type StructPresentation } from "../spec/presentation";
-import type { BinaryParser, ParseOptions, ParseResult } from "../types";
+import type { ParseResult } from "../types";
 import type { IeFormatId } from "./canonical-reader";
 
 type EffectData = SpecData<typeof effectSpecAnnotated>;
-
-/** The header fields every ability+effects format addresses its arrays through. */
-interface IeAbilityEffectsHeader {
-    readonly extendedHeadersOffset: number;
-    readonly extendedHeadersCount: number;
-    readonly featureBlocksOffset: number;
-}
 
 /** Wire codec + display spec + presentation for one walkable struct. */
 export interface IeStructCodec<Data> {
@@ -51,18 +43,6 @@ export interface IeAbilityEffectsTreeConfig<HeaderData, AbilityData> {
     readonly variantId?: string;
 }
 
-export interface IeAbilityEffectsParserConfig<
-    HeaderData extends IeAbilityEffectsHeader,
-    AbilityData,
-> extends IeAbilityEffectsTreeConfig<HeaderData, AbilityData> {
-    /** File extension this parser handles (without dot). */
-    readonly extension: string;
-    readonly headerSize: number;
-    readonly signature: readonly number[];
-    readonly versionV1: readonly number[];
-    readonly serialize: (result: ParseResult) => Uint8Array;
-}
-
 /** Where one section's records lie in the file: the first record's offset and how many there are. */
 export interface IeRecordRun {
     readonly offset: number;
@@ -73,8 +53,8 @@ export interface IeRecordRun {
 export type IeAbilityEffectsSection = "header" | "abilities" | "effects";
 
 /**
- * The display tree of an ability+effects file, built over records located by the caller: this module's parser,
- * or a reader that locates them itself. Also maps each display label back to the spec key it was built from, so
+ * The display tree of an ability+effects file, built over records located by the Rust core.
+ * Also maps each display label back to the spec key it was built from, so
  * a caller addressing fields by key can find the node of one, and the other way round.
  */
 export interface IeAbilityEffectsTree {
@@ -185,83 +165,5 @@ export function createIeAbilityEffectsTree<HeaderData, AbilityData>(
         build,
         fieldKey: (section, fieldLabelText) => labels[section].byLabel.get(fieldLabelText),
         fieldLabel: (section, key) => labels[section].byKey.get(key),
-    };
-}
-
-export function createIeAbilityEffectsParser<HeaderData extends IeAbilityEffectsHeader, AbilityData>(
-    config: IeAbilityEffectsParserConfig<HeaderData, AbilityData>,
-): BinaryParser {
-    const {
-        formatId,
-        formatName,
-        label,
-        extension,
-        headerSize,
-        abilitySize,
-        signature,
-        versionV1,
-        header: headerCodec,
-        serialize,
-    } = config;
-    const tree = createIeAbilityEffectsTree(config);
-
-    const fail = (message: string): ParseResult => ({
-        format: formatId,
-        formatName,
-        root: group(`${label} File`, []),
-        errors: [message],
-    });
-
-    const parse = (data: Uint8Array, _options?: ParseOptions): ParseResult => {
-        if (data.byteLength < headerSize) {
-            return fail(`File too small: ${data.byteLength} bytes, need at least ${headerSize} for header`);
-        }
-
-        const preambleError = iePreambleError(data, label, signature, versionV1);
-        if (preambleError !== undefined) return fail(preambleError);
-
-        const header: HeaderData = headerCodec.schema.read(readerAt(data, 0));
-
-        // Abilities live at header.extendedHeadersOffset, count given by header.
-        // The product `abilityCount * abilitySize` cannot overflow JS safe
-        // integers: the codec types abilityCount as uint32 (<= 4 294 967 295) and
-        // abilitySize is a small fixed constant, so the maximum product is well
-        // below 2^48 - inside double-precision exactness - and the bounds check
-        // below stays meaningful even for adversarial inputs.
-        const abilitiesOffset = header.extendedHeadersOffset;
-        const abilityCount = header.extendedHeadersCount;
-        const abilitiesEnd = abilitiesOffset + abilityCount * abilitySize;
-        if (abilitiesEnd > data.byteLength) {
-            return fail(
-                `Abilities extend past EOF: offset 0x${abilitiesOffset.toString(16)} + ${abilityCount}*0x${abilitySize.toString(16)} = 0x${abilitiesEnd.toString(16)} > size 0x${data.byteLength.toString(16)}`,
-            );
-        }
-        // Effects: total count is determined by file size minus the offset, since
-        // the header only carries the *equipping* effect range. Per-ability ranges
-        // index into the same flat array.
-        const effectsOffset = header.featureBlocksOffset;
-        const effectsBytes = data.byteLength - effectsOffset;
-        if (effectsBytes < 0 || effectsBytes % EFFECT_SIZE !== 0) {
-            return fail(
-                `Effects region misaligned: ${effectsBytes} bytes past offset 0x${effectsOffset.toString(16)} is not a multiple of 0x${EFFECT_SIZE.toString(16)}`,
-            );
-        }
-        const effectCount = effectsBytes / EFFECT_SIZE;
-
-        return tree.build(
-            data,
-            { offset: abilitiesOffset, count: abilityCount },
-            { offset: effectsOffset, count: effectCount },
-        );
-    };
-
-    return {
-        id: formatId,
-        name: formatName,
-        extensions: [extension],
-        // Intrinsic to this factory rather than per-format config: it builds only Infinity Engine formats.
-        family: "infinity-engine",
-        parse,
-        serialize,
     };
 }

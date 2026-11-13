@@ -28,7 +28,7 @@ export const splAbilitySpecAnnotated = {
     unused6: { ...splAbilitySpec.unused6, hidden: true },
     // Per-ability slice into the global effect table; not user data. Locked and partition-owned for the same
     // reason as the ITM ability counterparts - `featureBlocksOffset` is this range's START INDEX, not a byte
-    // offset (see spl/entity-ops.ts).
+    // offset. The core updates it with its owner's effect slice.
     featureBlocksCount: {
         ...splAbilitySpec.featureBlocksCount,
         role: "reserved" as const,

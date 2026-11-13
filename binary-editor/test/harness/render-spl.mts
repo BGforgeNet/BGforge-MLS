@@ -23,10 +23,9 @@ import type { HostToWebview, WebviewToHost } from "../../../client/src/binary-ed
 import { installPageGate } from "./page-gate";
 import { shotPath } from "./out-dir";
 import { splParser } from "@bgforge/binary";
-import { getSplCanonicalDocument, rebuildSplCanonicalDocument } from "../../../binary/src/spl/canonical-reader";
-import { serializeSplCanonicalDocument } from "../../../binary/src/spl/canonical-writer";
-import { defaultSplAbility } from "../../../binary/src/spl/entity-ops";
-import { defaultIeEffect } from "../../../binary/src/ie-common/structure-ops";
+import { splDocument } from "../../../binary/src/spl/core";
+import { splBytes as writeSpl } from "../../../binary/src/spl/core";
+import { defaultSplAbility, defaultSplEffect } from "../../../binary/test/spl-fixtures";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 
@@ -34,20 +33,20 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const FIXTURE = path.join(here, "../../../external/infinity-engine/Ascension/ascension/powers/resource/berserk.spl");
 const baseParsed = splParser.parse(new Uint8Array(fs.readFileSync(FIXTURE)));
 if (baseParsed.errors) throw new Error("fixture parse errors: " + baseParsed.errors.join(", "));
-const baseDoc = getSplCanonicalDocument(baseParsed) ?? rebuildSplCanonicalDocument(baseParsed);
+const baseDoc = splDocument(baseParsed);
 if (!baseDoc) throw new Error("no canonical doc from fixture");
 
-const mkEffect = (opcode: number) => ({ ...defaultIeEffect(), opcode });
+const mkEffect = (opcode: number) => ({ ...defaultSplEffect(), opcode });
 const syntheticDoc = {
     ...baseDoc,
-    header: { ...baseDoc.header, castingFeatureBlocksOffset: 0, castingFeatureBlocksCount: 0 },
+    header: { ...baseDoc.header, castingFeatureBlocksIndex: 0, castingFeatureBlocksCount: 0 },
     abilities: [
         { ...defaultSplAbility(), featureBlocksOffset: 0, featureBlocksCount: 1, levelRequired: 1 },
         { ...defaultSplAbility(), featureBlocksOffset: 1, featureBlocksCount: 2, levelRequired: 5 },
     ],
     effects: [mkEffect(10), mkEffect(20), mkEffect(21)],
 };
-const splBytes = serializeSplCanonicalDocument(syntheticDoc);
+const splBytes = writeSpl(syntheticDoc);
 
 // ---- Session state ----
 let sessionId = "";
@@ -254,11 +253,11 @@ await page.screenshot({ path: shotPath("shot-spl-tree.png"), fullPage: true });
 {
     const regrDoc = {
         ...baseDoc,
-        header: { ...baseDoc.header, castingFeatureBlocksOffset: 0, castingFeatureBlocksCount: 0 },
+        header: { ...baseDoc.header, castingFeatureBlocksIndex: 0, castingFeatureBlocksCount: 0 },
         abilities: [{ ...defaultSplAbility(), featureBlocksOffset: 0, featureBlocksCount: 1 }],
         effects: [mkEffect(99)],
     };
-    const regrBytes = serializeSplCanonicalDocument(regrDoc);
+    const regrBytes = writeSpl(regrDoc);
     const regrR = dispatch({ type: "open", uri: "file:///spl-regr.spl", bytes: regrBytes });
     if (regrR.type !== "opened") {
         check("regression: casting-free spl open succeeded", false, `type=${regrR.type}`);

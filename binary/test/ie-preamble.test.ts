@@ -28,7 +28,6 @@ describe("IE parse preamble", () => {
     it.each([
         [creParser, CRE_HEADER_SIZE, "CRE V1.0", "Not a CRE file", "Unsupported CRE version", "V1.0"],
         [effParser, EFF_TOTAL_SIZE, "EFF V2.0", "Not an EFF file", "Unsupported EFF version", "V2.0"],
-        [splParser, ITM_HEADER_SIZE, "SPL V1  ", "Not an SPL file", "Unsupported SPL version", "V1"],
         [dlgParser, DLG_HEADER_SIZE, "DLG V1.0", "Not a DLG file", "Unsupported DLG version", "V1.0"],
     ] as const)(
         "%o refuses a wrong signature and a wrong version by name",
@@ -43,6 +42,11 @@ describe("IE parse preamble", () => {
     it("reports ITM identity refusals from the core", () => {
         expect(refusal(itmParser, file("XXXXV1  ", ITM_HEADER_SIZE))).toBe('signature "XXXX", expected "ITM "');
         expect(refusal(itmParser, file("ITM V9.9", ITM_HEADER_SIZE))).toBe('version "V9.9", expected "V1  "');
+    });
+
+    it("reports SPL identity refusals from the core", () => {
+        expect(refusal(splParser, file("XXXXV1  ", ITM_HEADER_SIZE))).toBe('signature "XXXX", expected "SPL "');
+        expect(refusal(splParser, file("SPL V9.9", ITM_HEADER_SIZE))).toBe('version "V9.9", expected "V1  "');
     });
 
     it("refuses a file shorter than the header, naming both sizes", () => {

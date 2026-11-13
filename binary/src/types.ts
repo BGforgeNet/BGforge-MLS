@@ -5,7 +5,7 @@ import type { ItmCanonicalDocument } from "./itm/canonical-schemas";
 import type { DlgCanonicalDocument } from "./dlg/canonical-schemas";
 import type { MapCanonicalDocument } from "./map/canonical";
 import type { ProCanonicalDocument } from "./pro/canonical";
-import type { SplCanonicalDocument } from "./spl/canonical";
+import type { SplCanonicalDocument } from "./spl/canonical-schemas";
 
 // Used only via ParseResult.document below; consumers see it through ParseResult,
 // no downstream importer references the alias by name.

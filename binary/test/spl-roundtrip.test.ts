@@ -45,11 +45,11 @@ describe("splParser - round-trip on real SPL v1 fixtures", () => {
         });
 
         test("serializer recomputes derived structural fields, ignoring corrupted input", async () => {
-            const { serializeSplCanonicalDocument } = await import("../src/spl/canonical-writer");
-            const { getSplCanonicalDocument } = await import("../src/spl/canonical-reader");
+            const { splBytes } = await import("../src/spl/core");
+            const { splDocument } = await import("../src/spl/core");
             const bytes = new Uint8Array(fs.readFileSync(fixtures[0]!));
             const result = splParser.parse(bytes);
-            const doc = getSplCanonicalDocument(result);
+            const doc = splDocument(result);
             if (!doc) throw new Error("no canonical doc");
             const corrupted = {
                 ...doc,
@@ -60,7 +60,7 @@ describe("splParser - round-trip on real SPL v1 fixtures", () => {
                     featureBlocksOffset: 99999,
                 },
             };
-            const reserialized = serializeSplCanonicalDocument(corrupted);
+            const reserialized = splBytes(corrupted);
             expect([...reserialized]).toEqual([...bytes]);
         });
     }

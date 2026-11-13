@@ -35,8 +35,7 @@ describe.each([
     { label: "ITM", fields: ITM_FIELDS },
     { label: "SPL", fields: SPL_FIELDS },
 ])("effect-partition ($label config)", ({ fields }) => {
-    const { effectOwners, validateEffectPartition, shiftEffectRefs, relinkAbilityEffectIndices } =
-        createEffectPartition(fields);
+    const { effectOwners, validateEffectPartition, shiftEffectRefs } = createEffectPartition(fields);
     const doc = makeDoc(fields);
 
     describe("validateEffectPartition", () => {
@@ -268,24 +267,6 @@ describe.each([
             expect(after.abilities[0]![fields.abilityStart]).toBe(0);
             expect(after.abilities[0]![fields.abilityCount]).toBe(2);
             expect(validateEffectPartition({ ...after, effects: [0, 0] })).toEqual([]);
-        });
-    });
-
-    describe("relinkAbilityEffectIndices", () => {
-        it("re-derives ability starts as a running offset after the equipping range", () => {
-            const relinked = relinkAbilityEffectIndices(
-                doc(
-                    [0, 2],
-                    [
-                        [99, 1],
-                        [99, 2],
-                    ],
-                    5,
-                ),
-            );
-            expect(relinked.header[fields.headerStart]).toBe(0);
-            expect(relinked.abilities[0]![fields.abilityStart]).toBe(2);
-            expect(relinked.abilities[1]![fields.abilityStart]).toBe(3);
         });
     });
 });

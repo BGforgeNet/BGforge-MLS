@@ -4,8 +4,8 @@ import { describe, expect, it } from "vitest";
 import { itmParser } from "../src/itm";
 import { itmDocument } from "../src/itm/index";
 import { splParser } from "../src/spl";
-import { rebuildSplCanonicalDocument } from "../src/spl/canonical-reader";
-import { serializeSplCanonicalDocument } from "../src/spl/canonical-writer";
+import { splDocument } from "../src/spl/core";
+import { splBytes } from "../src/spl/core";
 import { splCanonicalDocumentSchemaPermissive } from "../src/spl/canonical-schemas";
 import { SPL_SIGNATURE, SPL_VERSION_V1 } from "../src/spl/types";
 import { parseWithSchemaValidation } from "../src/schema-validation";
@@ -61,14 +61,14 @@ describe("ITM rebuild from display", () => {
 describe("SPL rebuild from display", () => {
     it("rebuildFromDisplay round-trips a serialized minimal SPL document", () => {
         // Build a minimal valid SPL canonical document via the eager parse of
-        // a serialized minimal file. serializeSplCanonicalDocument takes a
+        // a serialized minimal file. splBytes takes a
         // SplCanonicalDocument whose derived fields will be recomputed; the
         // permissive header schema accepts all-zero values for every field.
         const minimalRaw = buildMinimalSplDoc();
         const doc = parseWithSchemaValidation(splCanonicalDocumentSchemaPermissive, minimalRaw, "minimal SPL doc");
 
         // Serialize the minimal doc to bytes.
-        const bytes = serializeSplCanonicalDocument(doc);
+        const bytes = splBytes(doc);
 
         // Parse the serialized bytes and verify the rebuild is idempotent.
         // The display layer strips trailing NULs from chars fields (e.g. all-zero
@@ -77,7 +77,7 @@ describe("SPL rebuild from display", () => {
         // is idempotency: serialize the rebuilt doc, parse it again, and rebuild
         // again to get the same document.
         const parsed = splParser.parse(new Uint8Array(bytes));
-        const rebuilt = rebuildSplCanonicalDocument({ ...parsed, document: undefined });
+        const rebuilt = splDocument({ ...parsed, document: undefined });
 
         // The rebuild must produce a valid document.
         expect(rebuilt).toHaveProperty("header");
@@ -87,9 +87,9 @@ describe("SPL rebuild from display", () => {
         expect(rebuilt.header.version).toBe("V1  ");
 
         // Idempotency: serialize rebuilt -> parse -> rebuild gives the same result.
-        const bytes2 = serializeSplCanonicalDocument(rebuilt);
+        const bytes2 = splBytes(rebuilt);
         const reparsed = splParser.parse(new Uint8Array(bytes2));
-        const rebuilt2 = rebuildSplCanonicalDocument({ ...reparsed, document: undefined });
+        const rebuilt2 = splDocument({ ...reparsed, document: undefined });
         expect(rebuilt2).toEqual(rebuilt);
     });
 

@@ -13,36 +13,13 @@
  * both formats; every field read/write goes through the guarded `readNum` /
  * `setNum` accessors below.
  *
- * The canonical writer (ie-common/ability-effects-writer.ts) recomputes only the
- * header's derived STRUCTURAL fields (abilities count, section offsets); it
- * passes each ability's range start/count THROUGH AS-IS, and the strict
- * canonical schema validates only the header, not per-ability ranges. So
- * per-ability effect-range correctness has no built-in safety net - that is what
- * `validateEffectPartition` guards.
+ * ITM and SPL compatibility adapters use the partition validator; their edits
+ * and serialization run through the Rust core. CRE's slice operations still
+ * use the reference shifter below for memorized spells.
  *
- * --- Characterization findings (real fixtures) ------------------------------
- * These findings are ITM-specific: sampled all 151 .itm fixtures under
- * external/infinity-engine/ through the ITM document projection.
- * SPL shares the same engine model (an equipping/casting-first contiguous
- * feature-block layout) and is expected to hold the same invariant; it is
- * characterized separately against real .spl fixtures by a later step. For every
- * sampled file:
- *   (a) ORDERING: equipping range always starts at index 0; ability ranges
- *       follow in ability order (non-decreasing starts). No ordering violation.
- *   (b) CONTIGUITY: the ranges partition [0, effects.length) exactly - no gap
- *       (every index owned), no uncovered tail, no out-of-bounds range.
- *   (c) SHARING/OVERLAP: NO index is owned by more than one range in any file.
- * Zero-count ranges occur normally (equipping [0,0) when all effects are
- * ability-triggered; an ability [k,0) with no effects of its own).
- *
- * Because real data is a clean, overlap-free, contiguous, equipping-first
- * partition, the conservative SURGICAL shift model below is sufficient: an
- * edit adjusts one owner's count and shifts the starts of ranges that begin at
- * or after the edit point, never globally reordering effects. This preserves
- * byte-identical round-trip for unedited files (itm-roundtrip.test.ts).
- * `validateEffectPartition` still DETECTS overlap defensively, because a
- * hand-edited canonical doc could introduce it and overlap would make
- * remove/reorder ambiguous (one effect owned by two ranges).
+ * An edit adjusts one owner's count and shifts other ranges without reordering
+ * the records. The validator rejects gaps, overlaps and out-of-bounds ranges;
+ * overlapping ownership would make remove and reorder operations ambiguous.
  */
 
 /**
@@ -406,43 +383,5 @@ export function createEffectPartition<H extends RangeRecord = RangeRecord, A ext
         return { ...doc, header: newHeader, abilities: newAbilities, effects: doc.effects };
     }
 
-    /**
-     * Re-derive every ability's start as a running offset over the flat effects
-     * array, returning a NEW doc (no mutation of the input).
-     *
-     * The equipping range always sits first (index 0); abilities own contiguous
-     * slices in order after it. So the authoritative layout is fully determined by
-     * the per-owner COUNTS: walk equipping, then each ability in order, advancing a
-     * running cursor by each owner's count and stamping the cursor as that owner's
-     * start.
-     *
-     * Why re-derive instead of shiftEffectRefs: an ability op moves a whole effect
-     * SLICE (reorder swaps two adjacent slices, duplicate clones one, remove deletes
-     * an owner entirely). shiftEffectRefs is a per-position count adjust around a
-     * single edit point; it cannot express a slice move or an owner vanishing.
-     * Running-offset re-derivation from the counts is the slice-correct relink and
-     * is safe because the contiguous-in-order, equipping-first invariant is proven
-     * to hold for all real IE data (see the characterization findings above). It is
-     * idempotent: on an unedited doc it reproduces the identical indices, so a no-op
-     * round-trips byte-identically.
-     *
-     * The caller is responsible for keeping each ability's count in sync with the
-     * actual effects slice it splices; this helper trusts those counts.
-     */
-    function relinkAbilityEffectIndices(doc: EffectPartitionDoc<H, A>): EffectPartitionDoc<H, A> {
-        // Running offset starts after the equipping range's count (0 when headerless).
-        let running = headerFields ? readNum(doc.header, headerFields.count) : 0;
-        const abilities = doc.abilities.map((ability) => {
-            const next = setNum(ability, fields.abilityStart, running);
-            running += readNum(ability, fields.abilityCount);
-            return next;
-        });
-        return {
-            ...doc,
-            header: headerFields ? setNum(doc.header, headerFields.start, 0) : doc.header,
-            abilities,
-        };
-    }
-
-    return { effectOwners, validateEffectPartition, shiftEffectRefs, relinkAbilityEffectIndices };
+    return { effectOwners, validateEffectPartition, shiftEffectRefs };
 }

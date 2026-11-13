@@ -4,10 +4,9 @@ import { describe, expect, it } from "vitest";
 import "../src/register-formats";
 import { formatAdapterRegistry } from "../src/format-adapter";
 import { splParser } from "../src/spl";
-import { getSplCanonicalDocument, rebuildSplCanonicalDocument } from "../src/spl/canonical-reader";
-import { serializeSplCanonicalDocument } from "../src/spl/canonical-writer";
-import { defaultSplAbility, isSplAddableArray, isSplListSection, isSplModifiableArray } from "../src/spl/entity-ops";
-import { defaultIeEffect } from "../src/ie-common/structure-ops";
+import { splDocument } from "../src/spl/core";
+import { splBytes } from "../src/spl/core";
+import { defaultSplAbility, defaultSplEffect } from "./spl-fixtures";
 import type { ParseResult } from "../src/types";
 
 const spl = formatAdapterRegistry.get("spl")!;
@@ -26,10 +25,10 @@ const hasFixture = fs.existsSync(FIXTURE);
 function makeTwoAbilityBase(): ParseResult {
     const parsed = splParser.parse(new Uint8Array(fs.readFileSync(FIXTURE)));
     if (parsed.errors) throw new Error(parsed.errors.join(", "));
-    const doc = getSplCanonicalDocument(parsed) ?? rebuildSplCanonicalDocument(parsed);
+    const doc = splDocument(parsed);
     if (!doc) throw new Error("no canonical doc");
 
-    const effect = (opcode: number) => ({ ...defaultIeEffect(), opcode });
+    const effect = (opcode: number) => ({ ...defaultSplEffect(), opcode });
     const base = {
         ...doc,
         header: { ...doc.header, castingFeatureBlocksIndex: 0, castingFeatureBlocksCount: 0 },
@@ -40,35 +39,19 @@ function makeTwoAbilityBase(): ParseResult {
         effects: [effect(10), effect(20), effect(21)],
     };
 
-    const reparsed = splParser.parse(serializeSplCanonicalDocument(base));
+    const reparsed = splParser.parse(splBytes(base));
     if (reparsed.errors) throw new Error(`base reparse errors: ${reparsed.errors.join(", ")}`);
     return reparsed;
 }
 
 describe("spl adapter structure-op surface", () => {
-    it("classifies Abilities and Effects as modifiable list sections", () => {
-        expect(isSplListSection(["Abilities"])).toBe(true);
-        expect(isSplListSection(["Effects"])).toBe(true);
-        expect(isSplListSection(["SPL Header"])).toBe(false);
-        expect(isSplModifiableArray(["Abilities"])).toBe(true);
-        expect(isSplModifiableArray(["Effects"])).toBe(true);
-    });
-
-    it("offers section-level add on both Abilities and Effects (Effects add appends a global effect)", () => {
-        expect(isSplAddableArray(["Abilities"])).toBe(true);
-        expect(isSplAddableArray(["Effects"])).toBe(true);
-    });
-
     it("recognizes ability and effect entry paths as removable", () => {
         expect(spl.isRemovableEntry!(["Abilities", "Ability 1"])).toBe(true);
         expect(spl.isRemovableEntry!(["Effects", "Effect 1"])).toBe(true);
         expect(spl.isRemovableEntry!(["SPL Header", "Signature"])).toBe(false);
     });
 
-    it("rejects non-list-section paths for all predicates", () => {
-        expect(isSplListSection(["SPL File"])).toBe(false);
-        expect(isSplModifiableArray(["SPL File"])).toBe(false);
-        expect(isSplAddableArray(["SPL File"])).toBe(false);
+    it("rejects a non-list-section entry path", () => {
         expect(spl.isRemovableEntry!(["SPL File", "Abilities"])).toBe(false);
     });
 
@@ -141,14 +124,14 @@ describe("spl adapter structure-op surface", () => {
     it.skipIf(!hasFixture)("buildAddEntryBytes for Abilities produces a reparseable SPL with one more ability", () => {
         const pr = splParser.parse(new Uint8Array(fs.readFileSync(FIXTURE)));
         expect(pr.errors).toBeUndefined();
-        const docBefore = getSplCanonicalDocument(pr) ?? rebuildSplCanonicalDocument(pr);
+        const docBefore = splDocument(pr);
         const countBefore = docBefore.abilities.length;
 
         const bytes = spl.buildAddEntryBytes!(pr, ["Abilities"]);
         expect(bytes).toBeInstanceOf(Uint8Array);
         const reparsed = splParser.parse(bytes as Uint8Array);
         expect(reparsed.errors).toBeUndefined();
-        const docAfter = getSplCanonicalDocument(reparsed) ?? rebuildSplCanonicalDocument(reparsed);
+        const docAfter = splDocument(reparsed);
         expect(docAfter.abilities.length).toBe(countBefore + 1);
     });
 });
