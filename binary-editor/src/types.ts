@@ -122,6 +122,8 @@ export interface ChangeSet {
     /** Refreshed tab count badges (tab id -> count) after a structure op that changed an entry count, so the
      *  webview can update the live tab labels (e.g. the Spells tab's known/memorized). Absent for field edits. */
     tabCounts?: Record<string, number | string>;
+    /** Refreshed after a byte replacement or history step; null clears a previous refusal. */
+    snapshotDisabledReason?: string | null;
 }
 
 export interface EditResult {
@@ -199,4 +201,6 @@ export interface OpenResult {
     errors: string[];
     /** First window of the root (top-level rows). */
     rootWindow: Row[];
+    /** Why JSON export is refused; absent when every record is representable. */
+    snapshotDisabledReason?: string;
 }

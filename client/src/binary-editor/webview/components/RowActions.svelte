@@ -4,8 +4,8 @@
     import Icon from "../../../webview-ui/Icon.svelte";
     import Menu, { type MenuItem } from "../../../webview-ui/Menu.svelte";
 
-    const { acts, entryId, bridge, compact = false }:
-        { acts: RowActions; entryId: string; bridge: Bridge; compact?: boolean } = $props();
+    const { acts, entryId, bridge, compact = false, childAddDisabledReason }:
+        { acts: RowActions; entryId: string; bridge: Bridge; compact?: boolean; childAddDisabledReason?: string } = $props();
 
     // Delete fires immediately - no confirm step. Removal is a single undoable edit (the host pushes it onto
     // the document undo stack), so a misclick is recovered with Ctrl+Z rather than gated behind a confirm.
@@ -26,7 +26,7 @@
     const menuItems = $derived<MenuItem[]>([
         { id: "add-above",  label: "Add above",  icon: "insert",     disabled: !acts.insert },
         { id: "add-below",  label: "Add below",  icon: "add",        disabled: !acts.insert },
-        ...(acts.childAdd ? [{ id: "add-child", label: childAddLabel, icon: "add" } as MenuItem] : []),
+        ...(acts.childAdd ? [{ id: "add-child", label: childAddLabel, icon: "add", disabled: childAddDisabledReason !== undefined, title: childAddDisabledReason } as MenuItem] : []),
         { id: "duplicate",  label: "Duplicate",  icon: "copy",       disabled: !acts.duplicate },
         { id: "move-up",    label: "Move up",    icon: "chevron-up", disabled: !acts.up },
         { id: "move-down",  label: "Move down",  icon: "chevron-down", disabled: !acts.down },
@@ -75,7 +75,8 @@
             <!-- Owner-scoped child add: e.g. "Add effect" appends an effect owned by THIS ability, the one
                  add path that reaches an effect-less ability (the flat insert-relative add needs an anchor row). -->
             <button class="row-actions-btn" onclick={doAddChild}
-                    aria-label={childAddLabel} title={childAddLabel}>
+                    disabled={childAddDisabledReason !== undefined}
+                    aria-label={childAddLabel} title={childAddDisabledReason ?? childAddLabel}>
                 <Icon name="add" />
                 <span class="row-actions-label">{childAddLabel}</span>
             </button>

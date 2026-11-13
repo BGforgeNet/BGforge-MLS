@@ -1,5 +1,6 @@
 import { formatAdapterRegistry, parserRegistry, type ParseResult } from "@bgforge/binary";
 import { assertNotLocked, buildModel, type FlatNode } from "./model";
+import { snapshotDisabledReason } from "./core-doc";
 import { invalidateCachedDocument } from "./edit";
 import { DEFAULT_WINDOW, getWindow } from "./window";
 import { resolveTabCounts } from "./layout";
@@ -52,6 +53,7 @@ export function buildChangeSet(session: EditorSession, dirty: boolean): ChangeSe
         // A structure op can change an entry count; refresh the tab badges so e.g. the Spells known/memorized
         // total stays current (the subtab badges refresh separately via the spellbook re-fetch).
         tabCounts: resolveTabCounts(session.parserId, session.model),
+        ...(session.core && { snapshotDisabledReason: snapshotDisabledReason(session.model.parseResult) ?? null }),
     };
 }
 

@@ -124,6 +124,36 @@ const browser = await chromium.launch({ headless: true });
 const page: Page = await browser.newPage({ viewport: { width: 1280, height: 900 }, deviceScaleFactor: 1 });
 const assertPageClean = installPageGate(page, "ITM");
 
+async function checkEffectControls(label: string, disabled: boolean): Promise<void> {
+    const controls = [
+        page.getByRole("button", { name: "Dump JSON", exact: true }),
+        page.getByRole("button", { name: "Add global effect", exact: true }),
+        page.getByRole("button", { name: "Add effect", exact: true }),
+        ...(await page.getByRole("button", { name: "Add effect to this ability", exact: true }).all()),
+    ];
+    check(
+        `${label}: all effect-add controls and Dump JSON are present`,
+        controls.length === 5,
+        `count=${controls.length}`,
+    );
+    for (const control of controls) {
+        const name = (await control.getAttribute("aria-label")) ?? (await control.innerText());
+        check(
+            `${label}: ${name} disabled=${disabled}`,
+            (await control.isDisabled()) === disabled,
+            `disabled=${await control.isDisabled()}`,
+        );
+        if (disabled) {
+            const title = await control.getAttribute("title");
+            check(
+                `${label}: ${name} explains the refusal`,
+                title?.includes("could not be read") === true,
+                title ?? "no title",
+            );
+        }
+    }
+}
+
 await page.exposeFunction("__hostUp", async (m: WebviewToHost) => {
     for (const reply of hostUp(m)) await page.evaluate((rr) => window.postMessage(rr, "*"), reply);
 });
@@ -650,6 +680,7 @@ check(
         ddWidths.attack.w < ddWidths.damage.w,
     JSON.stringify(ddWidths),
 );
+await checkEffectControls("valid ITM", false);
 await page.screenshot({ path: shotPath("shot-itm-tree.png"), fullPage: true });
 
 // ============================================================
@@ -1007,6 +1038,9 @@ for (const { name, bytes } of [
         await page.getByText("effects: could not be fully decoded; its records cannot be edited or saved.").waitFor();
         check("damaged effects: unreadable section is marked", true, "effects are read-only");
     }
+    await page.getByRole("button", { name: "Ability 1", exact: true }).click();
+    await page.getByRole("button", { name: "Add effect", exact: true }).waitFor({ state: "visible" });
+    await checkEffectControls(name, name === "malformed-truncated.itm");
     const screenshot = shotPath(`shot-${name.replace(".itm", "")}.png`);
     await page.screenshot({ path: screenshot, fullPage: true });
     console.log(`Screenshot: ${screenshot}`);

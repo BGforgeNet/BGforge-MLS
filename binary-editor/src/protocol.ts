@@ -10,7 +10,7 @@ import { serializeSession } from "./serialize";
 import { validate } from "./validate";
 import { projectSpellbook, type SpellbookView } from "./spellbook";
 import { projectEffectTree, type EffectTreeView } from "./effect-tree";
-import { isCoreTrap } from "./core-doc";
+import { isCoreTrap, snapshotDisabledReason } from "./core-doc";
 import {
     coreStructureOp,
     editCoreField,
@@ -87,6 +87,7 @@ function reopenResult(s: EditorSession): OpenResult {
         warnings: pr.warnings ?? [],
         errors: pr.errors ?? [],
         rootWindow: getWindow(s.model, 0, DEFAULT_WINDOW, s.relationshipModel, s.composeSummary),
+        ...(s.core && { snapshotDisabledReason: snapshotDisabledReason(pr) }),
     };
 }
 

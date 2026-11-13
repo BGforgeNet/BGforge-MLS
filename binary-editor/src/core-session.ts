@@ -5,7 +5,16 @@
  */
 import { formatAdapterRegistry, type ParsedField } from "@bgforge/binary";
 import type { Diagnostic as CoreDiagnostic, EffectRange, Layout, Op, Outcome } from "@bgforge/binary/core";
-import { coreDiagnostics, coreParseResult, fieldAddress, sectionId, sectionOfGroup, type CoreState } from "./core-doc";
+import {
+    coreDiagnostics,
+    coreParseResult,
+    effectAddDisabledReason,
+    fieldAddress,
+    sectionId,
+    sectionOfGroup,
+    snapshotDisabledReason,
+    type CoreState,
+} from "./core-doc";
 import { editableFieldNode, fieldChangeSet } from "./edit";
 import { assertNotLocked, buildModel, type FlatNode } from "./model";
 import type { EditorSession } from "./session";
@@ -184,7 +193,12 @@ export function coreStructureOp(session: EditorSession, core: CoreState, req: St
     const target = resolveTarget(session, req);
     if (target === undefined) throw new Error(`Node ${targetId} is not a list section or an entry of one`);
     const op = coreOp(core, req, target);
-    const refused = typeof op === "string" ? [op] : outcomeMessages(core.doc.op(op));
+    const addRefusal =
+        typeof op !== "string" && op.op === "addChild" && op.section === sectionId(core, "effects")
+            ? effectAddDisabledReason(session.model.parseResult)
+            : undefined;
+    const refused =
+        addRefusal !== undefined ? [addRefusal] : typeof op === "string" ? [op] : outcomeMessages(core.doc.op(op));
     if (refused.length > 0) {
         core.refusals = refused.map((m) => refusal(targetId, m));
         const changeSet = buildChangeSet(session, session.dirty);
@@ -232,10 +246,8 @@ export function validateCore(session: EditorSession, core: CoreState): Diagnosti
 
 /** The canonical JSON snapshot; refused while a section is unreadable, which the snapshot would silently drop. */
 export function snapshotCore(session: EditorSession, _core: CoreState): string {
-    const unreadable = session.model.parseResult.unreadableSections;
-    if (unreadable?.length) {
-        throw new Error(`No JSON snapshot: the ${unreadable.join(", ").toLowerCase()} could not be read`);
-    }
+    const reason = snapshotDisabledReason(session.model.parseResult);
+    if (reason !== undefined) throw new Error(reason);
     const adapter = formatAdapterRegistry.get(session.parserId);
     if (!adapter) throw new Error(`No format adapter for ${session.parserId}`);
     return adapter.createJsonSnapshot(session.model.parseResult);

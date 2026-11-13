@@ -223,7 +223,8 @@
                                         <span class="eff-tree-count">{g.effects.length}</span>
                                         {#if canModify}
                                             <button class="eff-tree-add" aria-label="Add effect to this ability"
-                                                    title="Add effect to this ability" onclick={() => addEffect(aid)}>
+                                                    disabled={view.effectAddDisabledReason !== undefined}
+                                                    title={view.effectAddDisabledReason ?? "Add effect to this ability"} onclick={() => addEffect(aid)}>
                                                 <Icon name="add" />
                                             </button>
                                         {/if}
@@ -232,7 +233,8 @@
                                         <span class="eff-tree-count">{g.effects.length}</span>
                                         {#if canModify}
                                             <button class="eff-tree-add" aria-label="Add global effect"
-                                                    title="Add global (equipping/casting) effect" onclick={addGlobalEffect}>
+                                                    disabled={view.effectAddDisabledReason !== undefined}
+                                                    title={view.effectAddDisabledReason ?? "Add global (equipping/casting) effect"} onclick={addGlobalEffect}>
                                                 <Icon name="add" />
                                             </button>
                                         {/if}
@@ -261,7 +263,7 @@
     </div>
     <div class="detail">
         {#if selected}
-            {#if acts}<RowActions {acts} entryId={selected.nodeId} {bridge} />{/if}
+            {#if acts}<RowActions {acts} entryId={selected.nodeId} {bridge} childAddDisabledReason={view?.effectAddDisabledReason} />{/if}
             <ListEntryDetail nodeId={selected.nodeId}
                              detailVariant={selected.kind === "ability" ? abilityDetail : effectDetail}
                              {labels} {bridge} {version} {onedit} {byNode} />

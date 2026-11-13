@@ -182,6 +182,43 @@ describe.skipIf(!builtArtifactsPresent([MODULE], "pnpm core:build"))("ITM throug
         });
     });
 
+    test("unreadable effects expose the snapshot and effect-add refusal reasons", () => {
+        const result = openResult(fixture.slice(0, 0xfa));
+        const session = sessionOf(result);
+        const view = call({ type: "getEffectTree", sessionId: session.id }, "effectTree").view;
+        expect.soft(result.snapshotDisabledReason).toBe("No JSON snapshot: the effects could not be read");
+        expect.soft(view.effectAddDisabledReason).toBe("Effects could not be read, so the file cannot be re-laid out");
+        expect(dispatch({ type: "snapshot", sessionId: session.id })).toEqual({
+            type: "error",
+            message: result.snapshotDisabledReason,
+        });
+        const before = coreOf(session).doc.bytes();
+        const added = op(session, { op: "addChild", entryId: entry(session, "Abilities", 0), childSection: "Effects" });
+        expect(added.undoStep).toBe(false);
+        expect(added.changeSet.diagnostics[0]?.message).toBe(view.effectAddDisabledReason);
+        expect(coreOf(session).doc.bytes()).toEqual(before);
+    });
+
+    test("unreadable abilities also prevent an effect addition and a snapshot", () => {
+        const result = openResult(truncated());
+        expect.soft(result.snapshotDisabledReason).toBe("No JSON snapshot: the abilities could not be read");
+        const view = call({ type: "getEffectTree", sessionId: result.sessionId }, "effectTree").view;
+        expect
+            .soft(view.effectAddDisabledReason)
+            .toBe("Abilities could not be read, so the file cannot be re-laid out");
+    });
+
+    test("readable sections keep effect addition and snapshots available despite count findings", () => {
+        const bytes = new Uint8Array(fixture);
+        new DataView(bytes.buffer).setUint16(0x70, 0xffff, true);
+        const result = openResult(bytes);
+        expect(result.errors.length).toBeGreaterThan(0);
+        expect(result.snapshotDisabledReason).toBeUndefined();
+        const view = call({ type: "getEffectTree", sessionId: result.sessionId }, "effectTree").view;
+        expect(view.effectAddDisabledReason).toBeUndefined();
+        expect(dispatch({ type: "snapshot", sessionId: result.sessionId }).type).toBe("snapshot");
+    });
+
     test("a damaged count remains writable, while a truncated section refuses save", () => {
         const countBytes = new Uint8Array(fixture);
         new DataView(countBytes.buffer).setUint16(0x70, 0xffff, true);

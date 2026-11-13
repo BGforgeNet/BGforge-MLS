@@ -1,6 +1,6 @@
 import { parserRegistry, type ParseOptions, type ParseResult } from "@bgforge/binary";
 import { defaultCore, type Core, type FormatInfo } from "@bgforge/binary/core";
-import { coreParseResult, coreTreeFor, createCoreState, type CoreState } from "./core-doc";
+import { coreParseResult, coreTreeFor, createCoreState, snapshotDisabledReason, type CoreState } from "./core-doc";
 import { buildLayout } from "./layout";
 import { buildModel, type Model } from "./model";
 import { getRelationshipModel } from "./relationship/registry";
@@ -163,5 +163,6 @@ export function openSession(uri: string, bytes: Uint8Array, options: ParseOption
         warnings: parseResult.warnings ?? [],
         errors: parseResult.errors ?? [],
         rootWindow: getWindow(model, 0, DEFAULT_WINDOW, relationshipModel, session.composeSummary),
+        ...(core && { snapshotDisabledReason: snapshotDisabledReason(parseResult) }),
     };
 }

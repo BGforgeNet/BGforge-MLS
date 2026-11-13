@@ -114,7 +114,8 @@
         <BetaNotice />
         <div class="toolbar-actions">
             <button class="toolbar-btn" onclick={() => bridge.dumpJson()}
-                    title="Write the editor's contents, unsaved edits included, as a JSON sidecar (name.ext.json)">
+                    disabled={open.snapshotDisabledReason !== undefined}
+                    title={open.snapshotDisabledReason ?? "Write the editor's contents, unsaved edits included, as a JSON sidecar (name.ext.json)"}>
                 <Icon name="export" /><span class="toolbar-btn-label">Dump JSON</span>
             </button>
             <button class="toolbar-btn" onclick={() => bridge.loadJson()}

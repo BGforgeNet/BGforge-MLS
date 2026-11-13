@@ -36,6 +36,33 @@ function openAndEdit(): { open: OpenResult; edit: ChangeSet; ref: string } {
 }
 
 describe("applyChangeSet", () => {
+    it("refreshes the snapshot refusal after repairing a truncated ITM, undo and redo", () => {
+        const bytes = new Uint8Array(
+            fs.readFileSync(path.resolve(__dirname, "../../../../crates/formats-ie/tests/fixtures/two-abilities.itm")),
+        );
+        const valid = dispatch({ type: "open", uri: "file:///valid.itm", bytes });
+        const damaged = dispatch({ type: "open", uri: "file:///damaged.itm", bytes: bytes.slice(0, 0xfa) });
+        if (valid.type !== "opened" || damaged.type !== "opened") throw new Error("ITM fixture did not open");
+        const sessionId = damaged.result.sessionId;
+        try {
+            const snapshot = dispatch({ type: "snapshot", sessionId: valid.result.sessionId });
+            if (snapshot.type !== "snapshot") throw new Error("ITM snapshot refused");
+            const repaired = dispatch({ type: "loadJson", sessionId, json: snapshot.json });
+            if (repaired.type !== "opened") throw new Error("ITM repair refused");
+            expect(repaired.result.snapshotDisabledReason).toBeUndefined();
+            const undone = dispatch({ type: "undo", sessionId });
+            if (undone.type !== "structure") throw new Error("ITM undo refused");
+            const next = applyChangeSet(repaired.result, undone.result.changeSet);
+            expect(next.snapshotDisabledReason).toBe("No JSON snapshot: the effects could not be read");
+            const redone = dispatch({ type: "redo", sessionId });
+            if (redone.type !== "structure") throw new Error("ITM redo refused");
+            expect(applyChangeSet(next, redone.result.changeSet).snapshotDisabledReason).toBeUndefined();
+        } finally {
+            dispatch({ type: "close", sessionId: valid.result.sessionId });
+            dispatch({ type: "close", sessionId });
+        }
+    });
+
     it("carries the edited value into the field the edit named", () => {
         const { open, edit, ref } = openAndEdit();
         const before = open.layout.layout!.fields;

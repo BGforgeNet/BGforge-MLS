@@ -20,6 +20,23 @@ export function coreTreeFor(formatId: string): IeAbilityEffectsTree | undefined 
     return CORE_TREES[formatId];
 }
 
+/** A snapshot would drop unreadable records. Shared by the export guard and the toolbar state. */
+export function snapshotDisabledReason(result: ParseResult): string | undefined {
+    const unreadable = result.unreadableSections;
+    return unreadable?.length
+        ? `No JSON snapshot: the ${unreadable.join(", ").toLowerCase()} could not be read`
+        : undefined;
+}
+
+/** Effect additions rebuild the core document's layout, which requires every section to be readable. */
+export function effectAddDisabledReason(result: ParseResult): string | undefined {
+    if (!coreTreeFor(result.format)) return undefined;
+    const section = result.unreadableSections?.[0];
+    return section === undefined
+        ? undefined
+        : `${section.charAt(0).toUpperCase()}${section.slice(1)} could not be read, so the file cannot be re-laid out`;
+}
+
 export interface CoreState {
     readonly doc: CoreDoc;
     readonly tree: IeAbilityEffectsTree;

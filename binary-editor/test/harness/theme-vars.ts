@@ -22,6 +22,7 @@ export const THEME_VARS = `:root {
     --vscode-foreground: #cccccc;
     --vscode-editor-background: #1e1e1e;
     --vscode-descriptionForeground: #9d9d9d;
+    --vscode-disabledForeground: #cccccc80;
     --vscode-errorForeground: #f48771;
     --vscode-panel-border: #2b2b2b;
     --vscode-editorWidget-background: #252526;

@@ -354,6 +354,10 @@
 .eff-tree-add:hover {
     opacity: 1;
 }
+.eff-tree-add:disabled {
+    color: var(--vscode-disabledForeground);
+    cursor: default;
+}
 .eff-tree-level {
     flex: 0 0 auto;
     font-weight: 400;

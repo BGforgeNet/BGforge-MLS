@@ -15,6 +15,7 @@
 
 import type { Model } from "./model";
 import type { NodeId } from "./types";
+import { effectAddDisabledReason } from "./core-doc";
 import { childGroups, fieldNumber, fieldsByKey, findGroup, normKey } from "./relationship/model-helpers";
 
 /** Per-format range-field keys. Source of truth: `ITM_FIELDS` / `SPL_FIELDS` in `binary/src/{itm,spl}/entity-ops.ts`
@@ -81,6 +82,8 @@ export interface EffectTreeView {
     readonly effectsNodeId?: NodeId;
     /** Sections kept visible but locked because the core could not decode them completely. */
     readonly unreadableSections?: readonly string[];
+    /** Why all effect-add controls are disabled; absent when an addition can rebuild the layout. */
+    readonly effectAddDisabledReason?: string;
 }
 
 const EMPTY: EffectTreeView = { groups: [], unassigned: [], empty: true, abilityCount: 0, effectCount: 0 };
@@ -170,5 +173,6 @@ export function projectEffectTree(model: Model): EffectTreeView {
         abilitiesNodeId: abilitiesGroup?.id,
         effectsNodeId: effectsGroup.id,
         unreadableSections: model.parseResult.unreadableSections,
+        effectAddDisabledReason: effectAddDisabledReason(model.parseResult),
     };
 }

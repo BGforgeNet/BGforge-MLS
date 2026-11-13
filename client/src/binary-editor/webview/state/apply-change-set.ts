@@ -31,7 +31,16 @@ export function applyChangeSet(open: OpenResult, changeSet: ChangeSet): OpenResu
         return out;
     };
     const tabs = layout.tabs && counts ? recount(layout.tabs) : layout.tabs;
+    const snapshotDisabledReason =
+        changeSet.snapshotDisabledReason === undefined
+            ? open.snapshotDisabledReason
+            : (changeSet.snapshotDisabledReason ?? undefined);
 
-    if (fields === layout.fields && tabs === layout.tabs) return open;
-    return { ...open, layout: { ...open.layout, layout: { ...layout, fields, ...(tabs ? { tabs } : {}) } } };
+    if (fields === layout.fields && tabs === layout.tabs && snapshotDisabledReason === open.snapshotDisabledReason)
+        return open;
+    return {
+        ...open,
+        snapshotDisabledReason,
+        layout: { ...open.layout, layout: { ...layout, fields, ...(tabs ? { tabs } : {}) } },
+    };
 }
