@@ -10,11 +10,14 @@ Round-trips bytes <-> structured data <-> canonical JSON snapshots, suitable for
 diff-friendly version control of binary fixtures and for the BGforge MLS
 binary editor.
 
-ITM and SPL use the bundled Rust core for parsing, writing and structural edits. `itmParser` and `splParser`
-remain synchronous and need no initialization or separate wasm download. The editor uses the core's undo journal. Their snapshots keep
+ITM, SPL and EFF use the bundled Rust core for parsing and writing, including ITM/SPL structural edits.
+`itmParser`, `splParser` and `effParser` remain synchronous and need no initialization or separate wasm download.
+The editor uses the core's undo journal. Their snapshots keep
 their existing JSON shape; loading reconstructs the records in the core, including raw string bytes and effect
 ownership. Malformed sections open with diagnostics while readable fields remain available; an unreadable
-section prevents saving.
+section prevents saving. EFF preserves trailing bytes with a warning; a truncated effect opens for inspection
+and cannot be saved. Its snapshot loader recomputes informational findings without rejecting older snapshots
+that lack those warnings.
 
 Installed IDS and 2DA lookups use the same core. They preserve ordered aliases, archive duplicate precedence,
 row indices and Windows-1252/XOR decoding. Damaged rows produce source diagnostics without hiding readable names

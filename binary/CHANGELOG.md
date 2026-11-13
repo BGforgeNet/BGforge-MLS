@@ -8,6 +8,7 @@ Notable changes to `@bgforge/binary` (the library and the `fgbin` CLI). Binary-e
 
 - ITM uses the Rust core throughout the library, CLI and editor, preserving JSON snapshots and opening malformed sections with diagnostics.
 - SPL uses the same Rust header, ability and effect machinery as ITM throughout the library, CLI and editor. JSON snapshots retain their shape; damaged files open with diagnostics, and unreadable sections prevent saving.
+- EFF uses the Rust core throughout the library, CLI and editor, sharing effect field tables with ITM and SPL. Trailing bytes survive writes and JSON snapshots; truncated effects open with diagnostics and refuse saving.
 
 ## 0.10.0
 
