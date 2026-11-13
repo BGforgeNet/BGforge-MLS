@@ -186,14 +186,17 @@ pub unsafe extern "C" fn doc_open(bytes: *const u8, len: usize, format: *const u
     let bytes = unsafe { input(bytes, len) };
     // SAFETY: forwarded contract.
     let format = unsafe { input(format, format_len) };
-    reply(with_store(|store| {
-        let (handle, diagnostics) = store.open(text(format)?, bytes)?;
-        json(&WireOpened {
-            handle,
-            layout: wire_layout(store, handle)?,
-            diagnostics: wire_diagnostics(&diagnostics),
-        })
-    }))
+    reply_format(
+        text(format).unwrap_or(""),
+        with_store(|store| {
+            let (handle, diagnostics) = store.open(text(format)?, bytes)?;
+            json(&WireOpened {
+                handle,
+                layout: wire_layout(store, handle)?,
+                diagnostics: wire_diagnostics(store.format(handle)?, &diagnostics),
+            })
+        }),
+    )
 }
 
 /// Creates a document from section arrays of field-name/value maps, or an empty document from `[]`.
@@ -208,51 +211,55 @@ pub unsafe extern "C" fn doc_create(format: *const u8, format_len: usize, record
     let format = unsafe { input(format, format_len) };
     // SAFETY: forwarded contract.
     let records = unsafe { input(records, len) };
-    reply(with_store(|store| {
-        let format = text(format)?;
-        if !matches!(format, "itm" | "spl") {
-            return Err(Failure::BadInput(format!("unknown format {format:?}")));
-        }
-        let records: Vec<Vec<BTreeMap<String, WireValue>>> =
-            serde_json::from_slice(records).map_err(|error| Failure::BadInput(error.to_string()))?;
-        let records: Vec<Vec<BTreeMap<String, Value>>> = records
-            .into_iter()
-            .map(|rows| {
-                rows.into_iter()
-                    .map(|row| row.into_iter().map(|(name, value)| (name, value.into())).collect())
-                    .collect()
+    reply_format(
+        text(format).unwrap_or(""),
+        with_store(|store| {
+            let format = text(format)?;
+            if !matches!(format, "itm" | "spl" | "eff") {
+                return Err(Failure::BadInput(format!("unknown format {format:?}")));
+            }
+            let records: Vec<Vec<BTreeMap<String, WireValue>>> =
+                serde_json::from_slice(records).map_err(|error| Failure::BadInput(error.to_string()))?;
+            let records: Vec<Vec<BTreeMap<String, Value>>> = records
+                .into_iter()
+                .map(|rows| {
+                    rows.into_iter()
+                        .map(|row| row.into_iter().map(|(name, value)| (name, value.into())).collect())
+                        .collect()
+                })
+                .collect();
+            let bytes = match format {
+                "eff" => formats_ie::eff::create(&records),
+                "spl" => formats_ie::spl::create(&records),
+                _ => formats_ie::itm::create(&records),
+            }
+            .map_err(|error| Failure::Refused(vec![error]))?;
+            let (handle, diagnostics) = store.open(format, &bytes)?;
+            json(&WireOpened {
+                handle,
+                layout: wire_layout(store, handle)?,
+                diagnostics: wire_diagnostics(format, &diagnostics),
             })
-            .collect();
-        let bytes = match format {
-            "spl" => formats_ie::spl::create(&records),
-            _ => formats_ie::itm::create(&records),
-        }
-        .map_err(|error| Failure::Refused(vec![error]))?;
-        let (handle, diagnostics) = store.open(format, &bytes)?;
-        json(&WireOpened {
-            handle,
-            layout: wire_layout(store, handle)?,
-            diagnostics: wire_diagnostics(&diagnostics),
-        })
-    }))
+        }),
+    )
 }
 
 /// Frees a document; the output is empty.
 #[unsafe(no_mangle)]
 pub extern "C" fn doc_free(h: u32) -> u32 {
-    reply(with_store(|store| store.free(h).map(|()| Vec::new())))
+    reply_doc(h, with_store(|store| store.free(h).map(|()| Vec::new())))
 }
 
 /// The working bytes, raw.
 #[unsafe(no_mangle)]
 pub extern "C" fn doc_bytes(h: u32) -> u32 {
-    reply(with_store(|store| store.bytes(h).map(<[u8]>::to_vec)))
+    reply_doc(h, with_store(|store| store.bytes(h).map(<[u8]>::to_vec)))
 }
 
 /// Where the document's records lie, as JSON `Layout`.
 #[unsafe(no_mangle)]
 pub extern "C" fn doc_layout(h: u32) -> u32 {
-    reply(with_store(|store| json(&wire_layout(store, h)?)))
+    reply_doc(h, with_store(|store| json(&wire_layout(store, h)?)))
 }
 
 /// A field of record `index` of `section`, named by the UTF-8 `name..name + name_len`, as JSON `Value`.
@@ -264,10 +271,13 @@ pub extern "C" fn doc_layout(h: u32) -> u32 {
 pub unsafe extern "C" fn doc_get(h: u32, section: u32, index: u32, name: *const u8, name_len: usize) -> u32 {
     // SAFETY: forwarded contract.
     let name = unsafe { input(name, name_len) };
-    reply(with_store(|store| {
-        let value = store.get(h, section, wide(index)?, text(name)?)?;
-        json(&WireValue::from(value))
-    }))
+    reply_doc(
+        h,
+        with_store(|store| {
+            let value = store.get(h, section, wide(index)?, text(name)?)?;
+            json(&WireValue::from(value))
+        }),
+    )
 }
 
 /// Sets a field of record `index` of `section` to the JSON `Value` in `value..value + value_len`; the output is
@@ -290,11 +300,14 @@ pub unsafe extern "C" fn doc_set(
     let name = unsafe { input(name, name_len) };
     // SAFETY: forwarded contract.
     let value = unsafe { input(value, value_len) };
-    reply(with_store(|store| {
-        let value: WireValue = parse(value, "value")?;
-        store.set(h, section, wide(index)?, text(name)?, &value.into())?;
-        Ok(Vec::new())
-    }))
+    reply_doc(
+        h,
+        with_store(|store| {
+            let value: WireValue = parse(value, "value")?;
+            store.set(h, section, wide(index)?, text(name)?, &value.into())?;
+            Ok(Vec::new())
+        }),
+    )
 }
 
 /// Runs the JSON `Op` in `op..op + op_len`; JSON `OpResult` on success.
@@ -306,26 +319,32 @@ pub unsafe extern "C" fn doc_set(
 pub unsafe extern "C" fn doc_op(h: u32, op: *const u8, op_len: usize) -> u32 {
     // SAFETY: forwarded contract.
     let op = unsafe { input(op, op_len) };
-    reply(with_store(|store| {
-        let op: WireOp = parse(op, "op")?;
-        let index = store.op(h, &op.into())?;
-        json(&WireOpResult {
-            layout: wire_layout(store, h)?,
-            index,
-        })
-    }))
+    reply_doc(
+        h,
+        with_store(|store| {
+            let op: WireOp = parse(op, "op")?;
+            let index = store.op(h, &op.into())?;
+            json(&WireOpResult {
+                layout: wire_layout(store, h)?,
+                index,
+            })
+        }),
+    )
 }
 
 /// Every finding about the document as it stands, as JSON `Diagnostic[]`.
 #[unsafe(no_mangle)]
 pub extern "C" fn doc_validate(h: u32) -> u32 {
-    reply(with_store(|store| json(&wire_diagnostics(&store.validate(h)?))))
+    reply_doc(
+        h,
+        with_store(|store| json(&wire_diagnostics(store.format(h)?, &store.validate(h)?))),
+    )
 }
 
 /// The document encoded canonically, raw.
 #[unsafe(no_mangle)]
 pub extern "C" fn doc_write(h: u32) -> u32 {
-    reply(with_store(|store| store.write(h)))
+    reply_doc(h, with_store(|store| store.write(h)))
 }
 
 /// Replaces the document with a fresh read of `bytes..bytes + len`, one undo step; JSON `DocState` on success.
@@ -337,59 +356,71 @@ pub extern "C" fn doc_write(h: u32) -> u32 {
 pub unsafe extern "C" fn doc_replace_bytes(h: u32, bytes: *const u8, len: usize) -> u32 {
     // SAFETY: forwarded contract.
     let bytes = unsafe { input(bytes, len) };
-    reply(with_store(|store| {
-        let diagnostics = store.replace_bytes(h, bytes)?;
-        doc_state(store, h, &diagnostics)
-    }))
+    reply_doc(
+        h,
+        with_store(|store| {
+            let diagnostics = store.replace_bytes(h, bytes)?;
+            doc_state(store, h, &diagnostics)
+        }),
+    )
 }
 
 /// Opens a group: the calls until [`doc_group_end`] are one undo step. The output is empty.
 #[unsafe(no_mangle)]
 pub extern "C" fn doc_group_begin(h: u32) -> u32 {
-    reply(with_store(|store| store.group_begin(h).map(|()| Vec::new())))
+    reply_doc(h, with_store(|store| store.group_begin(h).map(|()| Vec::new())))
 }
 
 /// Closes the open group. The output is empty.
 #[unsafe(no_mangle)]
 pub extern "C" fn doc_group_end(h: u32) -> u32 {
-    reply(with_store(|store| store.group_end(h).map(|()| Vec::new())))
+    reply_doc(h, with_store(|store| store.group_end(h).map(|()| Vec::new())))
 }
 
 /// Steps the journal back; JSON `DocState` with no diagnostics on success.
 #[unsafe(no_mangle)]
 pub extern "C" fn doc_undo(h: u32) -> u32 {
-    reply(with_store(|store| {
-        store.undo(h)?;
-        doc_state(store, h, &[])
-    }))
+    reply_doc(
+        h,
+        with_store(|store| {
+            store.undo(h)?;
+            doc_state(store, h, &[])
+        }),
+    )
 }
 
 /// Steps the journal forward; JSON `DocState` with no diagnostics on success.
 #[unsafe(no_mangle)]
 pub extern "C" fn doc_redo(h: u32) -> u32 {
-    reply(with_store(|store| {
-        store.redo(h)?;
-        doc_state(store, h, &[])
-    }))
+    reply_doc(
+        h,
+        with_store(|store| {
+            store.redo(h)?;
+            doc_state(store, h, &[])
+        }),
+    )
 }
 
 /// Whether the document is dirty and can undo or redo, as JSON `Journal`.
 #[unsafe(no_mangle)]
 pub extern "C" fn doc_journal(h: u32) -> u32 {
-    reply(with_store(|store| {
-        let journal = store.journal(h)?;
-        json(&WireJournal {
-            dirty: journal.dirty,
-            can_undo: journal.can_undo,
-            can_redo: journal.can_redo,
-        })
-    }))
+    reply_doc(
+        h,
+        with_store(|store| {
+            let journal = store.journal(h)?;
+            json(&WireJournal {
+                dirty: journal.dirty,
+                can_undo: journal.can_undo,
+                can_redo: journal.can_redo,
+            })
+        }),
+    )
 }
 
 /// Records the current journal position as the saved one. The output is empty.
 #[unsafe(no_mangle)]
 pub extern "C" fn doc_mark_saved(h: u32) -> u32 {
-    reply(with_store(|store| store.mark_saved(h).map(|()| Vec::new())))
+    reply_doc(h, with_store(|store| store.mark_saved(h).map(|()| Vec::new())))
 }
 
 fn with_store<T>(call: impl FnOnce(&mut Store) -> T) -> T {
@@ -399,9 +430,18 @@ fn with_store<T>(call: impl FnOnce(&mut Store) -> T) -> T {
 /// Puts a call's output in the buffer and returns its status: the output on success, the diagnostics as JSON on a
 /// refusal, a message otherwise.
 fn reply(result: Result<Vec<u8>, Failure>) -> u32 {
+    reply_format("", result)
+}
+
+fn reply_doc(h: u32, result: Result<Vec<u8>, Failure>) -> u32 {
+    let format = with_store(|store| store.format(h).unwrap_or(""));
+    reply_format(format, result)
+}
+
+fn reply_format(format: &str, result: Result<Vec<u8>, Failure>) -> u32 {
     let (status, output) = match result {
         Ok(output) => (OK, output),
-        Err(Failure::Refused(diagnostics)) => match json(&wire_diagnostics(&diagnostics)) {
+        Err(Failure::Refused(diagnostics)) => match json(&wire_diagnostics(format, &diagnostics)) {
             Ok(output) => (REFUSED, output),
             Err(failure) => (BAD_INPUT, failure.to_string().into_bytes()),
         },
@@ -433,7 +473,7 @@ fn wide(index: u32) -> Result<usize, Failure> {
 fn doc_state(store: &Store, h: u32, diagnostics: &[Diagnostic]) -> Result<Vec<u8>, Failure> {
     json(&WireDocState {
         layout: wire_layout(store, h)?,
-        diagnostics: wire_diagnostics(diagnostics),
+        diagnostics: wire_diagnostics(store.format(h)?, diagnostics),
     })
 }
 
@@ -474,7 +514,7 @@ fn wire_layout(store: &Store, h: u32) -> Result<WireLayout, Failure> {
     })
 }
 
-fn wire_diagnostics(diagnostics: &[Diagnostic]) -> Vec<WireDiagnostic> {
+fn wire_diagnostics(format: &str, diagnostics: &[Diagnostic]) -> Vec<WireDiagnostic> {
     diagnostics
         .iter()
         .map(|diagnostic| WireDiagnostic {
@@ -484,10 +524,10 @@ fn wire_diagnostics(diagnostics: &[Diagnostic]) -> Vec<WireDiagnostic> {
             },
             code: diagnostic.code.as_str(),
             message: diagnostic.message.clone(),
-            // Every diagnostic of an ITM names one of its own sections, which all have a number.
+            // Resolve paths in this document's section order.
             path: diagnostic.path.and_then(|path| {
                 Some(WirePath {
-                    section: store::section_number(path.section)?,
+                    section: store::section_number(format, path.section)?,
                     index: path.index,
                     field: path.field,
                 })

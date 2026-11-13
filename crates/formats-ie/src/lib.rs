@@ -9,6 +9,7 @@
 pub mod are;
 pub mod cre;
 pub mod diagnostic;
+pub mod eff;
 pub mod ids;
 pub mod ie_common;
 mod inplace;

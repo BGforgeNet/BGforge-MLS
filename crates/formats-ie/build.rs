@@ -12,6 +12,26 @@ type BuildResult<T> = Result<T, Box<dyn Error>>;
 fn main() -> BuildResult<()> {
     let spec_dir = Path::new(&env::var("CARGO_MANIFEST_DIR")?).join("spec");
     let out_dir = env::var("OUT_DIR")?;
+    let (eff_export, eff_topology, mut eff_tables) = load(&spec_dir, "eff")?;
+    let sections = array(&eff_topology, "sections")?;
+    if sections.len() != 1
+        || sections[0] != serde_json::json!({"name":"effects", "struct":"body", "offset":8, "count":1})
+    {
+        return Err("eff.topology.json: expected one v2 effect at offset 8".into());
+    }
+    emit_struct(
+        &mut eff_tables,
+        "HEADER",
+        &eff_export,
+        "header",
+        &["signature", "version"],
+    )?;
+    fs::write(Path::new(&out_dir).join("eff_tables.rs"), eff_tables)?;
+    let (itm_export, _, _) = load(&spec_dir, "itm")?;
+    let mut effects = String::new();
+    emit_struct(&mut effects, "V1", &itm_export, "effect", &[])?;
+    emit_struct(&mut effects, "V2", &eff_export, "body", &[])?;
+    fs::write(Path::new(&out_dir).join("effect_tables.rs"), effects)?;
     for format in ["itm", "spl"] {
         fs::write(
             Path::new(&out_dir).join(format!("{format}_tables.rs")),
@@ -121,7 +141,7 @@ fn ability_effects(spec_dir: &Path, format: &str) -> BuildResult<String> {
     let identity = [text(&topology, "signatureField")?, text(&topology, "versionField")?];
     let header = emit_struct(&mut out, "HEADER", &export, header_name, &identity)?;
     let ability = emit_struct(&mut out, "ABILITY", &export, "ability", &[])?;
-    emit_struct(&mut out, "EFFECT", &export, "effect", &[])?;
+    out += "use crate::ie_common::effects::V1 as EFFECT;\n";
 
     // Abilities are counted by a header field, effects run from their offset to the end
     // of the file, and effect ranges owned by the header and by each ability. Anything else fails the build.

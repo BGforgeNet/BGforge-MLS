@@ -21,6 +21,8 @@ pub enum Code {
     EmptySectionOffsetOutsideFile,
     /// The effects region is not a whole number of effect records; the section is unreadable.
     EffectsMisaligned,
+    /// Bytes follow the fixed records. They are preserved without interpretation.
+    TrailingBytes,
     /// An effect range of the header or an ability points past the effect list.
     EffectRangeOutsideList,
     /// An area container's range of the item table runs past its end.
@@ -60,6 +62,7 @@ impl Code {
             Self::SectionOutsideFile => "section-outside-file",
             Self::EmptySectionOffsetOutsideFile => "empty-section-offset-outside-file",
             Self::EffectsMisaligned => "effects-misaligned",
+            Self::TrailingBytes => "trailing-bytes",
             Self::EffectRangeOutsideList => "effect-range-outside-list",
             Self::ItemRangeOutsideTable => "item-range-outside-table",
             Self::UnknownField => "unknown-field",

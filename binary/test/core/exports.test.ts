@@ -116,10 +116,13 @@ describe.skipIf(!builtArtifactsPresent([MODULE], "pnpm core:build"))("wasm core 
         core = instance.exports as CoreExports;
     });
 
-    test("core_info lists ITM and SPL with their spec hashes and sections", () => {
+    test("core_info lists the supported formats with their spec hashes and sections", () => {
         const reply = invoke([], () => core.core_info());
         expect(reply.status).toBe(Status.Ok);
         const spec = JSON.parse(fs.readFileSync(SPEC, "utf8")) as { hash: string };
+        const effSpec = JSON.parse(fs.readFileSync(path.join(path.dirname(SPEC), "eff.json"), "utf8")) as {
+            hash: string;
+        };
         const splSpec = JSON.parse(fs.readFileSync(path.join(path.dirname(SPEC), "spl.json"), "utf8")) as {
             hash: string;
         };
@@ -142,6 +145,14 @@ describe.skipIf(!builtArtifactsPresent([MODULE], "pnpm core:build"))("wasm core 
                         { id: 0, name: "header", recordSize: 114 },
                         { id: 1, name: "abilities", recordSize: 40 },
                         { id: 2, name: "effects", recordSize: 48 },
+                    ],
+                },
+                {
+                    id: "eff",
+                    specHash: effSpec.hash,
+                    sections: [
+                        { id: 0, name: "header", recordSize: 8 },
+                        { id: 1, name: "effects", recordSize: 264 },
                     ],
                 },
             ],

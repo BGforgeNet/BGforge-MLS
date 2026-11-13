@@ -8,10 +8,14 @@
 use std::fmt;
 
 use crate::diagnostic::{Code, Diagnostic, SectionId, Severity};
-use crate::ie_common::{Doc, Owner, Place, SectionInfo, SectionState, Value};
+use crate::eff;
+use crate::ie_common::{Doc as AbilityDoc, Owner, Place, SectionInfo, SectionState, Value};
 use crate::itm;
 use crate::record::no_record;
 use crate::spl;
+
+mod document;
+use document::Doc;
 
 /// The ITM section numbers a host addresses: positions in [`itm::sections`], which a test pins.
 const HEADER: u32 = 0;
@@ -70,13 +74,21 @@ pub fn formats() -> Vec<FormatInfo> {
             spec_hash: spl::SPEC_HASH,
             sections: spl::sections().to_vec(),
         },
+        FormatInfo {
+            id: "eff",
+            spec_hash: eff::SPEC_HASH,
+            sections: eff::sections().to_vec(),
+        },
     ]
 }
 
-/// The number a host addresses a section of an ITM by, or `None` for a section an ITM does not have.
+/// The number a host addresses a section by, or `None` when the format does not have it.
 #[must_use]
-pub fn section_number(id: SectionId) -> Option<u32> {
-    itm::sections()
+pub fn section_number(format: &str, id: SectionId) -> Option<u32> {
+    formats()
+        .into_iter()
+        .find(|f| f.id == format)?
+        .sections
         .iter()
         .position(|section| section.id == id)
         .and_then(|i| u32::try_from(i).ok())
@@ -341,13 +353,20 @@ impl Store {
         Ok(self.entry(handle)?.current.bytes())
     }
 
+    /// The format of an open document.
+    /// # Errors
+    /// Refuses a dead handle.
+    pub fn format(&self, handle: u32) -> Result<&'static str, Failure> {
+        Ok(self.entry(handle)?.current.format())
+    }
+
     /// Where the document's records lie.
     ///
     /// # Errors
     ///
     /// [`Failure::BadHandle`] for a dead handle.
     pub fn layout(&self, handle: u32) -> Result<Layout, Failure> {
-        Ok(layout(&self.entry(handle)?.current))
+        Ok(self.entry(handle)?.current.layout())
     }
 
     /// A field of record `index` of `section`.
@@ -358,7 +377,7 @@ impl Store {
     /// an unknown field, a record that does not exist, or an unreadable section.
     pub fn get(&self, handle: u32, section: u32, index: usize, name: &str) -> Result<Value, Failure> {
         let doc = &self.entry(handle)?.current;
-        doc.get(place(doc.label(), section, index)?, name).map_err(refused)
+        doc.get(section, index, name)
     }
 
     /// Sets a field of record `index` of `section`, one journal step.
@@ -369,9 +388,8 @@ impl Store {
     /// document unchanged, for an unknown field, a record that does not exist, a structure or identity field, or a
     /// value that does not fit the field.
     pub fn set(&mut self, handle: u32, section: u32, index: usize, name: &str, value: &Value) -> Result<(), Failure> {
-        let place = place(self.entry(handle)?.current.label(), section, index)?;
         self.entry_mut(handle)?
-            .change(|doc| doc.set(place, name, value).map_err(refused))
+            .change(|doc| doc.set(section, index, name, value))
     }
 
     /// Runs a structure operation, one journal step. Returns the index of the record it created: the flat index,
@@ -384,7 +402,7 @@ impl Store {
     /// owner does not exist, the effect ranges would stop tiling the effect list, or a count or offset field could
     /// not hold the result.
     pub fn op(&mut self, handle: u32, op: &Op) -> Result<Option<usize>, Failure> {
-        self.entry_mut(handle)?.change(|doc| apply(doc, op))
+        self.entry_mut(handle)?.change(|doc| doc.apply(op))
     }
 
     /// Every finding about the document as it stands.
@@ -541,18 +559,19 @@ fn refused(diagnostic: Diagnostic) -> Failure {
 
 fn decode(format: &str, bytes: &[u8]) -> Result<(Doc, Vec<Diagnostic>), Failure> {
     match format {
-        "itm" => itm::decode(bytes),
-        "spl" => spl::decode(bytes),
+        "itm" => itm::decode(bytes).map(|(doc, findings)| (Doc::AbilityEffects(doc), findings)),
+        "spl" => spl::decode(bytes).map(|(doc, findings)| (Doc::AbilityEffects(doc), findings)),
+        "eff" => eff::decode(bytes).map(|(doc, findings)| (Doc::Effect(doc), findings)),
         _ => {
             return Err(Failure::BadInput(format!(
-                "unknown format {format:?}; this core opens \"itm\" and \"spl\""
+                "unknown format {format:?}; this core opens \"itm\", \"spl\" and \"eff\""
             )));
         }
     }
     .map_err(|refusal| refused(Diagnostic::error(Code::NotFormat, None, refusal.to_string())))
 }
 
-fn layout(doc: &Doc) -> Layout {
+fn layout(doc: &AbilityDoc) -> Layout {
     let [header, abilities, effects] = doc.sections();
     let sections = vec![
         SectionLayout {
@@ -625,7 +644,7 @@ fn owner(format: &str, owner_section: u32, owner_index: usize, child: u32) -> Re
 
 /// Runs `op` on an ITM. An add or insert on the effects has no owner to grow, so it is `addChild` or `insertChild`;
 /// the header is one record and takes no list operation.
-fn apply(doc: &mut Doc, op: &Op) -> Result<Option<usize>, Failure> {
+fn apply(doc: &mut AbilityDoc, op: &Op) -> Result<Option<usize>, Failure> {
     let format = doc.label();
     let created = |result: Result<usize, Diagnostic>| result.map(Some).map_err(refused);
     let done = |result: Result<(), Diagnostic>| result.map(|()| None).map_err(refused);
@@ -735,9 +754,9 @@ mod tests {
         assert_eq!(ids, [SectionId::Header, SectionId::Abilities, SectionId::Effects]);
         assert_eq!(
             [HEADER, ABILITIES, EFFECTS].map(Some),
-            [SectionId::Header, SectionId::Abilities, SectionId::Effects].map(section_number)
+            [SectionId::Header, SectionId::Abilities, SectionId::Effects].map(|id| section_number("itm", id))
         );
-        assert_eq!(section_number(SectionId::Items), None);
+        assert_eq!(section_number("itm", SectionId::Items), None);
         let sizes: Vec<usize> = formats()[0].sections.iter().map(|s| s.record_size).collect();
         assert_eq!(sizes, [114, 56, 48]);
     }
@@ -778,7 +797,7 @@ mod tests {
         let mut store = Store::new();
         assert_eq!(
             bad_input(store.open("cre", ITM)),
-            "unknown format \"cre\"; this core opens \"itm\" and \"spl\""
+            "unknown format \"cre\"; this core opens \"itm\", \"spl\" and \"eff\""
         );
         let Err(Failure::Refused(diagnostics)) = store.open("itm", b"CRE V1.0") else {
             panic!("non-ITM bytes opened");

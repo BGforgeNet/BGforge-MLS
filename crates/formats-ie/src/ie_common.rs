@@ -15,6 +15,11 @@ use crate::table::{Field, Struct};
 
 pub use crate::record::Value;
 
+pub(crate) mod effects {
+    use crate::table::{Field, Int, Kind, Role, Struct};
+    include!(concat!(env!("OUT_DIR"), "/effect_tables.rs"));
+}
+
 #[derive(Debug, PartialEq, Eq)]
 pub(crate) struct Tables {
     pub id: &'static str,
