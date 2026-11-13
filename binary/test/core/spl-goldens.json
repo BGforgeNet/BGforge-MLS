@@ -1,0 +1,26 @@
+[
+    {
+        "file": "binary/test/fixtures/spl/empty.spl",
+        "inputSha256": "cccb2795bbf063843c0d1006384faff12509c9db828c07be81b760b4260f0747",
+        "counts": [1, 0, 0],
+        "fields": 38,
+        "valuesSha256": "d66b97aadd762717c2b71481c6990d993d9df76670e9886686c02edbe5d0c840",
+        "writtenSha256": "cccb2795bbf063843c0d1006384faff12509c9db828c07be81b760b4260f0747"
+    },
+    {
+        "file": "binary/test/fixtures/spl/padded.spl",
+        "inputSha256": "7ac9d3f3ecbd260bde9c1a95aa1c92256da55783c79ad01acce8d16faf1436ba",
+        "counts": [1, 2, 4],
+        "fields": 140,
+        "valuesSha256": "b881c672f3a8b8da953e920ebcaef6b020440b40679ad40fa95bd8c00a3be574",
+        "writtenSha256": "7526d6dea7eefeaf9c5388ceb4bc71afaa4d0cccde51986532827bb107deada5"
+    },
+    {
+        "file": "binary/test/fixtures/spl/two-abilities.spl",
+        "inputSha256": "7526d6dea7eefeaf9c5388ceb4bc71afaa4d0cccde51986532827bb107deada5",
+        "counts": [1, 2, 4],
+        "fields": 140,
+        "valuesSha256": "7d55622888de153de173375503338f3767ad46f52055bc62caad82e871227dde",
+        "writtenSha256": "7526d6dea7eefeaf9c5388ceb4bc71afaa4d0cccde51986532827bb107deada5"
+    }
+]
