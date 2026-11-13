@@ -12,7 +12,12 @@ type BuildResult<T> = Result<T, Box<dyn Error>>;
 fn main() -> BuildResult<()> {
     let spec_dir = Path::new(&env::var("CARGO_MANIFEST_DIR")?).join("spec");
     let out_dir = env::var("OUT_DIR")?;
-    fs::write(Path::new(&out_dir).join("itm_tables.rs"), itm(&spec_dir)?)?;
+    for format in ["itm", "spl"] {
+        fs::write(
+            Path::new(&out_dir).join(format!("{format}_tables.rs")),
+            ability_effects(&spec_dir, format)?,
+        )?;
+    }
     fs::write(Path::new(&out_dir).join("cre_tables.rs"), cre(&spec_dir)?)?;
     fs::write(Path::new(&out_dir).join("are_tables.rs"), are(&spec_dir)?)?;
     fs::write(Path::new(&out_dir).join("sto_tables.rs"), sto(&spec_dir)?)?;
@@ -110,19 +115,19 @@ fn load(spec_dir: &Path, format: &str) -> BuildResult<(Value, Value, String)> {
     Ok((export, topology, out))
 }
 
-fn itm(spec_dir: &Path) -> BuildResult<String> {
-    let (export, topology, mut out) = load(spec_dir, "itm")?;
+fn ability_effects(spec_dir: &Path, format: &str) -> BuildResult<String> {
+    let (export, topology, mut out) = load(spec_dir, format)?;
     let header_name = text(&topology, "header")?;
     let identity = [text(&topology, "signatureField")?, text(&topology, "versionField")?];
     let header = emit_struct(&mut out, "HEADER", &export, header_name, &identity)?;
     let ability = emit_struct(&mut out, "ABILITY", &export, "ability", &[])?;
     emit_struct(&mut out, "EFFECT", &export, "effect", &[])?;
 
-    // The decoder reads the ITM shape: abilities counted by a header field, effects from their offset to the end
+    // Abilities are counted by a header field, effects run from their offset to the end
     // of the file, and effect ranges owned by the header and by each ability. Anything else fails the build.
     let sections = array(&topology, "sections")?;
     let [abilities, effects] = sections.as_slice() else {
-        return Err("itm.topology.json: expected exactly the abilities and effects sections".into());
+        return Err(format!("{format}.topology.json: expected exactly the abilities and effects sections").into());
     };
     expect_eq(abilities, "name", "abilities")?;
     expect_eq(abilities, "struct", "ability")?;
@@ -131,7 +136,9 @@ fn itm(spec_dir: &Path) -> BuildResult<String> {
     expect_eq(effects, "extent", "to-eof")?;
     let ranges = array(&topology, "effectRanges")?;
     let [header_range, ability_range] = ranges.as_slice() else {
-        return Err("itm.topology.json: expected effect ranges owned by the header and by the ability".into());
+        return Err(
+            format!("{format}.topology.json: expected effect ranges owned by the header and by the ability").into(),
+        );
     };
     expect_eq(header_range, "owner", header_name)?;
     expect_eq(ability_range, "owner", "ability")?;
@@ -148,7 +155,15 @@ fn itm(spec_dir: &Path) -> BuildResult<String> {
         ("ABILITY_EFFECTS_INDEX", &ability, text(ability_range, "indexField")?),
         ("ABILITY_EFFECTS_COUNT", &ability, text(ability_range, "countField")?),
     ];
-    emit_bindings(&mut out, &bindings, "itm")?;
+    emit_bindings(&mut out, &bindings, format)?;
+    out += &format!(
+        "pub(crate) static TABLES: crate::ie_common::Tables = crate::ie_common::Tables {{ id: {format:?}, label: {:?}, header: &HEADER, ability: &ABILITY, effect: &EFFECT, signature: SIGNATURE, version: VERSION,\n",
+        format.to_ascii_uppercase()
+    );
+    for (ident, _, _) in &bindings {
+        out += &format!("{}: {ident},\n", ident.to_ascii_lowercase());
+    }
+    out += "};\n";
     Ok(out)
 }
 

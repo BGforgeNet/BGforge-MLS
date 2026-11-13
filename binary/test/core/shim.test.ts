@@ -130,8 +130,11 @@ describe.skipIf(!builtArtifactsPresent([MODULE], "pnpm core:build"))("wasm core 
         expect(() => core.create("unsupported")).toThrow("unknown format");
     });
 
-    test("info lists itm with the spec export's hash and its sections", () => {
+    test("info lists ITM and SPL with their spec hashes and sections", () => {
         const spec = JSON.parse(fs.readFileSync(SPEC, "utf8")) as { hash: string };
+        const splSpec = JSON.parse(fs.readFileSync(path.join(path.dirname(SPEC), "spl.json"), "utf8")) as {
+            hash: string;
+        };
         expect(core.info()).toEqual({
             formats: [
                 {
@@ -140,6 +143,15 @@ describe.skipIf(!builtArtifactsPresent([MODULE], "pnpm core:build"))("wasm core 
                     sections: [
                         { id: 0, name: "header", recordSize: 114 },
                         { id: 1, name: "abilities", recordSize: 56 },
+                        { id: 2, name: "effects", recordSize: 48 },
+                    ],
+                },
+                {
+                    id: "spl",
+                    specHash: splSpec.hash,
+                    sections: [
+                        { id: 0, name: "header", recordSize: 114 },
+                        { id: 1, name: "abilities", recordSize: 40 },
                         { id: 2, name: "effects", recordSize: 48 },
                     ],
                 },
@@ -177,7 +189,7 @@ describe.skipIf(!builtArtifactsPresent([MODULE], "pnpm core:build"))("wasm core 
     test("an unknown format is bad input", () => {
         expect(coreError(() => core.open(fixture, "cre"))).toEqual({
             status: Status.BadInput,
-            message: 'unknown format "cre"; this core opens "itm"',
+            message: 'unknown format "cre"; this core opens "itm" and "spl"',
         });
     });
 

@@ -178,7 +178,7 @@ pub unsafe extern "C" fn doc_create(format: *const u8, format_len: usize, record
     let records = unsafe { input(records, len) };
     reply(with_store(|store| {
         let format = text(format)?;
-        if format != "itm" {
+        if !matches!(format, "itm" | "spl") {
             return Err(Failure::BadInput(format!("unknown format {format:?}")));
         }
         let records: Vec<Vec<BTreeMap<String, WireValue>>> =
@@ -191,7 +191,11 @@ pub unsafe extern "C" fn doc_create(format: *const u8, format_len: usize, record
                     .collect()
             })
             .collect();
-        let bytes = formats_ie::itm::create(&records).map_err(|error| Failure::Refused(vec![error]))?;
+        let bytes = match format {
+            "spl" => formats_ie::spl::create(&records),
+            _ => formats_ie::itm::create(&records),
+        }
+        .map_err(|error| Failure::Refused(vec![error]))?;
         let (handle, diagnostics) = store.open(format, &bytes)?;
         json(&WireOpened {
             handle,

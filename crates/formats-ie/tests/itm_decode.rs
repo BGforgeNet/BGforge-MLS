@@ -157,6 +157,7 @@ fn only_a_wrong_signature_version_or_short_header_is_refused() {
     assert_eq!(
         decode(&bytes),
         Err(Refused::Signature {
+            expected: b"ITM ",
             found: b"SPL ".to_vec()
         })
     );
@@ -166,12 +167,20 @@ fn only_a_wrong_signature_version_or_short_header_is_refused() {
     assert_eq!(
         decode(&bytes),
         Err(Refused::Version {
+            expected: b"V1  ",
             found: b"V1.1".to_vec()
         })
     );
 
     let bytes = itm(&[], 0);
-    assert_eq!(decode(&bytes[..0x71]), Err(Refused::TooShort { len: 0x71, need: 0x72 }));
+    assert_eq!(
+        decode(&bytes[..0x71]),
+        Err(Refused::TooShort {
+            format: "ITM",
+            len: 0x71,
+            need: 0x72
+        })
+    );
 }
 
 #[test]

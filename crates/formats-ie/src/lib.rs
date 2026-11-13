@@ -9,10 +9,12 @@
 pub mod are;
 pub mod cre;
 pub mod diagnostic;
+pub mod ie_common;
 mod inplace;
 pub mod itm;
 mod json;
 pub mod record;
+pub mod spl;
 pub mod sto;
 pub mod store;
 pub mod table;

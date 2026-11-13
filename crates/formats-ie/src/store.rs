@@ -8,8 +8,10 @@
 use std::fmt;
 
 use crate::diagnostic::{Code, Diagnostic, SectionId, Severity};
-use crate::itm::{self, Owner, Place, SectionInfo, SectionState, Value};
+use crate::ie_common::{Doc, Owner, Place, SectionInfo, SectionState, Value};
+use crate::itm;
 use crate::record::no_record;
+use crate::spl;
 
 /// The ITM section numbers a host addresses: positions in [`itm::sections`], which a test pins.
 const HEADER: u32 = 0;
@@ -57,11 +59,18 @@ pub struct FormatInfo {
 /// The formats this build serves.
 #[must_use]
 pub fn formats() -> Vec<FormatInfo> {
-    vec![FormatInfo {
-        id: "itm",
-        spec_hash: itm::SPEC_HASH,
-        sections: itm::sections().to_vec(),
-    }]
+    vec![
+        FormatInfo {
+            id: "itm",
+            spec_hash: itm::SPEC_HASH,
+            sections: itm::sections().to_vec(),
+        },
+        FormatInfo {
+            id: "spl",
+            spec_hash: spl::SPEC_HASH,
+            sections: spl::sections().to_vec(),
+        },
+    ]
 }
 
 /// The number a host addresses a section of an ITM by, or `None` for a section an ITM does not have.
@@ -181,9 +190,9 @@ pub struct JournalState {
 /// One open document and its journal: the states before the current one, and those an undo stepped back from.
 #[derive(Debug)]
 struct Entry {
-    current: itm::Doc,
-    past: Vec<itm::Doc>,
-    future: Vec<itm::Doc>,
+    current: Doc,
+    past: Vec<Doc>,
+    future: Vec<Doc>,
     /// The journal position (`past.len()`) `mark_saved` recorded; `None` once a new step dropped that state.
     saved: Option<usize>,
     /// While a group is open: whether its one step has been recorded yet.
@@ -191,7 +200,7 @@ struct Entry {
 }
 
 impl Entry {
-    const fn new(doc: itm::Doc) -> Self {
+    const fn new(doc: Doc) -> Self {
         Self {
             current: doc,
             past: Vec::new(),
@@ -204,7 +213,7 @@ impl Entry {
     /// Runs a change on the current state and journals it when it succeeds. A refused change leaves the state as it
     /// was: every operation and setter refuses without changing anything, and restoring the copy keeps that true
     /// whatever `change` does.
-    fn change<T>(&mut self, change: impl FnOnce(&mut itm::Doc) -> Result<T, Failure>) -> Result<T, Failure> {
+    fn change<T>(&mut self, change: impl FnOnce(&mut Doc) -> Result<T, Failure>) -> Result<T, Failure> {
         let before = self.current.clone();
         match change(&mut self.current) {
             Ok(out) => {
@@ -219,7 +228,7 @@ impl Entry {
     }
 
     /// Records `before` as the state a new step undoes to; inside a group whose step exists, the step grows.
-    fn record(&mut self, before: itm::Doc) {
+    fn record(&mut self, before: Doc) {
         if self.group == Some(true) {
             return;
         }
@@ -282,12 +291,7 @@ impl Store {
     /// [`Failure::BadInput`] for a format this build does not serve or a full handle table;
     /// [`Failure::Refused`] with one `not-format` diagnostic for bytes that are not the format.
     pub fn open(&mut self, format: &str, bytes: &[u8]) -> Result<(u32, Vec<Diagnostic>), Failure> {
-        if format != "itm" {
-            return Err(Failure::BadInput(format!(
-                "unknown format {format:?}; this core opens \"itm\""
-            )));
-        }
-        let (doc, diagnostics) = decode(bytes)?;
+        let (doc, diagnostics) = decode(format, bytes)?;
         let index = match self.free.pop() {
             Some(index) => index,
             None => {
@@ -354,7 +358,7 @@ impl Store {
     /// an unknown field, a record that does not exist, or an unreadable section.
     pub fn get(&self, handle: u32, section: u32, index: usize, name: &str) -> Result<Value, Failure> {
         let doc = &self.entry(handle)?.current;
-        doc.get(place(section, index)?, name).map_err(refused)
+        doc.get(place(doc.label(), section, index)?, name).map_err(refused)
     }
 
     /// Sets a field of record `index` of `section`, one journal step.
@@ -365,7 +369,7 @@ impl Store {
     /// document unchanged, for an unknown field, a record that does not exist, a structure or identity field, or a
     /// value that does not fit the field.
     pub fn set(&mut self, handle: u32, section: u32, index: usize, name: &str, value: &Value) -> Result<(), Failure> {
-        let place = place(section, index)?;
+        let place = place(self.entry(handle)?.current.label(), section, index)?;
         self.entry_mut(handle)?
             .change(|doc| doc.set(place, name, value).map_err(refused))
     }
@@ -423,7 +427,7 @@ impl Store {
     /// format.
     pub fn replace_bytes(&mut self, handle: u32, bytes: &[u8]) -> Result<Vec<Diagnostic>, Failure> {
         let entry = self.entry_mut(handle)?;
-        let (doc, diagnostics) = decode(bytes)?;
+        let (doc, diagnostics) = decode(entry.current.format(), bytes)?;
         entry.change(|current| {
             *current = doc;
             Ok(())
@@ -535,12 +539,21 @@ fn refused(diagnostic: Diagnostic) -> Failure {
     Failure::Refused(vec![diagnostic])
 }
 
-fn decode(bytes: &[u8]) -> Result<(itm::Doc, Vec<Diagnostic>), Failure> {
-    itm::decode(bytes).map_err(|refusal| refused(Diagnostic::error(Code::NotFormat, None, refusal.to_string())))
+fn decode(format: &str, bytes: &[u8]) -> Result<(Doc, Vec<Diagnostic>), Failure> {
+    match format {
+        "itm" => itm::decode(bytes),
+        "spl" => spl::decode(bytes),
+        _ => {
+            return Err(Failure::BadInput(format!(
+                "unknown format {format:?}; this core opens \"itm\" and \"spl\""
+            )));
+        }
+    }
+    .map_err(|refusal| refused(Diagnostic::error(Code::NotFormat, None, refusal.to_string())))
 }
 
-fn layout(doc: &itm::Doc) -> Layout {
-    let [header, abilities, effects] = itm::sections();
+fn layout(doc: &Doc) -> Layout {
+    let [header, abilities, effects] = doc.sections();
     let sections = vec![
         SectionLayout {
             info: header,
@@ -578,25 +591,25 @@ fn layout(doc: &itm::Doc) -> Layout {
     }
 }
 
-fn no_section(section: u32) -> Failure {
-    Failure::BadInput(format!("an ITM has no section {section}"))
+fn no_section(format: &str, section: u32) -> Failure {
+    Failure::BadInput(format!("an {format} has no section {section}"))
 }
 
-fn place(section: u32, index: usize) -> Result<Place, Failure> {
+fn place(format: &str, section: u32, index: usize) -> Result<Place, Failure> {
     match section {
         HEADER if index == 0 => Ok(Place::Header),
         HEADER => Err(refused(no_record(SectionId::Header, index, 1))),
         ABILITIES => Ok(Place::Ability(index)),
         EFFECTS => Ok(Place::Effect(index)),
-        _ => Err(no_section(section)),
+        _ => Err(no_section(format, section)),
     }
 }
 
 /// The owner a child operation names. The header owns the equipping effects; ability `n` owns its own.
-fn owner(owner_section: u32, owner_index: usize, child: u32) -> Result<Owner, Failure> {
+fn owner(format: &str, owner_section: u32, owner_index: usize, child: u32) -> Result<Owner, Failure> {
     if child != EFFECTS {
         return Err(Failure::BadInput(format!(
-            "section {child} is no child section of an ITM; the effects are section {EFFECTS}"
+            "section {child} is no child section of an {format}; the effects are section {EFFECTS}"
         )));
     }
     match owner_section {
@@ -606,18 +619,19 @@ fn owner(owner_section: u32, owner_index: usize, child: u32) -> Result<Owner, Fa
         EFFECTS => Err(Failure::BadInput(format!(
             "section {EFFECTS} owns no records; the owners are sections {HEADER} and {ABILITIES}"
         ))),
-        _ => Err(no_section(owner_section)),
+        _ => Err(no_section(format, owner_section)),
     }
 }
 
 /// Runs `op` on an ITM. An add or insert on the effects has no owner to grow, so it is `addChild` or `insertChild`;
 /// the header is one record and takes no list operation.
-fn apply(doc: &mut itm::Doc, op: &Op) -> Result<Option<usize>, Failure> {
+fn apply(doc: &mut Doc, op: &Op) -> Result<Option<usize>, Failure> {
+    let format = doc.label();
     let created = |result: Result<usize, Diagnostic>| result.map(Some).map_err(refused);
     let done = |result: Result<(), Diagnostic>| result.map(|()| None).map_err(refused);
     let unsupported = |name: &str, section: u32| match section {
-        HEADER | ABILITIES | EFFECTS => Failure::BadInput(format!("section {section} of an ITM takes no {name}")),
-        _ => no_section(section),
+        HEADER | ABILITIES | EFFECTS => Failure::BadInput(format!("section {section} of an {format} takes no {name}")),
+        _ => no_section(format, section),
     };
     match *op {
         Op::Add { section: ABILITIES } => {
@@ -659,13 +673,13 @@ fn apply(doc: &mut itm::Doc, op: &Op) -> Result<Option<usize>, Failure> {
             owner_section,
             owner_index,
             section,
-        } => created(doc.add_effect(owner(owner_section, owner_index, section)?)),
+        } => created(doc.add_effect(owner(format, owner_section, owner_index, section)?)),
         Op::InsertChild {
             owner_section,
             owner_index,
             section,
             at,
-        } => created(doc.insert_effect(owner(owner_section, owner_index, section)?, at)),
+        } => created(doc.insert_effect(owner(format, owner_section, owner_index, section)?, at)),
         Op::Add { section } => Err(unsupported("add", section)),
         Op::Insert { section, .. } => Err(unsupported("insert", section)),
         Op::Remove { section, .. } => Err(unsupported("remove", section)),
@@ -764,7 +778,7 @@ mod tests {
         let mut store = Store::new();
         assert_eq!(
             bad_input(store.open("cre", ITM)),
-            "unknown format \"cre\"; this core opens \"itm\""
+            "unknown format \"cre\"; this core opens \"itm\" and \"spl\""
         );
         let Err(Failure::Refused(diagnostics)) = store.open("itm", b"CRE V1.0") else {
             panic!("non-ITM bytes opened");
