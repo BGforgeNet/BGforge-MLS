@@ -5,6 +5,7 @@
  */
 
 import { createIeAbilityEffectsParser } from "../ie-common/ability-effects-parser";
+export { splTree } from "./tree";
 import { splAbilitySchema, splHeaderSchema } from "./schemas";
 import { splHeaderSpecAnnotated } from "./specs/header.overrides";
 import { splAbilityPresentation, splAbilitySpecAnnotated } from "./specs/ability.overrides";

@@ -5,7 +5,13 @@
  * The core addresses a field by its spec key; the display tree names it by the label the spec's presentation
  * gives that key. The format's tree binding maps one to the other through that same labelling rule.
  */
-import { itmTree, type IeAbilityEffectsSection, type IeAbilityEffectsTree, type ParseResult } from "@bgforge/binary";
+import {
+    itmTree,
+    splTree,
+    type IeAbilityEffectsSection,
+    type IeAbilityEffectsTree,
+    type ParseResult,
+} from "@bgforge/binary";
 import type { CoreDoc, Diagnostic as CoreDiagnostic, DiagnosticPath, FormatInfo } from "@bgforge/binary/core";
 import type { FlatNode, Model } from "./model";
 import type { NodeId, Diagnostic } from "./types";
@@ -14,7 +20,7 @@ import type { NodeId, Diagnostic } from "./types";
  * The per-format switch: the formats the editor shows from the core, by format id. A format the core serves but
  * this table lacks still opens through its TypeScript parser.
  */
-const CORE_TREES: Readonly<Record<string, IeAbilityEffectsTree>> = { itm: itmTree };
+const CORE_TREES: Readonly<Record<string, IeAbilityEffectsTree>> = { itm: itmTree, spl: splTree };
 
 export function coreTreeFor(formatId: string): IeAbilityEffectsTree | undefined {
     return CORE_TREES[formatId];
