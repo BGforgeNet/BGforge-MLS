@@ -2,6 +2,12 @@
 
 Notable changes to `@bgforge/format` (the library and the `fgfmt` CLI).
 
+## Unreleased
+
+### Changed
+
+- TRA formatting uses Rust source-copy plans while retaining the existing whitespace and encoding behavior.
+
 ## 0.10.0
 
 ### Added

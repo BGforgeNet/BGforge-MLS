@@ -140,6 +140,14 @@ effective/KEY/loose inventory. The installer digests pin WeiDU's boundary-empty-
 Independent GemRB and WeiDU readers remain in the existing formatting corpus gate. `binary/test/core/text.test.ts`
 compares the compiled text specifications with their files and drives their conformance cases through wasm.
 
+The TRA gate is `tra-core-parity.test.ts`, selected with `pnpm test:project server-integration tra-core-parity`.
+It compares independent readers, formatting, edits and installer results through server, CLI and installer
+decoding policies. Set `BGFORGE_TRA_CORPUS` to the installed mod tree to require all 1907 local files alongside
+the external corpus. `BGFORGE_TRA_PARITY_REPORT` optionally appends counts to an absolute scratch file.
+The native installer gate uses the same variable plus `BGFORGE_TRA_EXTERNAL` for the external corpus root:
+`cargo test -p formats-ie --test tra_installer`. Without both variables it reports an explicit corpus skip.
+The grammar differential and translation-index grammar tests independently pin acceptance and entry ranges.
+
 - Home: `server/test/integration/**`, run by `pnpm test:integration`.
 - Helpers: `test/integration/test-helpers.ts` - `FALLOUT_FIXTURES`, `IE_FIXTURES`, `loadFixture`/`loadFixtures`.
 - Gate a corpus sweep with `describe.skipIf(files.length === 0)` so it skips cleanly when the corpus is absent.

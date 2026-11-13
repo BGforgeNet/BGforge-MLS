@@ -6,6 +6,8 @@ Notable changes to `@bgforge/binary` (the library and the `fgbin` CLI). Binary-e
 
 ### Changed
 
+- TRA entry views, formatting and source-copy edit plans use the Rust core, preserving host decoding and trivia.
+
 - TLK wire reads, validation, encoding and installer appends use the Rust core. Hosts preserve character decoding,
   search and encoding defaults; damaged tables retain readable entries with diagnostics.
 

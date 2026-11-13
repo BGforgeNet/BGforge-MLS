@@ -28,6 +28,10 @@ header until a strref is requested; search loads raw entries in batches. Hosts k
 decoding, NUL trimming and search behavior. Raw sound bytes, flags, variance fields and unchanged file bytes
 survive encoding. A damaged table opens with diagnostics; unsafe output refuses without changing it.
 
+The core entry also provides TRA entry views, formatting and surgical edit plans. Hosts keep character
+decoding and exact source strings. Reads preserve ordered entries and reference resolution; edits retain
+female text, sounds and untouched trivia. Syntax diagnostics in the language server still use tree-sitter.
+
 Creature edits preserve memorization ownership and inventory-slot references. Known spells, memorized spells,
 memorization rows, items and either effect version use core operations. A creature with an empty section's offset
 past the file end opens with a warning. Damaged memorization ranges retain their readable fields and offer safe

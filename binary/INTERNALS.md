@@ -633,6 +633,17 @@ Rust side guarantees. `src/core/wasm.ts` is the TypeScript side of it, published
   repeated line numbers and keeps transport cost within the original scan's measured spread. Both installer
   paths use the same CR/LF-run splitting rule. The specifications and conformance cases live under
   `crates/formats-ie/spec/`; `core_info.textSpecs` exports the exact compiled declarations for the guard test.
+- **TRA source views.** `tra.rs` owns tolerant entry reading, lexical reference resolution and separate installer
+  compatibility policies. `text_read` returns an index packet or complete value/female/sound ranges; each call
+  reads a complete file. Index packets hold UTF-16 source offsets and LF-based LSP positions. The host forms
+  previews directly from one packet without intermediate entry objects. `text_edit` combines replacements
+  and additions and returns the refreshed index; TRA `text_format` returns a formatting plan. Plans copy original
+  source ranges and refer to host-owned replacement messages, preserving unpaired UTF-16 surrogates and trivia.
+  A comparison view classifies source slices for the format CLI's content/comment guard. Its host normalizer
+  keeps the two compared texts together so separate content and comment requests share one core call per text.
+  Native callers use the same reader and write plans directly. Character decoding, encoding choice and atomic
+  file replacement remain with the host. The committed TRA grammar remains the syntax authority and the LSP
+  diagnostic parser; Rust findings stay separate from published syntax diagnostics.
 - **TLK records.** `tlk_open` retains whole bytes or an externally backed header; `tlk_range` resolves a checked
   entry/text extent, and `tlk_rows` returns compact raw batches. The open/range transport contains fixed-width
   metadata; rows carry flags and raw payloads. `tlk_call` serves raw fields, individual text bytes, validation,

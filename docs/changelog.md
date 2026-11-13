@@ -4,6 +4,9 @@
 
 ### Infinity Engine
 
+- TRA entry indexing, formatting, dialog saves and installer reads share the Rust core while preserving
+  host decoding, source trivia and tree-sitter syntax diagnostics.
+
 - TLK wire reads and installer appends share the Rust core, preserving display decoding, search and encoding
   defaults. Damaged tables retain readable entries with diagnostics.
 

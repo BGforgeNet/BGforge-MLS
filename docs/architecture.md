@@ -376,6 +376,13 @@ case-insensitive search, including the first-build yields. Encoding overrides an
 game opener. Native installer and CLI callers keep raw byte input. Damaged tables open with diagnostics;
 unsafe writes refuse without changing the table.
 
+TRA entry reading, formatting, surgical edits and installer views live in `formats-ie` too. Whole-file reads
+return source ranges with UTF-16 offsets and positions; hosts retain decoding, source slicing and previews.
+Index reads use a compact offset packet; comparison views supply the formatter's content and comment guard.
+Formatting and edits return source-copy plans so untouched text,
+female variants, sounds and host code units survive. The language server keeps its tree-sitter TRA parser
+for syntax diagnostics. Corpus and differential tests tie the Rust reader to that grammar.
+
 ### TypeScript Plugins for the TypeScript-Based Languages
 
 `.tssl` and `.td` files are valid TypeScript. TS plugins intercept tsserver to suppress false errors and inject
