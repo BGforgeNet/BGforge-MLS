@@ -1,0 +1,12 @@
+{
+  "id": "frm", "endian": "big", "headerBytes": 62, "frameHeaderBytes": 12,
+  "identity": "No magic. A four-byte version 4 prefix identifies FRM and FR0-FR5. Other versions or shorter prefixes refuse, including with filename hints. Recognizable truncated headers open with diagnostics.",
+  "header": {"version": 0, "fps": 4, "actionFrame": 6, "framesPerDirection": 8, "directionX": 10, "directionY": 22, "directionDataOffsets": 34, "frameAreaSize": 58},
+  "frame": {"width": 0, "height": 2, "pixelBytes": 4, "deltaX": 8, "deltaY": 10},
+  "facings": ["NE", "E", "SE", "SW", "W", "NW"],
+  "read": "Offsets are relative to byte 62. Equal direction offsets share frame references. Malformed ranges, dimension/payload disagreement, area-size disagreement, tails and allocation caps produce diagnostics without refusing identity. Table-only open does not copy pixels.",
+  "anchor": "X is width/2 minus direction X; Y is height-1 minus direction Y. Frame offsets are motion deltas, not static anchors.",
+  "preservation": "Unchanged output returns every original byte, including area-size disagreements, gaps and trailing bytes.",
+  "write": "Edited output requires six equal-length sequences, valid references, dimensions and payloads within the shared limits, and representable unsigned/signed wire values. Equal reference lists alias data. Area size is recomputed.",
+  "split": "FR0-FR5 use the same codec. Split repeats a facing's static offsets and references into six header slots. Combine uses slot zero of each present member; missing members produce empty sequences and zero static offsets. First present member supplies timing. Unequal sequence lengths cannot be written as a combined FRM."
+}
