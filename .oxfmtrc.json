@@ -34,6 +34,7 @@
         "binary/src/sto/specs/drink.ts",
         "binary/src/sto/specs/cure.ts",
         "crates/formats-ie/spec/itm.json",
+        "crates/formats-ie/spec/spl.json",
         "crates/formats-ie/spec/cre.json",
         "crates/formats-ie/spec/are.json",
         "crates/formats-ie/spec/sto.json",

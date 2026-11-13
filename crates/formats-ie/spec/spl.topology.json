@@ -1,0 +1,32 @@
+{
+    "format": "spl",
+    "header": "header",
+    "signatureField": "signature",
+    "versionField": "version",
+    "sections": [
+        {
+            "name": "abilities",
+            "struct": "ability",
+            "offsetField": "extendedHeadersOffset",
+            "countField": "extendedHeadersCount"
+        },
+        {
+            "name": "effects",
+            "struct": "effect",
+            "offsetField": "featureBlocksOffset",
+            "extent": "to-eof"
+        }
+    ],
+    "effectRanges": [
+        {
+            "owner": "header",
+            "indexField": "castingFeatureBlocksIndex",
+            "countField": "castingFeatureBlocksCount"
+        },
+        {
+            "owner": "ability",
+            "indexField": "featureBlocksOffset",
+            "countField": "featureBlocksCount"
+        }
+    ]
+}

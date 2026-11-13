@@ -40,10 +40,14 @@ import { effectSpecAnnotated } from "../../src/ie-common/specs/effect.overrides"
 import { itmAbilitySpecAnnotated } from "../../src/itm/specs/ability.overrides";
 import { itmHeaderSpecAnnotated } from "../../src/itm/specs/header.overrides";
 import { ITM_SIGNATURE, ITM_VERSION_V1 } from "../../src/itm/types";
+import { splAbilitySpecAnnotated } from "../../src/spl/specs/ability.overrides";
+import { splHeaderSpecAnnotated } from "../../src/spl/specs/header.overrides";
+import { SPL_SIGNATURE, SPL_VERSION_V1 } from "../../src/spl/types";
 import { codecByteLength, codecNumericTypeName } from "../../src/spec/codec-meta";
 import type { FieldSpec, ScalarFieldSpec } from "../../src/spec/types";
 
 export const ITM_EXPORT_PATH = path.resolve(import.meta.dirname, "../../../crates/formats-ie/spec/itm.json");
+export const SPL_EXPORT_PATH = path.resolve(import.meta.dirname, "../../../crates/formats-ie/spec/spl.json");
 export const CRE_EXPORT_PATH = path.resolve(import.meta.dirname, "../../../crates/formats-ie/spec/cre.json");
 export const ARE_EXPORT_PATH = path.resolve(import.meta.dirname, "../../../crates/formats-ie/spec/are.json");
 export const STO_EXPORT_PATH = path.resolve(import.meta.dirname, "../../../crates/formats-ie/spec/sto.json");
@@ -245,6 +249,19 @@ export function itmExport(): FormatExport {
         structs: {
             header: exportStruct("header", itmHeaderSpecAnnotated),
             ability: exportStruct("ability", itmAbilitySpecAnnotated),
+            effect: exportStruct("effect", effectSpecAnnotated),
+        },
+    };
+}
+
+export function splExport(): FormatExport {
+    return {
+        format: "spl",
+        signature: ascii(SPL_SIGNATURE),
+        version: ascii(SPL_VERSION_V1),
+        structs: {
+            header: exportStruct("header", splHeaderSpecAnnotated),
+            ability: exportStruct("ability", splAbilitySpecAnnotated),
             effect: exportStruct("effect", effectSpecAnnotated),
         },
     };
