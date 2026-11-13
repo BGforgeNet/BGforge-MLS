@@ -1,21 +1,23 @@
-/**
- * CRE JSON-snapshot: thin wrapper around the IE json-snapshot factory.
- */
+/** The stable creature JSON envelope; Rust constructs and encodes its records. */
 
-import {
-    createCreCanonicalSnapshot,
-    creCanonicalSnapshotSchemaPermissive,
-    serializeCreCanonicalSnapshot,
-    type CreCanonicalSnapshot,
-} from "./canonical";
+import { creCanonicalSnapshotSchemaPermissive, type CreCanonicalSnapshot } from "./canonical-schemas";
+import { creDocument, creBytes } from "./core";
+import type { ParseResult } from "../types";
 import { creParser } from "./index";
 import { createIeJsonSnapshot } from "../ie-common/json-snapshot";
 
 const layer = createIeJsonSnapshot<CreCanonicalSnapshot>({
     formatLabel: "CRE",
     snapshotSchemaPermissive: creCanonicalSnapshotSchemaPermissive,
-    createSnapshot: createCreCanonicalSnapshot,
-    serializeSnapshot: serializeCreCanonicalSnapshot,
+    createSnapshot: (result: ParseResult): CreCanonicalSnapshot => ({
+        schemaVersion: 1,
+        format: "cre",
+        formatName: result.formatName,
+        document: creDocument(result),
+        ...(result.opaqueRanges?.length ? { opaqueRanges: result.opaqueRanges } : {}),
+        ...(result.warnings ? { warnings: result.warnings } : {}),
+    }),
+    serializeSnapshot: (snapshot) => creBytes(snapshot.document),
     getParser: () => creParser,
 });
 

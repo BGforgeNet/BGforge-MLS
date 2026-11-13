@@ -1,6 +1,5 @@
 /**
- * Model-based (fc.commands) test for the owner+slice structure ops (ie-common/slice-structure-ops.ts),
- * driven through their only binding: CRE spell memorization.
+ * Model-based (fc.commands) test for the core's creature memorization operations.
  *
  * The per-operation cases in cre-entity-ops.test.ts each start from a pristine document. The editor does
  * not: it applies a sequence of structure ops, re-parsing its own output each time. This drives random
@@ -22,14 +21,14 @@ import path from "node:path";
 import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { creParser } from "../src/cre";
-import { getCreCanonicalDocument, rebuildCreCanonicalDocument } from "../src/cre/canonical-reader";
+import { creDocument as getCreCanonicalDocument, creDocument as rebuildCreCanonicalDocument } from "../src/cre/core";
 import {
     buildCreDuplicateEntryBytes,
     buildCreInsertEntryBytes,
     buildCreMemorizeBytes,
     buildCreMoveEntryBytes,
     buildCreRemoveEntryBytes,
-} from "../src/cre/entity-ops";
+} from "./core/cre-ops";
 import { CRE_GROUP_LABELS } from "../src/cre/types";
 import type { ParseResult } from "../src/types";
 import { REPO_ROOT } from "./repo-root";

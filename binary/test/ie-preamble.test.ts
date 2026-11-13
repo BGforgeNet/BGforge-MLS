@@ -25,10 +25,7 @@ function file(prefix: string, size: number): Uint8Array {
 const refusal = (parser: BinaryParser, bytes: Uint8Array) => parser.parse(bytes).errors?.[0];
 
 describe("IE parse preamble", () => {
-    it.each([
-        [creParser, CRE_HEADER_SIZE, "CRE V1.0", "Not a CRE file", "Unsupported CRE version", "V1.0"],
-        [dlgParser, DLG_HEADER_SIZE, "DLG V1.0", "Not a DLG file", "Unsupported DLG version", "V1.0"],
-    ] as const)(
+    it.each([[dlgParser, DLG_HEADER_SIZE, "DLG V1.0", "Not a DLG file", "Unsupported DLG version", "V1.0"]] as const)(
         "%o refuses a wrong signature and a wrong version by name",
         (parser, size, good, notIt, badVersion, v) => {
             expect(refusal(parser, file(`XXXX${good.slice(4)}`, size))).toBe(`${notIt}: signature "XXXX"`);
@@ -53,10 +50,13 @@ describe("IE parse preamble", () => {
         expect(refusal(effParser, file("EFF V9.9", EFF_TOTAL_SIZE))).toBe('version "V9.9", expected "V2.0"');
     });
 
+    it("reports CRE identity refusals from the core", () => {
+        expect(refusal(creParser, file("XXXXV1.0", CRE_HEADER_SIZE))).toBe('signature "XXXX", expected "CRE "');
+        expect(refusal(creParser, file("CRE V9.9", CRE_HEADER_SIZE))).toBe('version "V9.9", expected "V1.0"');
+    });
+
     it("refuses a file shorter than the header, naming both sizes", () => {
-        expect(refusal(creParser, file("CRE V1.0", 10))).toBe(
-            `File too small: 10 bytes, need at least ${CRE_HEADER_SIZE} for header`,
-        );
+        expect(refusal(creParser, file("CRE V1.0", 10))).toBe(`10 bytes, the CRE header needs ${CRE_HEADER_SIZE}`);
         expect(refusal(itmParser, file("ITM V1  ", 10))).toBe(`10 bytes, the ITM header needs ${ITM_HEADER_SIZE}`);
     });
 });

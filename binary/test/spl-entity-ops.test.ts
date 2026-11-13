@@ -5,7 +5,7 @@ import { splParser } from "../src/spl";
 import { splDocument, splBytes } from "../src/spl/core";
 import { splFormatAdapter as spl } from "../src/spl/format-adapter";
 import { defaultSplAbility, defaultSplEffect } from "./spl-fixtures";
-import { createEffectPartition, type IeEffectRangeFields } from "../src/ie-common/effect-partition";
+import { createEffectPartition, type IeEffectRangeFields } from "./core/partition-invariant";
 import type { ParseResult } from "../src/types";
 
 const addAbilityEffect = (result: ParseResult, sectionPath: readonly string[], index: number) =>

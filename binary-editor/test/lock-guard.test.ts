@@ -251,49 +251,12 @@ describe("structureOp: rejects an op targeting a real locked MAP subtree", () =>
 });
 
 describe("spellbookEdit: rejects memorize onto a locked memorization-info owner", () => {
-    // CRE's real parser never sets editingLocked (no corpus fixture can exercise a genuinely locked CRE
-    // subtree today), so this proves the guard for the third host entry point with a minimal synthetic
-    // model shaped like the real "Spell Memorization Info" section spellbookEdit reads - a structural
-    // subset cast the same way cross-record-fixture.ts's creResult is, not a full CRE tree.
-    function lockedMeminfoResult(): ParseResult {
-        return {
-            format: "cre",
-            formatName: "CRE",
-            root: {
-                name: "CRE File",
-                fields: [
-                    {
-                        name: "Spell Memorization Info",
-                        fields: [
-                            {
-                                name: "Spell Memorization Info 1",
-                                editingLocked: true,
-                                fields: [
-                                    { name: "First Memorized Spell Index", value: 0, rawValue: 0 },
-                                    { name: "Memorized Spell Count", value: 0, rawValue: 0 },
-                                ],
-                            },
-                        ],
-                    },
-                    { name: "Memorized Spells", fields: [] },
-                ],
-            },
-        } as unknown as ParseResult;
-    }
-
-    it("throws instead of adding a memorized slot", () => {
-        const model = buildModel(lockedMeminfoResult());
-        const owner = findGroup(model, "Spell Memorization Info 1")!;
-        const session: EditorSession = {
-            id: "s-cre-locked-meminfo",
-            uri: "file:///locked.cre",
-            parserId: "cre",
-            parseOptions: {},
-            model,
-            undo: [],
-            redo: [],
-            dirty: false,
-        };
+    it.skipIf(!present(CRE_FIXTURE))("throws instead of adding a memorized slot", () => {
+        const session = openFixture("file:///locked.cre", CRE_FIXTURE);
+        const section = findGroup(session.model, "Spell Memorization Info")!;
+        const owner = session.model.nodes.find((node) => node.parentId === section.id && node.kind === "group")!;
+        // Exercise the host lock on a real core document without changing its bytes.
+        (owner.source as ParsedGroup).editingLocked = true;
         expect(() => spellbookEdit(session, { op: "memorize", ownerNodeId: owner.id, resref: "TEST" })).toThrow(
             /read-only/i,
         );

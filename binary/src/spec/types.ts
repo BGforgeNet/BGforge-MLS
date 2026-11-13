@@ -12,7 +12,7 @@ import type { ExternalRef, FlagsRef } from "./external-ref";
  *   write-time recompute has no formula for (unknown fields, runtime
  *   pointers, tool-generated metadata) or which a separate mechanism already
  *   maintains - the ITM/SPL effect-range fields are the latter, derived by
- *   ie-common/effect-partition.ts on each structure op. Editor lock applies;
+ *   the format core on each structure op. Editor lock applies;
  *   enforceDerivedFields and validateDerivedFields are no-ops on these - the
  *   writer trusts the value it is handed and round-trips it byte-identically.
  *

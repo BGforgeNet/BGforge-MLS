@@ -3,13 +3,13 @@
  *
  * ITM and SPL store a single flat `effects[]` array partitioned by owner: the header owns a leading
  * range (the equipping / casting "global" effects) and each ability owns a contiguous slice after it
- * (see `binary/src/ie-common/effect-partition.ts`). The flat Effects list throws that ownership away.
+ * in the core's layout. The flat Effects list throws that ownership away.
  * This projection rebuilds it as a two-level tree - Global group + one group per ability, each carrying
  * its effect nodes - so the webview can render effects nested under the ability they belong to.
  *
  * Like `projectSpellbook`, it runs host-side and reads the live display-tree model (so it reflects edits
  * without depending on a possibly-stale canonical document). Ownership uses first-owner-wins over the
- * range fields, mirroring `createEffectPartition().effectOwners`; any effect owned by no range falls into
+ * range fields; any effect owned by no range falls into
  * `unassigned` (the spellbook's bucket equivalent).
  */
 

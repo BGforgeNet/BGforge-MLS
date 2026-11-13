@@ -17,8 +17,7 @@
 
 import { describe, expect, it } from "vitest";
 import { creParser } from "../src/cre";
-import { rebuildCreCanonicalDocument } from "../src/cre/canonical-reader";
-import { serializeCreCanonicalDocument } from "../src/cre/canonical-writer";
+import { creDocument as rebuildCreCanonicalDocument, creBytes as serializeCreCanonicalDocument } from "../src/cre/core";
 import { creCanonicalDocumentSchemaPermissive } from "../src/cre/canonical-schemas";
 import { effectSpecAnnotated } from "../src/ie-common/specs/effect.overrides";
 import { creHeaderSpecAnnotated } from "../src/cre/specs/header.overrides";

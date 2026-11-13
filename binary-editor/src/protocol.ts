@@ -5,7 +5,7 @@ import { buildLayout } from "./layout";
 import { DEFAULT_WINDOW, getChildren, getWindow } from "./window";
 import { editField } from "./edit";
 import { buildChangeSet, structureOp, undo as doUndo, redo as doRedo, type StructureOpRequest } from "./structure-ops";
-import { spellbookEdit, type SpellbookEditOp } from "./spellbook-ops";
+import type { SpellbookEditOp } from "./spellbook-ops";
 import { serializeSession } from "./serialize";
 import { validate } from "./validate";
 import { projectSpellbook, type SpellbookView } from "./spellbook";
@@ -166,9 +166,10 @@ export function dispatch(req: Request): Response {
             }
             case "spellbookEdit": {
                 const s = need(req.sessionId);
+                if (!s.core) throw new Error("Spellbook edits require a creature core document");
                 return {
                     type: "structure",
-                    result: s.core ? coreSpellbookEdit(s, s.core, req.op) : spellbookEdit(s, req.op),
+                    result: coreSpellbookEdit(s, s.core, req.op),
                 };
             }
             case "undo": {

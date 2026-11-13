@@ -2,8 +2,11 @@ import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { creParser } from "../src/cre";
-import { getCreCanonicalDocument, rebuildCreCanonicalDocument } from "../src/cre/canonical-reader";
-import { serializeCreCanonicalDocument } from "../src/cre/canonical-writer";
+import {
+    creDocument as getCreCanonicalDocument,
+    creDocument as rebuildCreCanonicalDocument,
+    creBytes as serializeCreCanonicalDocument,
+} from "../src/cre/core";
 import {
     buildCreAddEntryBytes,
     buildCreDuplicateEntryBytes,
@@ -14,11 +17,7 @@ import {
     defaultCreKnownSpell,
     defaultCreMemorizedSpell,
     defaultCreSpellMemInfo,
-    isCreAddableArray,
-    isCreListSection,
-    isCreRemovableEntry,
-    relinkItemSlots,
-} from "../src/cre/entity-ops";
+} from "./core/cre-ops";
 import { CRE_GROUP_LABELS, CRE_ITEM_SLOT_COUNT } from "../src/cre/types";
 import { computeCreSectionOffsets, type CreCanonicalDocument } from "../src/cre/canonical-schemas";
 import type { ParseResult } from "../src/types";
@@ -353,46 +352,12 @@ describe.skipIf(!hasFixtures)("CRE items + itemSlots relink", () => {
         expect(d.itemSlots[5]).toBe(0); // was ref to 1
     });
 
-    it("relinkItemSlots leaves the trailing weapon-slot entries alone", () => {
-        const slots = Array.from({ length: CRE_ITEM_SLOT_COUNT }, () => -1);
-        slots[CRE_ITEM_SLOT_COUNT - 2] = 5; // selected weapon slot
-        slots[CRE_ITEM_SLOT_COUNT - 1] = 3; // selected weapon ability
-        const out = relinkItemSlots(slots, { next: [], op: "remove", index: 0, delta: -1 }, 0);
+    it("item removal leaves the trailing weapon-slot entries alone", () => {
+        const base = itemsBase({ 38: 5, 39: 3 });
+        const bytes = buildCreRemoveEntryBytes(parseResultFrom(base), [CRE_GROUP_LABELS.items], 0)!;
+        const out = docOf(creParser.parse(bytes)).itemSlots;
         expect(out[CRE_ITEM_SLOT_COUNT - 2]).toBe(5);
         expect(out[CRE_ITEM_SLOT_COUNT - 1]).toBe(3);
-    });
-});
-
-// ---------------------------------------------------------------------------
-// Adapter predicates.
-// ---------------------------------------------------------------------------
-describe("CRE adapter predicates", () => {
-    it("recognises the 5 list sections, not itemSlots/header", () => {
-        for (const s of [
-            CRE_GROUP_LABELS.knownSpells,
-            CRE_GROUP_LABELS.spellMemInfo,
-            CRE_GROUP_LABELS.memorizedSpells,
-            CRE_GROUP_LABELS.effects,
-            CRE_GROUP_LABELS.items,
-        ]) {
-            expect(isCreListSection([s])).toBe(true);
-        }
-        expect(isCreListSection([CRE_GROUP_LABELS.itemSlots])).toBe(false);
-        expect(isCreListSection([CRE_GROUP_LABELS.header])).toBe(false);
-    });
-
-    it("memorized spells are NOT section-addable (owner-ambiguous), the rest are", () => {
-        expect(isCreAddableArray([CRE_GROUP_LABELS.memorizedSpells])).toBe(false);
-        expect(isCreAddableArray([CRE_GROUP_LABELS.spellMemInfo])).toBe(true);
-        expect(isCreAddableArray([CRE_GROUP_LABELS.knownSpells])).toBe(true);
-        expect(isCreAddableArray([CRE_GROUP_LABELS.effects])).toBe(true);
-        expect(isCreAddableArray([CRE_GROUP_LABELS.items])).toBe(true);
-    });
-
-    it("recognises removable entries by section + prefix", () => {
-        expect(isCreRemovableEntry([CRE_GROUP_LABELS.items, "Item 1"])).toBe(true);
-        expect(isCreRemovableEntry([CRE_GROUP_LABELS.memorizedSpells, "Memorized Spell 3"])).toBe(true);
-        expect(isCreRemovableEntry([CRE_GROUP_LABELS.itemSlots, "Helmet"])).toBe(false);
     });
 });
 

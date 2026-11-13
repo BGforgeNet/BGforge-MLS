@@ -1,7 +1,7 @@
 import type { BinaryFormatAdapter } from "../format-adapter";
 import type { CrossRefRelationship } from "../cross-ref-relationship";
 import type { ParseOptions, ParseResult } from "../types";
-import { rebuildCreCanonicalDocument } from "./canonical";
+import { creDocument } from "./core";
 import {
     buildCanonicalCreJsonSnapshot,
     createCanonicalCreJsonSnapshot,
@@ -11,15 +11,6 @@ import { creCompiledPatternFields, creDomainRanges, crePresentationSchema } from
 import { creLayout } from "./layout-schema";
 import { slugify } from "../spec/presentation";
 import { CRE_GROUP_LABELS, CRE_ITEM_REF_SLOT_COUNT } from "./types";
-import {
-    buildCreAddEntryBytes,
-    buildCreDuplicateEntryBytes,
-    buildCreInsertEntryBytes,
-    buildCreMoveEntryBytes,
-    buildCreRemoveEntryBytes,
-    CRE_MEMINFO_FIELDS,
-    isCreRemovableEntry,
-} from "./entity-ops";
 
 /**
  * CRE cross-record relationships:
@@ -49,7 +40,7 @@ const creCrossRefRelationships: readonly CrossRefRelationship[] = [
         ownerGroup: CRE_GROUP_LABELS.spellMemInfo,
         targetGroup: CRE_GROUP_LABELS.memorizedSpells,
         sliceNoun: "Memorized-spell",
-        fields: CRE_MEMINFO_FIELDS,
+        fields: { abilityStart: "firstMemorizedSpellIndex", abilityCount: "memorizedSpellCount" },
         orphanInfo: true,
         overlapWarn: true,
         coverageNoun: "memorization range",
@@ -122,52 +113,10 @@ export const creFormatAdapter: BinaryFormatAdapter = {
     },
 
     rebuildCanonicalDocument(parseResult: ParseResult) {
-        return rebuildCreCanonicalDocument(parseResult);
+        return creDocument(parseResult);
     },
 
     toSemanticFieldKey(segments: readonly string[]): string | undefined {
         return creSemanticFieldKey(segments);
-    },
-
-    isRemovableEntry(entryPath: readonly string[]): boolean {
-        return isCreRemovableEntry(entryPath);
-    },
-
-    buildAddEntryBytes(parseResult: ParseResult, arrayPath: readonly string[]): Uint8Array | undefined {
-        return buildCreAddEntryBytes(parseResult, arrayPath);
-    },
-
-    buildRemoveEntryBytes(
-        parseResult: ParseResult,
-        arrayPath: readonly string[],
-        index: number,
-    ): Uint8Array | undefined {
-        return buildCreRemoveEntryBytes(parseResult, arrayPath, index);
-    },
-
-    buildInsertEntryBytes(
-        parseResult: ParseResult,
-        arrayPath: readonly string[],
-        index: number,
-        position: "before" | "after",
-    ): Uint8Array | undefined {
-        return buildCreInsertEntryBytes(parseResult, arrayPath, index, position);
-    },
-
-    buildMoveEntryBytes(
-        parseResult: ParseResult,
-        arrayPath: readonly string[],
-        index: number,
-        direction: "up" | "down",
-    ): Uint8Array | undefined {
-        return buildCreMoveEntryBytes(parseResult, arrayPath, index, direction);
-    },
-
-    buildDuplicateEntryBytes(
-        parseResult: ParseResult,
-        arrayPath: readonly string[],
-        index: number,
-    ): Uint8Array | undefined {
-        return buildCreDuplicateEntryBytes(parseResult, arrayPath, index);
     },
 };

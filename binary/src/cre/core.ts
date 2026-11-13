@@ -3,9 +3,12 @@ import { defaultCore } from "../core/runtime";
 import { coreValue, fieldValue } from "../ie-common/core-values";
 import { projectCoreTree } from "../ie-common/core-tree";
 import { group } from "../ie-common/parse-helpers";
-import type { ParseResult } from "../types";
-import type { CreCanonicalDocument } from "./canonical-schemas";
-import { rebuildCreCanonicalDocument } from "./canonical-reader";
+import type { ParsedField, ParsedGroup, ParseResult } from "../types";
+import type { CoreDoc } from "../core/wasm";
+import { parseWithSchemaValidation } from "../schema-validation";
+import { structFromDisplayFull } from "../ie-common/rebuild-ability-effects";
+import { creCanonicalDocumentSchemaPermissive, type CreCanonicalDocument } from "./canonical-schemas";
+import { CRE_GROUP_LABELS, CRE_ITEM_SLOT_LABELS } from "./types";
 import { creHeaderSpecAnnotated } from "./specs/header.overrides";
 import { creKnownSpellSpecAnnotated } from "./specs/known-spell.overrides";
 import { creSpellMemInfoSpecAnnotated } from "./specs/spell-mem-info.overrides";
@@ -18,10 +21,64 @@ import { creTree } from "./tree";
 export function creDocument(result: ParseResult): CreCanonicalDocument {
     if (result.unreadableSections?.length)
         throw new Error(`The ${result.unreadableSections.join(", ")} section could not be read`);
-    return rebuildCreCanonicalDocument(result);
+    return parseWithSchemaValidation(
+        creCanonicalDocumentSchemaPermissive,
+        result.document ?? documentFromDisplay(result),
+        "Invalid CRE canonical document",
+    );
 }
 
-export function creBytes(document: CreCanonicalDocument): Uint8Array {
+/** Reconstructs snapshot values when a caller has edited the display tree and cleared its cached document. */
+function documentFromDisplay(result: ParseResult) {
+    const section = (name: string): ParsedGroup => {
+        const found = result.root.fields.find(
+            (entry): entry is ParsedGroup => "fields" in entry && entry.name === name,
+        );
+        if (!found) throw new Error(`Missing CRE group: "${name}"`);
+        return found;
+    };
+    const records = (name: string) => section(name).fields.filter((entry): entry is ParsedGroup => "fields" in entry);
+    const header = structFromDisplayFull(section(CRE_GROUP_LABELS.header), creHeaderSpecAnnotated, {});
+    const effectGroups = records(CRE_GROUP_LABELS.effects);
+    const effects =
+        header.effStructureVersion === 0
+            ? {
+                  kind: "v1" as const,
+                  records: effectGroups.map((g) => structFromDisplayFull(g, effectSpecAnnotated, {})),
+              }
+            : {
+                  kind: "v2" as const,
+                  records: effectGroups.map((g) => structFromDisplayFull(g, effBodySpecAnnotated, {})),
+              };
+    const slots = new Map(
+        section(CRE_GROUP_LABELS.itemSlots)
+            .fields.filter((entry): entry is ParsedField => !("fields" in entry))
+            .map((entry) => [entry.name, entry]),
+    );
+    return {
+        header,
+        knownSpells: records(CRE_GROUP_LABELS.knownSpells).map((g) =>
+            structFromDisplayFull(g, creKnownSpellSpecAnnotated, {}),
+        ),
+        spellMemInfo: records(CRE_GROUP_LABELS.spellMemInfo).map((g) =>
+            structFromDisplayFull(g, creSpellMemInfoSpecAnnotated, {}),
+        ),
+        memorizedSpells: records(CRE_GROUP_LABELS.memorizedSpells).map((g) =>
+            structFromDisplayFull(g, creMemorizedSpellSpecAnnotated, {}),
+        ),
+        effects,
+        items: records(CRE_GROUP_LABELS.items).map((g) => structFromDisplayFull(g, creItemSpecAnnotated, {})),
+        itemSlots: CRE_ITEM_SLOT_LABELS.map((label) => {
+            const field = slots.get(label);
+            const value = field?.rawValue ?? field?.value;
+            if (typeof value !== "number") throw new TypeError(`Item slot "${label}" had no numeric rawValue/value`);
+            return value;
+        }),
+    };
+}
+
+/** Creates a core document from snapshot values. The caller owns and frees the handle. */
+export function creFromDocument(document: CreCanonicalDocument): CoreDoc {
     const rows: readonly (readonly Readonly<Record<string, unknown>>[])[] = [
         [document.header],
         document.knownSpells,
@@ -46,7 +103,11 @@ export function creBytes(document: CreCanonicalDocument): Uint8Array {
         ),
     );
     records.push(document.itemSlots.map((value) => ({ value: { kind: "int" as const, value } })));
-    const doc = coreValue(defaultCore().create("cre", records));
+    return coreValue(defaultCore().create("cre", records));
+}
+
+export function creBytes(document: CreCanonicalDocument): Uint8Array {
+    const doc = creFromDocument(document);
     try {
         return coreValue(doc.write());
     } finally {

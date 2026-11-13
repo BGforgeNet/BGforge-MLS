@@ -1,5 +1,5 @@
 //! CRE decode, encode and item operations. Encode and removal are checked against the TypeScript writer and item
-//! removal (fixtures from `pnpm exec tsx binary/test/tools/cre-ops-fixtures.ts`); add and replace against WeiDU's
+//! removal (fixtures captured from the retired TypeScript codec); add and replace against WeiDU's
 //! `ADD_CRE_ITEM` and `REPLACE_CRE_ITEM` as their source states them.
 
 use std::path::Path;

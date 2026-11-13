@@ -19,9 +19,12 @@ import type { HostToWebview, WebviewToHost } from "../../../client/src/binary-ed
 import { installPageGate } from "./page-gate";
 import { shotPath } from "./out-dir";
 import { creParser } from "@bgforge/binary";
-import { getCreCanonicalDocument, rebuildCreCanonicalDocument } from "../../../binary/src/cre/canonical-reader";
-import { serializeCreCanonicalDocument } from "../../../binary/src/cre/canonical-writer";
-import { defaultCreEffectV1 } from "../../../binary/src/cre/entity-ops";
+import {
+    creDocument as getCreCanonicalDocument,
+    creDocument as rebuildCreCanonicalDocument,
+    creBytes as serializeCreCanonicalDocument,
+} from "../../../binary/src/cre/core";
+import { defaultCreEffectV1 } from "../../../binary/test/core/cre-ops";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 

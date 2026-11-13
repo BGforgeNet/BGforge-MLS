@@ -1,10 +1,9 @@
-/** Field, write and operation parity while both creature codecs are present. */
+/** Core-only creature open, stable-write and validator invariants over the local corpus. */
 import fs from "node:fs";
 import path from "node:path";
 import { beforeAll, describe, expect, test } from "vitest";
 import { instantiateCore, type Core } from "../../src/core/index";
-import { CORE_MODULE } from "./ie-parity-check";
-import { checkCre, creSummary, emptyCreTally } from "./cre-parity-check";
+import { CORE_MODULE, createIeInvariants, emptyTally, formatTally } from "./ie-parity-check";
 
 const ROOT = path.resolve(import.meta.dirname, "../../..");
 function files(root: string): string[] {
@@ -18,19 +17,22 @@ function files(root: string): string[] {
         .sort();
 }
 let core: Core;
-describe("CRE codec parity", () => {
+describe("CRE core invariants", () => {
     beforeAll(async () => {
         core = await instantiateCore(fs.readFileSync(CORE_MODULE));
     });
     test.each(["crates/formats-ie/tests/fixtures", "external/infinity-engine"])(
         "all creatures in %s",
         (directory) => {
-            const tally = emptyCreTally();
+            const tally = emptyTally();
+            const invariants = createIeInvariants(core, "cre");
             for (const file of files(path.join(ROOT, directory)))
-                checkCre(core, path.relative(ROOT, file), fs.readFileSync(file), tally);
-            process.stdout.write(`CRE parity: ${creSummary(tally)}\n`);
+                invariants.check(path.relative(ROOT, file), fs.readFileSync(file), tally, new Map());
+            process.stdout.write(`${formatTally("CRE", directory, tally)}\n`);
             expect(tally.failures.length, tally.failures.slice(0, 5).join("\n")).toBe(0);
-            expect(tally.writes).toBe(tally.tsOpened);
+            expect(tally.files).toBeGreaterThan(0);
+            expect(tally.refused).toBe(0);
+            expect(tally.writesCompared).toBe(tally.opened);
         },
         600_000,
     );

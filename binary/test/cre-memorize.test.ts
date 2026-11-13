@@ -3,7 +3,7 @@ import path from "node:path";
 import { describe, expect, test } from "vitest";
 import "../src"; // side-effect: register parsers and adapters
 import { creParser } from "../src/cre";
-import { buildCreMemorizeBytes } from "../src/cre/entity-ops";
+import { buildCreMemorizeBytes } from "./core/cre-ops";
 
 const REPO_ROOT = path.resolve(__dirname, "..", "..");
 // A real BG2 mage (Edwin) with memorized spells at Wizard L1-3 and empty (capacity-only) rows for other

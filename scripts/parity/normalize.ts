@@ -20,7 +20,7 @@ import {
 import type { Game } from "../../binary/src/archive/game";
 import { parseKey } from "../../binary/src/archive/key";
 import { parseTlk } from "../../binary/src/archive/tlk";
-import { getCreCanonicalDocument } from "../../binary/src/cre/canonical-reader";
+import { creDocument as getCreCanonicalDocument } from "../../binary/src/cre/core";
 import { creParser } from "../../binary/src/cre/index";
 import { creHeaderSpecAnnotated } from "../../binary/src/cre/specs/header.overrides";
 import { creItemSpecAnnotated } from "../../binary/src/cre/specs/item.overrides";

@@ -1,24 +1,22 @@
 /**
  * Characterization: the spellMemInfo -> memorizedSpells partition over every
  * real CRE fixture. This is the load-bearing invariant the CRE owner+slice
- * structure-ops rely on (binary/src/ie-common/slice-structure-ops.ts):
+ * core structure operations rely on:
  *
  *   - the RELAXED partition (coverage + overlap + bounds, NO ordering) holds
  *     for every fixture - so the surgical ops never hit an orphan/overlap;
  *   - the STRICT (in-order contiguous) partition is violated by at least one
  *     fixture - proving the order-agnostic relaxation is necessary, not cosmetic.
  *
- * If a future fixture import breaks the relaxed invariant, the ops' save-time
- * validateEffectPartition would start throwing on real files; this test makes
- * that regression visible here first.
+ * A future fixture that breaks the relaxed invariant needs an explicit damaged-file policy.
  */
 
 import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, test } from "vitest";
 import { creParser } from "../src/cre";
-import { getCreCanonicalDocument, rebuildCreCanonicalDocument } from "../src/cre/canonical-reader";
-import { createEffectPartition, type IeEffectRangeFields } from "../src/ie-common/effect-partition";
+import { creDocument as getCreCanonicalDocument, creDocument as rebuildCreCanonicalDocument } from "../src/cre/core";
+import { createEffectPartition, type IeEffectRangeFields } from "./core/partition-invariant";
 
 const REPO_ROOT = path.resolve(__dirname, "..", "..");
 const EXTERNAL_ROOT = path.join(REPO_ROOT, "external/infinity-engine");

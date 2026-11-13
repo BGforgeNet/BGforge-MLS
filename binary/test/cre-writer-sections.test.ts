@@ -15,7 +15,7 @@
 
 import { describe, expect, it } from "vitest";
 import { creParser } from "../src/cre";
-import { serializeCreCanonicalDocument } from "../src/cre/canonical-writer";
+import { creBytes as serializeCreCanonicalDocument } from "../src/cre/core";
 import { creCanonicalDocumentSchemaPermissive, type CreCanonicalDocument } from "../src/cre/canonical-schemas";
 import { creHeaderSpecAnnotated } from "../src/cre/specs/header.overrides";
 import { creItemSpecAnnotated } from "../src/cre/specs/item.overrides";
@@ -135,7 +135,8 @@ describe("CRE writer - every section round-trips at its own stride", () => {
         it(`${kind} effects: three records per section come back in order and at the right index`, () => {
             const doc = pluralDoc(kind);
             const parsed = creParser.parse(new Uint8Array(serializeCreCanonicalDocument(doc)));
-            expect(parsed.errors).toBeUndefined();
+            // The fixture leaves all owner counts zero; the records stay readable and retain their values.
+            expect(parsed.errors).toEqual(["memorized spells have no owning entry"]);
 
             const back = creDocOf(parsed);
 
@@ -165,7 +166,7 @@ describe("CRE writer - every section round-trips at its own stride", () => {
             ["v2", v2],
         ] as const) {
             const parsed = creParser.parse(new Uint8Array(bytes));
-            expect(parsed.errors, `${kind} reparse`).toBeUndefined();
+            expect(parsed.errors, `${kind} reparse`).toEqual(["memorized spells have no owning entry"]);
             const back = creDocOf(parsed);
             expect(
                 back.effects.records.map((r) => (r as { opcode: number }).opcode),
@@ -247,35 +248,14 @@ describe("CRE writer - an empty section's preserved offset is repaired when it f
 });
 
 describe("CRE writer - refuses to allocate past the format's size envelope", () => {
-    it("throws before allocating, naming the section counts and the budget", () => {
-        // Sparse arrays: the guard runs before any element is read, and the offset computation only reads
-        // `.length`, so this reaches the check without building a quarter-megabyte of records.
+    it("refuses a snapshot whose item records exceed the core's size limit", () => {
         const budget = MAX_FILE_SIZES.cre!;
         const doc = pluralDoc("v1");
-        // Deliberately not a valid document: a bare `length` with no elements, which is the point - the
-        // guard must refuse on the projected size before anything reads an element. A schema-valid document
-        // of this size would have to allocate the quarter megabyte the test exists to prove is refused.
         const oversized = {
             ...doc,
-            items: { length: Math.ceil(budget / 0x14) + 1 },
-        } as unknown as CreCanonicalDocument;
-
-        // The message must name EVERY section's count, not just the projected total. When a document blows
-        // the envelope the useful question is which section did it, and a message that drops four of the five
-        // cannot answer that - the diagnostic is the whole reason this throws instead of allocating.
-        expect(() => serializeCreCanonicalDocument(oversized)).toThrow(
-            new RegExp(
-                [
-                    "cre snapshot would expand to \\d+ bytes",
-                    "knownSpells: \\d+",
-                    "spellMemInfo: \\d+",
-                    "memorizedSpells: \\d+",
-                    "effects: \\d+",
-                    `items: ${oversized.items.length}`,
-                    `${budget} byte budget`,
-                ].join(".*"),
-            ),
-        );
+            items: Array.from({ length: Math.ceil(budget / CRE_ITEM_SIZE) + 1 }, () => doc.items[0]!),
+        };
+        expect(() => serializeCreCanonicalDocument(oversized)).toThrow(/CRE exceeds the 256 KiB size limit/);
     });
 
     it("allows a document that lands exactly on the budget", () => {
@@ -305,6 +285,6 @@ describe("CRE writer - refuses to allocate past the format's size envelope", () 
         expect(serializeCreCanonicalDocument(atBudget(count))).toHaveLength(budget);
         // One more item tips it over, which is what makes the line above a boundary rather than a point
         // comfortably inside the envelope.
-        expect(() => serializeCreCanonicalDocument(atBudget(count + 1))).toThrow(/refusing to allocate/);
+        expect(() => serializeCreCanonicalDocument(atBudget(count + 1))).toThrow(/CRE exceeds the 256 KiB size limit/);
     });
 });

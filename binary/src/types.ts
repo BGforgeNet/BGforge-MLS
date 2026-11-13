@@ -1,5 +1,5 @@
 import type { ExternalRef, FlagsRef } from "./spec/external-ref";
-import type { CreCanonicalDocument } from "./cre/canonical";
+import type { CreCanonicalDocument } from "./cre/canonical-schemas";
 import type { EffCanonicalDocument } from "./eff/canonical-schemas";
 import type { ItmCanonicalDocument } from "./itm/canonical-schemas";
 import type { DlgCanonicalDocument } from "./dlg/canonical-schemas";

@@ -5,7 +5,7 @@ import { itmParser } from "../src/itm";
 import { itmDocument, itmBytes } from "../src/itm/index";
 import { defaultItmAbility, defaultItmEffect } from "./itm-fixtures";
 import { itmFormatAdapter as itm, ITM_FIELDS } from "../src/itm/format-adapter";
-import { createEffectPartition } from "../src/ie-common/effect-partition";
+import { createEffectPartition } from "./core/partition-invariant";
 const { validateEffectPartition } = createEffectPartition(ITM_FIELDS);
 import type { ParseResult } from "../src/types";
 

@@ -21,7 +21,6 @@ import type { StructPresentation } from "../spec/presentation";
 import { labelTable, type IeCoreTree, type IeRecordRun } from "./core-tree";
 export type { IeRecordRun } from "./core-tree";
 import type { ParseResult } from "../types";
-import type { IeFormatId } from "./canonical-reader";
 
 type EffectData = SpecData<typeof effectSpecAnnotated>;
 
@@ -34,7 +33,7 @@ export interface IeStructCodec<Data> {
 
 /** The part of the parser config the display tree is built from: the format's identity and its record codecs. */
 export interface IeAbilityEffectsTreeConfig<HeaderData, AbilityData> {
-    readonly formatId: IeFormatId;
+    readonly formatId: "itm" | "spl";
     readonly formatName: string;
     /** Short label for error messages and display-group names ("ITM" / "SPL"). */
     readonly label: string;

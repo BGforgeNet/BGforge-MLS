@@ -35,7 +35,6 @@ export { itmAbilityBodyLabels, itmAbilityBodyRows } from "./itm/ability-layout";
 export { splAbilityBodyLabels, splAbilityBodyRows } from "./spl/ability-layout";
 // Spellbook editor structural builders: memorize (append to a memorization range) and remove-orphan
 // (drop a memorized spell covered by no range).
-export { buildCreMemorizeBytes, buildCreRemoveOrphanMemorizedBytes } from "./cre/entity-ops";
 export type {
     DetailBlock,
     DetailPanel,

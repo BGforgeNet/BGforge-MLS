@@ -13,9 +13,12 @@ import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { creParser, effV2BodyRows, featureBlockBodyLabels, featureBlockBodyRows } from "@bgforge/binary";
-import { getCreCanonicalDocument, rebuildCreCanonicalDocument } from "../../binary/src/cre/canonical-reader";
-import { serializeCreCanonicalDocument } from "../../binary/src/cre/canonical-writer";
-import { defaultCreEffectV1 } from "../../binary/src/cre/entity-ops";
+import {
+    creDocument as getCreCanonicalDocument,
+    creDocument as rebuildCreCanonicalDocument,
+    creBytes as serializeCreCanonicalDocument,
+} from "../../binary/src/cre/core";
+import { defaultCreEffectV1 } from "../../binary/test/core/cre-ops";
 import { openSession, sessionStore } from "../src/session";
 import { getChildren } from "../src/window";
 import { getRelationshipModel } from "../src/relationship/registry";
