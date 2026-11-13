@@ -3,7 +3,7 @@
  * TRA string files.
  */
 
-import { defaultCore } from "@bgforge/binary/core";
+import { defaultCore, readInstallerTra } from "@bgforge/binary/core";
 
 /**
  * `READ_2DA_ENTRIES_NOW <name> <minColumns>`: lines split on runs of CR and LF (so blank lines vanish), each line
@@ -17,64 +17,7 @@ export function read2daEntriesNow(text: string, minColumns: number): string[][] 
 /** One TRA entry's text: the male (or only) string. */
 export type Tra = ReadonlyMap<number, string>;
 
-const DELIMITED: readonly [string, string][] = [
-    ["~~~~~", "~~~~~"],
-    ["~", "~"],
-    ['"', '"'],
-    ["%", "%"],
-];
-
-/**
- * A TRA file: `@<n> = <string> [<sound>] [<female string> [<sound>]]`, strings delimited by `~`, `"`, `%` or
- * `~~~~~`, with `//` and `/* *\/` comments between entries. The female variant and sounds are read past; a
- * malformed entry throws with its offset.
- */
+/** The strict installer view, preserving the host text and numeric-key policy. */
 export function readTra(text: string): Tra {
-    const out = new Map<number, string>();
-    let i = 0;
-    const skip = () => {
-        for (;;) {
-            while (i < text.length && /\s/.test(text[i] as string)) i++;
-            if (text.startsWith("//", i)) {
-                const end = text.indexOf("\n", i);
-                i = end === -1 ? text.length : end + 1;
-            } else if (text.startsWith("/*", i)) {
-                const end = text.indexOf("*/", i + 2);
-                if (end === -1) throw new Error(`TRA: unterminated comment at ${i}`);
-                i = end + 2;
-            } else {
-                return;
-            }
-        }
-    };
-    const string = (): string | undefined => {
-        for (const [open, close] of DELIMITED) {
-            if (!text.startsWith(open, i)) continue;
-            const end = text.indexOf(close, i + open.length);
-            if (end === -1) throw new Error(`TRA: unterminated ${open} string at ${i}`);
-            const value = text.slice(i + open.length, end);
-            i = end + close.length;
-            return value;
-        }
-        return undefined;
-    };
-    const sound = () => {
-        skip();
-        if (text[i] !== "[") return;
-        const end = text.indexOf("]", i);
-        if (end === -1) throw new Error(`TRA: unterminated sound at ${i}`);
-        i = end + 1;
-    };
-    for (skip(); i < text.length; skip()) {
-        const head = /^@(-?\d+)\s*=\s*/.exec(text.slice(i, i + 32));
-        if (head === null) throw new Error(`TRA: expected @<number> = at ${i}`);
-        i += head[0].length;
-        const value = string();
-        if (value === undefined) throw new Error(`TRA: @${head[1]} has no string at ${i}`);
-        sound();
-        skip();
-        if (string() !== undefined) sound();
-        out.set(Number(head[1]), value);
-    }
-    return out;
+    return readInstallerTra(text);
 }

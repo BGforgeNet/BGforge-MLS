@@ -3,6 +3,7 @@
  */
 
 import type { Node as SyntaxNode } from "web-tree-sitter";
+import { defaultCore } from "@bgforge/binary/core";
 import { findParseError, isImplicitEnd } from "@bgforge/shared/parse-errors";
 
 /** Library-shape formatter output. Wrappers convert to LSP TextEdit[] at the LSP boundary. */
@@ -159,15 +160,6 @@ export function scanTildeDelimiter(text: string, pos: number): TildeDelimiter {
     const contentStart = pos + delimLen;
     const closerStart = text.indexOf("~".repeat(delimLen), contentStart);
     return { delimLen, contentStart, closerStart };
-}
-
-/**
- * The index just past a `%`-delimited .tra string opening at `pos` - which ends at the next `%`, as the grammar reads
- * it, so a `~` inside is content - or `text.length` when it never closes.
- */
-export function scanPercentString(text: string, pos: number): number {
-    const closer = text.indexOf("%", pos + 1);
-    return closer === -1 ? text.length : closer + 1;
 }
 
 /**
@@ -797,67 +789,37 @@ export const stripCommentsFalloutSsl: CompareNormalizer = withOmitted(
  * Keeps entry numbers, `@`, and `=` signs so validateFormatting can compare tokens. Block comments nest, as in the
  * grammar. The comments are the `omitted` list of stripCommentsTra.
  */
-function scanTra(text: string): { code: string; comments: string[] } {
-    let result = "";
-    const comments: string[] = [];
-    let i = 0;
-    while (i < text.length) {
-        // Block comments
-        if (text[i] === "/" && text[i + 1] === "*") {
-            const end = scanNestedBlockComment(text, i);
-            comments.push(text.slice(i, end));
-            i = end;
-            continue;
-        }
-        // Line comments
-        if (text[i] === "/" && text[i + 1] === "/") {
-            const start = i;
-            while (i < text.length && text[i] !== "\n") i++;
-            comments.push(text.slice(start, i));
-            continue;
-        }
-        // Tilde strings: strip delimiters, keep content
-        if (text[i] === "~") {
-            const { delimLen, contentStart, closerStart } = scanTildeDelimiter(text, i);
-            const contentEnd = closerStart !== -1 ? closerStart : text.length;
-            // Emit the content without delimiters
-            result += protectStringWhitespace(text.slice(contentStart, contentEnd));
-            i = closerStart !== -1 ? closerStart + delimLen : text.length;
-            continue;
-        }
-        // Double-quoted strings: strip delimiters, keep content
-        if (text[i] === '"') {
-            const contentStart = ++i; // skip opening "
-            const close = text.indexOf('"', i);
-            i = close === -1 ? text.length : close;
-            result += protectStringWhitespace(text.slice(contentStart, i));
-            if (i < text.length) i++; // skip closing "
-            continue;
-        }
-        // Percent strings: strip delimiters, keep content
-        if (text[i] === "%") {
-            const end = scanPercentString(text, i);
-            const contentEnd = text[end - 1] === "%" && end - 1 > i ? end - 1 : end;
-            result += protectStringWhitespace(text.slice(i + 1, contentEnd));
-            i = end;
-            continue;
-        }
-        // Sound references [SOUNDFILE] - remove entirely
-        if (text[i] === "[") {
-            const end = text.indexOf("]", i + 1);
-            if (end !== -1) {
-                i = end + 1;
-                continue;
-            }
-        }
-        result += text[i++];
+// Content and omitted comments are requested separately; retain both views for the two compared texts.
+const traComparisons = new Map<string, { code: string; comments: string[] }>();
+
+function traComparison(text: string): { code: string; comments: string[] } {
+    const cached = traComparisons.get(text);
+    if (cached) {
+        traComparisons.delete(text);
+        traComparisons.set(text, cached);
+        return cached;
     }
-    return { code: result, comments };
+    const view = defaultCore().textRead(text, { format: "tra", profile: "compare" });
+    if (!view.comparison) throw new Error("TRA comparison returned no source ranges");
+    const code: string[] = [];
+    const comments: string[] = [];
+    for (const [kind, start, end] of view.comparison) {
+        const part = text.slice(start, end);
+        if (kind === 2) comments.push(part);
+        else code.push(kind === 1 ? protectStringWhitespace(part) : part);
+    }
+    const result = { code: code.join(""), comments };
+    traComparisons.set(text, result);
+    if (traComparisons.size > 2) {
+        const oldest = traComparisons.keys().next();
+        if (!oldest.done) traComparisons.delete(oldest.value);
+    }
+    return result;
 }
 
 export const stripCommentsTra: CompareNormalizer = withOmitted(
-    (text) => scanTra(text).code,
-    (text) => scanTra(text).comments,
+    (text) => traComparison(text).code,
+    (text) => [...traComparison(text).comments],
 );
 
 /** Every group of a .msg file is read as the engine reads it; the first of each three is a number, the second audio. */

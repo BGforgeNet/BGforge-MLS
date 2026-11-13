@@ -5,16 +5,12 @@
 
 import * as fs from "fs";
 import * as path from "path";
-import {
-    appendMsgEntries,
-    appendTraEntries,
-    rewriteMsgEntries,
-    rewriteTraEntries,
-} from "@bgforge/shared/dialog-tra-edit";
+import { appendMsgEntries, rewriteMsgEntries } from "@bgforge/shared/dialog-tra-edit";
 import { errorMessage, getErrnoCode } from "../diagnostics";
 import { conlog } from "../logger";
 import { type ResolvedEncoding, atomicWriteFileSync, decodeFileBytes, encodeToResolvedEncoding } from "./encoding";
-import { parseEntries } from "./entries";
+import { parseEntries, projectEntries } from "./entries";
+import { updateTraFile, type TraEntry as CoreTraEntry } from "@bgforge/binary/core";
 import { ensureTraConfig, resolveAbsolutePath, resolveTraDir } from "./loader";
 import { getTraExt, resolveTraFileKey } from "./features";
 import type { TranslationState } from "./state";
@@ -103,11 +99,15 @@ export function writeMessages(
     // has no entry yet (the D-family allocator mints its `@N` at save time, like the SSL allocator does
     // for `.msg` ids), and a rewrite-only path silently drops that text from the translation file.
     let updated: string;
+    let updatedTraEntries: CoreTraEntry[] | undefined;
     try {
-        updated =
-            ext === "msg"
-                ? appendMsgEntries(rewriteMsgEntries(original, messages), messages)
-                : appendTraEntries(rewriteTraEntries(original, messages), messages);
+        if (ext === "msg") {
+            updated = appendMsgEntries(rewriteMsgEntries(original, messages), messages);
+        } else {
+            const result = updateTraFile(original, messages);
+            updated = result.text;
+            updatedTraEntries = result.entries;
+        }
     } catch (error) {
         throw new Error(`Cannot update ${absPath}: ${errorMessage(error)}`, { cause: error });
     }
@@ -120,7 +120,10 @@ export function writeMessages(
     const encoded = encodeToResolvedEncoding(updated, sourceEncoding);
     atomicWriteFileSync(absPath, encoded);
     // Refresh the cached entries that getMessages/inlay hints read for this file.
-    state.data.set(fileKey, parseEntries(updated, ext));
+    state.data.set(
+        fileKey,
+        updatedTraEntries ? projectEntries(updated, updatedTraEntries) : parseEntries(updated, ext),
+    );
     return { changed: true };
 }
 

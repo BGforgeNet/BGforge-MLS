@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { appendTraEntries, rewriteMsgEntries, rewriteTraEntries } from "@bgforge/shared/dialog-tra-edit";
+import { rewriteMsgEntries } from "@bgforge/shared/dialog-tra-edit";
+import { appendTraEntries, rewriteTraEntries } from "@bgforge/binary/core";
 
 describe("rewriteTraEntries", () => {
     const TRA = `// Coran's lines

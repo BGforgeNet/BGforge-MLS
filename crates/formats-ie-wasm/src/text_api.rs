@@ -7,6 +7,13 @@ use serde::{Deserialize, Serialize, Serializer, ser::SerializeSeq};
 #[derive(Debug, Deserialize)]
 #[serde(tag = "format", deny_unknown_fields)]
 enum Options {
+    #[serde(rename = "tra", rename_all = "camelCase")]
+    Tra {
+        profile: super::tra_api::Profile,
+        #[serde(default)]
+        #[serde(rename = "hasLoneSurrogate")]
+        _has_lone_surrogate: bool,
+    },
     #[serde(rename = "ids")]
     Ids { profile: IdsProfile },
     #[serde(rename = "2da", rename_all = "camelCase")]
@@ -191,6 +198,7 @@ impl<'a> From<&'a text_resource::Diagnostic> for WireDiagnostic<'a> {
 pub(super) fn read(bytes: &[u8], options: &[u8]) -> Result<Vec<u8>, Failure> {
     let options: Options = super::parse(options, "text options")?;
     match options {
+        Options::Tra { profile, .. } => super::tra_api::read(bytes, profile),
         Options::Ids { profile } => {
             let profile = match profile {
                 IdsProfile::Archive => ids::Profile::Archive,
@@ -286,6 +294,17 @@ pub(super) fn read(bytes: &[u8], options: &[u8]) -> Result<Vec<u8>, Failure> {
 
 pub(super) fn format(bytes: &[u8], options: &[u8]) -> Result<Vec<u8>, Failure> {
     let options: Options = super::parse(options, "text options")?;
+    if let Options::Tra { profile, .. } = &options {
+        return match profile {
+            super::tra_api::Profile::Editor => super::tra_api::format(bytes),
+            super::tra_api::Profile::Index
+            | super::tra_api::Profile::Document
+            | super::tra_api::Profile::Installer
+            | super::tra_api::Profile::Compare => {
+                Err(Failure::BadInput("TRA formatting requires the editor profile".into()))
+            }
+        };
+    }
     let Options::TwoDa {
         profile: TwoDaProfile::Editor,
         has_lone_surrogate,

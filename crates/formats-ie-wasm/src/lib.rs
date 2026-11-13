@@ -26,6 +26,7 @@ use serde::{Deserialize, Serialize};
 
 mod text_api;
 mod tlk_api;
+mod tra_api;
 
 /// Initializes the TLK raw lookup paths once per instance.
 #[unsafe(no_mangle)]
@@ -120,6 +121,19 @@ pub unsafe extern "C" fn text_format(bytes: *const u8, len: usize, options: *con
     // SAFETY: both ranges follow the allocation contract above.
     let options = unsafe { input(options, options_len) };
     reply(text_api::format(bytes, options))
+}
+
+/// Plans a complete TRA edit without per-entry calls.
+///
+/// # Safety
+/// Both ranges must be live allocations initialized through [`alloc`].
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn text_edit(bytes: *const u8, len: usize, options: *const u8, options_len: usize) -> u32 {
+    // SAFETY: both ranges follow the allocation contract above.
+    let bytes = unsafe { input(bytes, len) };
+    // SAFETY: both ranges follow the allocation contract above.
+    let options = unsafe { input(options, options_len) };
+    reply(tra_api::edit(bytes, options))
 }
 
 thread_local! {

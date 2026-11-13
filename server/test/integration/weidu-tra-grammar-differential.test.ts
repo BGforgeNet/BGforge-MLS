@@ -20,6 +20,7 @@ import path from "path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { resolveWeidu, WEIDU_HOOK_TIMEOUT_MS, WEIDU_TIMEOUT_MS } from "../../../scripts/utils/src/weidu-binary.ts";
 import { initParser, parseWithCache } from "@bgforge/shared/parsers/weidu-tra";
+import { defaultCore } from "@bgforge/binary/core";
 
 interface Case {
     name: string;
@@ -188,5 +189,7 @@ describe("WeiDU TRA differential (grammar vs the real binary)", () => {
                 : `This case is recorded as a deliberate divergence, but the two now agree. ${divergence}`;
 
         expect(grammarAccepts(code), message).toBe(expected);
+        const core = defaultCore().textRead(code, { format: "tra", profile: "document" });
+        expect(core.diagnostics.length === 0, `Core syntax guard: ${name}`).toBe(expected);
     });
 });

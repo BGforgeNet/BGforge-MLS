@@ -10,7 +10,7 @@
 import { DialogHostCore, type DialogHostIO } from "../../host-core";
 import { initParser } from "@bgforge/shared/parsers/weidu-d";
 import { parseDDialog } from "../../../../../server/src/weidu-d/dialog";
-import { appendTraEntries, rewriteTraEntries } from "@bgforge/shared/dialog-tra-edit";
+import { updateTraEntries } from "@bgforge/binary/core";
 import { modelFromD, type DialogMessages, type DialogModel } from "@bgforge/shared/dialog-model";
 import { parseTra } from "./driver-util";
 
@@ -58,7 +58,7 @@ export async function createFakeHost(opts: {
         // Mirrors the .tra arm of Translation.writeMessages (server/src/translation.ts): rewrite the
         // entries that exist, then append the newly-minted ids.
         saveMessages: async (messages: DialogMessages) => {
-            tra.text = appendTraEntries(rewriteTraEntries(tra.text, messages), messages);
+            tra.text = updateTraEntries(tra.text, messages);
         },
     };
     return { core: new DialogHostCore(io, opts.documentPath), doc, tra, errors, posted };

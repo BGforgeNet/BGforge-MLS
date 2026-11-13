@@ -22,6 +22,8 @@ import {
     type TextReadOptions,
     type TextReadResult,
     type TextFormatResult,
+    type TraWritePlan,
+    type TraReadResult,
     type Value,
     type TlkOpened,
     type TlkRead,
@@ -58,13 +60,26 @@ export interface Core {
     info(): CoreInfo;
     /** A complete text file in one call, including recoverable source diagnostics. */
     textRead<O extends TextReadOptions>(
-        input: O extends { readonly format: "2da"; readonly profile: "editor" | "installer" }
+        input: O extends
+            | { readonly format: "tra" }
+            | { readonly format: "2da"; readonly profile: "editor" | "installer" }
             ? Uint8Array | string
             : Uint8Array,
         options: O,
     ): TextReadResult<O>;
-    /** UTF-8 editor transport. Unpaired surrogates are diagnosed; refused formatting retains the input. */
-    textFormat(text: string, options: { readonly format: "2da"; readonly profile: "editor" }): TextFormatResult;
+    /** UTF-8 transport: 2DA diagnoses unpaired surrogates; TRA plans preserve original host code units. */
+    textFormat<O extends { readonly format: "tra" | "2da"; readonly profile: "editor" }>(
+        text: string,
+        options: O,
+    ): O extends { readonly format: "tra" } ? TraWritePlan : TextFormatResult;
+    /** One surgical operation over the file; messages remain available to host source slicing. */
+    textEdit(
+        text: string,
+        options: {
+            readonly mode: "rewrite" | "append" | "update";
+            readonly messages: readonly (readonly [string, string])[];
+        },
+    ): TraWritePlan;
     /** Opens `bytes` as a document of `format` (a `FormatInfo.id`); refused only for bytes that are not the format. */
     open(bytes: Uint8Array, format: string): Outcome<CoreDoc>;
     /** Constructs wire records, preserving raw chars. Refuses wrong shapes, widths, identity or oversized data. */
@@ -366,8 +381,33 @@ export function createCore(exports: CoreExports): Core {
                     };
                 },
             ),
-        textRead: <O extends TextReadOptions>(input: Uint8Array | string, options: O) =>
-            unwrap(
+        textRead: <O extends TextReadOptions>(input: Uint8Array | string, options: O) => {
+            if (options.format === "tra" && options.profile === "index") {
+                // Exact-size input avoids retaining a three-times-UTF-16 reservation for large ASCII files.
+                const inputBytes = typeof input === "string" ? encoder.encode(input) : input;
+                const packet = unwrap(
+                    call([inputBytes, encoder.encode(JSON.stringify(options))], (b, n, o, m) =>
+                        exports.text_read(b, n, o, m),
+                    ),
+                );
+                const bytes = new DataView(packet.buffer, packet.byteOffset, packet.byteLength);
+                const unclosed = bytes.getUint32(4, true);
+                const packedIndex = new Uint32Array(packet.buffer, packet.byteOffset, packet.byteLength / 4);
+                if (new Uint8Array(new Uint32Array([1]).buffer)[0] !== 1) {
+                    for (let i = 0; i < packedIndex.length; i++) packedIndex[i] = bytes.getUint32(i * 4, true);
+                }
+                const result: TraReadResult = {
+                    format: "tra",
+                    specVersion: 1,
+                    entries: [],
+                    packedIndex,
+                    unclosedAt: unclosed === 0xffffffff ? null : unclosed,
+                    diagnostics: [],
+                };
+                // The closed TRA/index option above selects this packet and its corresponding result type.
+                return result as TextReadResult<O>;
+            }
+            return unwrap(
                 callJson<TextReadResult<O>>(
                     [
                         input,
@@ -381,16 +421,38 @@ export function createCore(exports: CoreExports): Core {
                     ],
                     (b, n, o, m) => exports.text_read(b, n, o, m),
                 ),
-            ),
-        textFormat: (text, options) => {
+            );
+        },
+        textFormat: <O extends { readonly format: "tra" | "2da"; readonly profile: "editor" }>(
+            text: string,
+            options: O,
+        ): O extends { readonly format: "tra" } ? TraWritePlan : TextFormatResult => {
             const result = unwrap(
-                callJson<TextFormatResult>(
+                callJson<O extends { readonly format: "tra" } ? TraWritePlan : TextFormatResult>(
                     [text, encoder.encode(JSON.stringify({ ...options, hasLoneSurrogate: !text.isWellFormed() }))],
                     (b, n, o, m) => exports.text_format(b, n, o, m),
                 ),
             );
-            return result.warning ? { ...result, text } : result;
+            return result.warning && options.format === "2da" ? { ...result, text } : result;
         },
+        textEdit: (text, options) =>
+            unwrap(
+                callJson<TraWritePlan>(
+                    [
+                        text,
+                        encoder.encode(
+                            JSON.stringify({
+                                ...options,
+                                messages: options.messages.map(([key, value]) => [
+                                    key.toWellFormed(),
+                                    value.toWellFormed(),
+                                ]),
+                            }),
+                        ),
+                    ],
+                    (b, n, o, m) => exports.text_edit(b, n, o, m),
+                ),
+            ),
         create: (format, records = []) =>
             mapOutcome(
                 callJson<Opened>([encoder.encode(format), encoder.encode(JSON.stringify(records))], (f, n, r, m) =>

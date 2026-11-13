@@ -30,6 +30,11 @@ export function defaultCore(): Core {
             if (!opened.ok) throw new Error(opened.diagnostics.map((d) => d.message).join("; "));
             opened.value.free();
         }
+        // Compile the TRA index path during setup, before the first source file is served.
+        loaded.textRead("@1 = ~a~ [S] ~f~\n@2 = ~b~ ^ %c%\n@3 = @1\n@4 = #5\n@5 = (AT ~name~)\n/* c */".repeat(256), {
+            format: "tra",
+            profile: "index",
+        });
         core = loaded;
     }
     return core;

@@ -27,6 +27,8 @@ export type {
     IdsReadResult,
     TwoDaReadResult,
     TextSpan,
+    TraReadResult,
+    TraWritePlan,
     TlkRead,
     TlkRangeRead,
     TlkRow,
@@ -36,3 +38,15 @@ export type {
 export { CoreError, createCore, instantiateCore } from "./wasm";
 export type { Core, CoreDoc, CoreTlk, Outcome } from "./wasm";
 export { defaultCore } from "./runtime";
+export {
+    readTraFile,
+    readTraEntries,
+    rewriteTraEntries,
+    appendTraEntries,
+    updateTraEntries,
+    updateTraFile,
+    formatTraText,
+    readInstallerTra,
+    traEntries,
+} from "./tra";
+export type { TraEntry, TraEntryBatch } from "./tra";

@@ -95,6 +95,7 @@ export interface CoreExports {
     core_info(): Status;
     text_read(bytes: number, len: number, options: number, optionsLen: number): Status;
     text_format(bytes: number, len: number, options: number, optionsLen: number): Status;
+    text_edit(bytes: number, len: number, options: number, optionsLen: number): Status;
     tlk_open(bytes: number, len: number, fileSize: number): Status;
     tlk_range(handle: number, index: number, entry: number, len: number): Status;
     tlk_call(handle: number, operation: number, len: number): Status;
@@ -252,6 +253,7 @@ export interface TextSpan {
 
 /** One policy selects a whole-file projection, never a token or cell query. */
 export type TextReadOptions =
+    | { readonly format: "tra"; readonly profile: "index" | "document" | "installer" | "compare" }
     | { readonly format: "ids"; readonly profile: "archive" | "animation" }
     | { readonly format: "2da"; readonly profile: "archive" | "editor" }
     | { readonly format: "2da"; readonly profile: "installer"; readonly minColumns: number };
@@ -285,7 +287,48 @@ export interface TwoDaReadResult {
 
 export type TextReadResult<O extends TextReadOptions = TextReadOptions> = O extends { readonly format: "ids" }
     ? IdsReadResult
-    : TwoDaReadResult;
+    : O extends { readonly format: "tra" }
+      ? TraReadResult
+      : TwoDaReadResult;
+
+/** Document rows: key, entry, male and reference start/end offsets, then content pairs. */
+export interface TraReadResult {
+    readonly format: "tra";
+    readonly specVersion: number;
+    readonly entries: readonly (readonly number[] | Uint32Array)[];
+    /** Index packet: count/unclosed header and length-prefixed rows, with four position fields before content pairs. */
+    readonly packedIndex?: Uint32Array;
+    readonly unclosedAt: number | null;
+    readonly diagnostics: readonly {
+        readonly code: string;
+        readonly severity: "warning";
+        readonly message: string;
+        readonly start: number;
+        readonly end: number;
+        readonly span: TextSpan;
+    }[];
+    readonly details?: readonly {
+        readonly kind: "text" | "tlk" | "reference" | "at";
+        readonly end: number;
+        readonly female: readonly [number, number] | null;
+        readonly femaleParts: readonly (readonly [number, number])[];
+        readonly sounds: readonly (readonly [number, number])[];
+    }[];
+    readonly installer?: readonly (readonly [string, number, number])[];
+    readonly error?: string;
+    /** Comparison slices: kind (0 code, 1 literal content, 2 omitted comment), start and end. */
+    readonly comparison?: readonly (readonly [number, number, number])[];
+}
+
+/** Whole-file source-copy plan. Kinds: 0 source, 1 literal, 2 message, 3 key. */
+export interface TraWritePlan {
+    readonly pieces: readonly (readonly [number, number, number])[];
+    readonly literals: readonly string[];
+    readonly diagnostics: TraReadResult["diagnostics"];
+    readonly warning?: string;
+    readonly error?: string;
+    readonly index?: TraReadResult;
+}
 
 export interface TextFormatResult {
     readonly text: string;

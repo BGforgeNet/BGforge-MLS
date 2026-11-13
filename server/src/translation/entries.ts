@@ -10,7 +10,8 @@ import type { Hover, Position } from "vscode-languageserver/node";
 import { CONSUMER_EXTENSIONS_MSG, CONSUMER_EXTENSIONS_TRA } from "../core/languages";
 import { REGEX_MSG_HOVER, REGEX_TRANSPILER_TRA_HOVER } from "../core/patterns";
 import { stringPreview } from "../shared/string-preview";
-import { readMsgEntries, readTraEntries } from "@bgforge/shared/translation-entry-readers";
+import { readMsgEntries, type RawEntry } from "@bgforge/shared/translation-entry-readers";
+import { readTraEntries, type TraEntry as CoreTraEntry, type TraEntryBatch } from "@bgforge/binary/core";
 
 export interface TraEntry {
     source: string;
@@ -60,11 +61,21 @@ function lineOf(starts: readonly number[], offset: number): number {
  */
 export function parseEntries(text: string, traType: TraExt): TraEntries {
     const raw = traType === "tra" ? readTraEntries(text) : readMsgEntries(text);
-    const starts = lineStarts(text);
+    return projectEntries(text, raw);
+}
+
+/** Build host previews and positions from a complete source-range projection. */
+export function projectEntries(text: string, raw: Iterable<RawEntry | CoreTraEntry> | TraEntryBatch): TraEntries {
+    let starts: number[] | undefined;
     const entries: TraEntries = new Map();
-    for (const { key, source, start, end } of raw) {
-        const line = lineOf(starts, start);
-        const endLine = lineOf(starts, end);
+    function add(
+        key: string,
+        source: string,
+        line: number,
+        character: number,
+        endLine: number,
+        endCharacter: number,
+    ): void {
         // Previews are built here, not on demand, so a hover or inlay hint is a field read. Deferring and
         // memoising them was measured and dropped: a small share of load time and retained heap, against a
         // derivation on every preview's first access.
@@ -74,14 +85,29 @@ export function parseEntries(text: string, traType: TraExt): TraEntries {
             hover: preview.hover,
             inlay: preview.inlay,
             line,
-            character: start - (starts[line] ?? 0),
+            character,
             endLine,
-            endCharacter: end - (starts[endLine] ?? 0),
+            endCharacter,
         };
         if (preview.inlayTooltip !== undefined) {
             entry.inlayTooltip = preview.inlayTooltip;
         }
         entries.set(key, entry);
+    }
+    if ("visit" in raw) {
+        raw.visit(add);
+        return entries;
+    }
+    for (const item of raw) {
+        const { key, source, start, end } = item;
+        if ("line" in item && item.line !== undefined && item.endLine !== undefined) {
+            add(key, source, item.line, item.character!, item.endLine, item.endCharacter!);
+        } else {
+            starts ??= lineStarts(text);
+            const line = lineOf(starts, start);
+            const endLine = lineOf(starts, end);
+            add(key, source, line, start - (starts[line] ?? 0), endLine, end - (starts[endLine] ?? 0));
+        }
     }
     return entries;
 }

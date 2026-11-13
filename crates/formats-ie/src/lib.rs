@@ -22,4 +22,5 @@ pub mod store;
 pub mod table;
 pub mod text_resource;
 pub mod tlk;
+pub mod tra;
 pub mod two_da;

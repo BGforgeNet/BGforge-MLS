@@ -13,7 +13,7 @@ import * as fg from "fast-glob";
 import type { Node as SyntaxNode } from "web-tree-sitter";
 import { beforeAll, describe, expect, it } from "vitest";
 import * as weiduTra from "@bgforge/shared/parsers/weidu-tra";
-import { readTraEntries } from "@bgforge/shared/translation-entry-readers";
+import { readTraEntries } from "@bgforge/binary/core";
 import { IE_FIXTURES } from "./test-helpers";
 
 // The TRA grammar generates no node-type enum (no provider keys on its nodes), so the names are spelled here.
@@ -62,7 +62,7 @@ function treeReadings(text: string): Map<number, Reading> {
 /** Compare one text; returns the differences, empty when the two agree. */
 function differences(text: string): string[] {
     const fromTree = treeReadings(text);
-    const fromIndex = new Map(readTraEntries(text).map((entry) => [entry.start, entry]));
+    const fromIndex = new Map([...readTraEntries(text)].map((entry) => [entry.start, entry]));
     const problems: string[] = [];
     for (const [start, reading] of fromTree) {
         const indexed = fromIndex.get(start);
