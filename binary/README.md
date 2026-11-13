@@ -10,8 +10,8 @@ Round-trips bytes <-> structured data <-> canonical JSON snapshots, suitable for
 diff-friendly version control of binary fixtures and for the BGforge MLS
 binary editor.
 
-ITM, SPL and EFF use the bundled Rust core for parsing and writing, including ITM/SPL structural edits.
-`itmParser`, `splParser` and `effParser` remain synchronous and need no initialization or separate wasm download.
+ITM, SPL, EFF and CRE use the bundled Rust core for parsing, writing and structural edits.
+`itmParser`, `splParser`, `effParser` and `creParser` remain synchronous and need no initialization or separate wasm download.
 The editor uses the core's undo journal. Their snapshots keep
 their existing JSON shape; loading reconstructs the records in the core, including raw string bytes and effect
 ownership. Malformed sections open with diagnostics while readable fields remain available; an unreadable
@@ -22,6 +22,11 @@ that lack those warnings.
 Installed IDS and 2DA lookups use the same core. They preserve ordered aliases, archive duplicate precedence,
 row indices and Windows-1252/XOR decoding. Damaged rows produce source diagnostics without hiding readable names
 or cells. The packaged `@bgforge/binary/core` entry also serves 2DA formatting and UTF-16 semantic spans.
+
+Creature edits preserve memorization ownership and inventory-slot references. Known spells, memorized spells,
+memorization rows, items and either effect version use core operations. A creature with an empty section's offset
+past the file end opens with a warning. Damaged memorization ranges retain their readable fields and offer safe
+repairs; an unreadable section disables structural edits and prevents saving.
 
 ## Install
 

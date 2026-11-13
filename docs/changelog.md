@@ -8,6 +8,12 @@
 - 2DA lookups, formatting, semantic colors and installer rows share the Rust core. Zero-minimum installer reads
   now follow WeiDU's empty-line rule in both paths; malformed tables still open with source diagnostics.
 
+### Binary editor
+
+- Creature files open and edit through the Rust core. Damaged spell ranges show findings and safe repair controls;
+  unreadable sections stay read-only and prevent saving. Creatures with stale offsets for empty sections now open
+  with a warning.
+
 ### Fallout SSL
 
 - The built-in compiler keeps a macro's expansion apart from a token it would join: `a-N` under `#define N -1`
