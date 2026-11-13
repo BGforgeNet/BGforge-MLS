@@ -23,7 +23,9 @@ export type {
     Severity,
     TextReadOptions,
     TextReadResult,
+    TextFormatResult,
     IdsReadResult,
+    TwoDaReadResult,
     TextSpan,
     Value,
 } from "./boundary";

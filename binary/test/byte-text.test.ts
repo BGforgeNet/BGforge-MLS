@@ -7,7 +7,7 @@
 import { describe, expect, it } from "vitest";
 import { BufferReader, BufferWriter } from "typed-binary";
 import { decodeByteString, decodeWindows1252 } from "../src/byte-text";
-import { decodeTextResource } from "../src/archive/text-resource";
+import { parse2daTable } from "../src/archive/two-da";
 import { parseIds } from "../src/archive/ids";
 import { parseKey } from "../src/archive/key";
 import { parseTlk } from "../src/archive/tlk";
@@ -70,7 +70,8 @@ describe("byte-text decoders", () => {
 
 describe("0x80-0x9F at each decoding site", () => {
     it("IDS and 2DA text resources are windows-1252", () => {
-        expect(decodeTextResource(HIGH_BYTES)).toBe(AS_WINDOWS_1252);
+        const table = Uint8Array.from([...ascii("2DA V1.0\n*\n C\n0 X"), ...HIGH_BYTES]);
+        expect(parse2daTable(table).rows[0]?.cells).toEqual([`X${AS_WINDOWS_1252}`]);
         const ids = Uint8Array.from([...ascii("IDS V1.0\r\n1\r\n5 X"), ...HIGH_BYTES, ...ascii("\r\n")]);
         expect(parseIds(ids).get(5)).toBe(`X${AS_WINDOWS_1252}`);
     });

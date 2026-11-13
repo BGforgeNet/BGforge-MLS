@@ -1,0 +1,22 @@
+{
+    "format": "2da",
+    "version": 1,
+    "read": "Every input opens with its original bytes. Missing signature and inconsistent row widths are diagnostics, not refusals.",
+    "archive": "Windows-1252 with optional FFFF XOR. Skip three LF/CRLF physical header lines. Split ECMAScript whitespace. Keep column names, row labels and all cells separately. Ignore empty rows; indices count readable rows.",
+    "editor": "UTF-8. Strip a leading BOM for recognition, preserving original UTF-16 coordinates. Optional case-insensitive 2DA plus whitespace skips two lines. Skip ASCII-indented lines. Color non-whitespace cells after the row label modulo six. No per-cell boundary calls.",
+    "installer": "UTF-8 text facade. Split on runs of CR and LF, dropping empty boundary fields. Split space/tab runs, dropping empty cells. Keep rows meeting minColumns, including whitespace-only rows when zero. No header or comment recognition.",
+    "format": "UTF-8 editor text only. Recognize CRLF, LF and CR. Trim trailing spaces/tabs. Use four-space minimum gaps and UTF-16 widths. Keep positional blanks through the engine column line, skip hash-prefixed column candidates, and preserve text after the final engine cell. Refuse encrypted leads, lossy input and token-order changes; return original text with a warning. Output LF and a final newline when there is content.",
+    "spans": "Zero-based lines and UTF-16 columns, end exclusive. Raw byte positions include any XOR marker. Unpaired editor surrogates receive a diagnostic through the single UTF-8 transport and prevent formatting.",
+    "cases": [
+        {
+            "text": "2DA V1.0\n*\n A B\nzero X Y Z\none\n",
+            "columns": ["A", "B"],
+            "rows": [
+                { "name": "zero", "cells": ["X", "Y", "Z"] },
+                { "name": "one", "cells": [] }
+            ]
+        },
+        { "text": "", "columns": [], "rows": [] },
+        { "text": "not a signature\n*\n A\n0 X\n", "columns": ["A"], "rows": [{ "name": "0", "cells": ["X"] }] }
+    ]
+}

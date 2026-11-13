@@ -5,6 +5,7 @@ import { coverageConfig } from "../scripts/utils/src/vitest-coverage-config.ts";
 export default defineConfig({
     resolve: {
         alias: {
+            "@bgforge/binary/core": path.resolve(import.meta.dirname, "../binary/src/core/index.ts"),
             "@bgforge/format/internal": path.resolve(import.meta.dirname, "./src/internal.ts"),
             "@bgforge/format": path.resolve(import.meta.dirname, "./src/index.ts"),
         },
@@ -41,10 +42,12 @@ export default defineConfig({
         // statements 81.7-81.9 - so a floor at the actual would flake.
         coverage: coverageConfig({
             reportsDirectory: "coverage/format",
-            include: ["src/**/*.ts"],
+            include: [path.resolve(import.meta.dirname, "src/**/*.ts")],
             // src/cli.ts is tested through the built bundle (test/format-cli.test.ts, scripts/vitest.cli.config.ts), which
             // v8 cannot measure; test/cli-notice.test.ts imports it only to call processFile.
-            exclude: ["src/fallout-ssl/**", "src/weidu-baf/**", "src/weidu-d/**", "src/weidu-tp2/**", "src/cli.ts"],
+            exclude: ["src/fallout-ssl/**", "src/weidu-baf/**", "src/weidu-d/**", "src/weidu-tp2/**", "src/cli.ts"].map(
+                (pattern) => path.resolve(import.meta.dirname, pattern),
+            ),
             thresholds: {
                 lines: 82,
                 functions: 86,

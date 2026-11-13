@@ -358,11 +358,14 @@ Both formats bind their spec tables to shared header, ability and effect machine
 and uses its undo journal. TypeScript retains the specs, display tree, layout and JSON snapshot envelope. Snapshot
 load passes field values to the core's record constructor, which preserves raw bytes and derives the binary layout.
 
-IDS parsing also lives in `formats-ie`, below script compilation and installation. Its whole-file `text_read`
-boundary returns ordered names and diagnostics with UTF-16 source positions. Archive callers cache both the last
-name and all aliases from one read; animation keeps its first hexadecimal code and byte-decoding policy.
+IDS and 2DA parsing also live in `formats-ie`, below script compilation and installation. The whole-file
+`text_read` boundary returns consumer views and diagnostics with UTF-16 source positions; `text_format` applies
+2DA alignment and write-safety checks. Archive callers cache related maps and tables from one read; animation
+keeps its first hexadecimal IDS code and byte-decoding policy. Formatting, semantic tokens and installer token
+rows use explicit 2DA views. The installer follows one WeiDU splitting rule, including a zero-column minimum.
 Node extension bundles and the language server load one shared `server/out/formats-ie.wasm` file, with one lazy
 instance per process. The standalone server includes that file; portable library builds retain an embedded module.
+Editor text uses one UTF-8 transport. Unpaired surrogates produce a diagnostic and prevent lossy formatting.
 
 ### TypeScript Plugins for the TypeScript-Based Languages
 

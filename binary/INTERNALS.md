@@ -536,8 +536,8 @@ a real install), not an editor format - so it deliberately does NOT go through t
   signature: plain `BIFF` V1 (streamed - only the header + directory table + the requested resource bytes are
   read), and the two compressed wrappers `BIF ` V1 (whole zlib stream) and `BIFC` V1.0 (zlib blocks), which have
   no random access so they inflate fully once. `readFile(fileIndex)` / `readTileset(tilesetIndex)`.
-- **`ids.ts`**, **`two-da.ts`**, **`text-resource.ts`** - the IDS and 2DA lookup tables, read from the install
-  rather than vendored, and the shared decoding (including the encrypted form) both go through.
+- **`ids.ts`**, **`two-da.ts`** - thin adapters over the Rust text core for installed lookup tables. Related maps
+  and cell tables share one decode. XOR and text decoding live in `formats-ie/src/text_resource.rs`.
 - **`game.ts`** - `openGame(dir, options?): Game` ties it together; the `Game` interface documents every method.
   At open it builds **one in-memory resolution tree** - `Map<resref\0type, {sources: Source[]}>`, each key's
   sources ordered by precedence (override folders high -> low, then the BIF locator at the bottom); the winner is
@@ -624,12 +624,16 @@ Rust side guarantees. `src/core/wasm.ts` is the TypeScript side of it, published
 - **Shared format machinery.** `crates/formats-ie/src/ie_common.rs` owns header, ability and v1 effect records,
   including effect lists owned by the header or an ability. `itm.rs` and `spl.rs` supply generated spec tables
   and format identity. Decode, validation, mutations and encoding share this implementation.
-- **Text resources.** `text_read` receives a file and explicit consumer options, and returns ordered IDS values
-  and names in parallel arrays with recoverable diagnostics. `ids.rs` owns numeric and duplicate policies;
-  `text_resource.rs` owns XOR, Windows-1252 and byte-to-UTF-16 source positions. Archive adapters form both cached
-  maps from one result. Animation preserves its hexadecimal, first-code policy. Native script compilation uses
-  the same library with its signed integer domain. The specification and conformance cases live under
-  `crates/formats-ie/spec/`; `core_info.textSpecs` exports the exact compiled declaration for the guard test.
+- **Text resources.** `text_read` receives a file and explicit consumer options, and returns IDS entries or 2DA
+  archive/editor/installer views with recoverable diagnostics. `text_format` performs a complete safe formatting
+  operation. `ids.rs` owns numeric and duplicate policies; `text_resource.rs` owns XOR,
+  Windows-1252 and byte-to-UTF-16 source positions. Archive adapters form both cached maps from one result.
+  Animation preserves its hexadecimal, first-code policy. Native script compilation uses the same library
+  with its signed integer domain. `two_da.rs` owns table views, semantic spans, validation and column alignment.
+  Semantic spans cross as rows containing a line, first color column, and UTF-16 start/length pairs; this avoids
+  repeated line numbers and keeps transport cost within the original scan's measured spread. Both installer
+  paths use the same CR/LF-run splitting rule. The specifications and conformance cases live under
+  `crates/formats-ie/spec/`; `core_info.textSpecs` exports the exact compiled declarations for the guard test.
 - **The library and CLI on it.** `itmParser` and `splParser` open temporary core documents, project readable records
   through their format trees, and free them. Serialization constructs records in Rust from the snapshot projection and
   writes them canonically. The adapter maps compatibility operations to boundary operations.

@@ -18,8 +18,7 @@ import { detectGameIdentity, refineGameFlavour, type GameIdentity } from "./game
 import { parseKey, type KeyIndex } from "./key";
 import { RESOURCE_TYPE_TIS, resourceTypeCode, resourceTypeExt } from "./resource-type";
 import { readIdsViews } from "./ids";
-import { nonAsciiByteCount } from "./text-resource";
-import { parse2daRowNames, parse2daTable, type TwoDaTable } from "./two-da";
+import { readTwoDaViews, type TwoDaTable } from "./two-da";
 import { openTlk, type Tlk } from "./tlk";
 
 /** IDS and 2DA resource types (IESDP general.htm resource-type table). */
@@ -416,8 +415,7 @@ export function openGame(gameDir: string, options: OpenGameOptions = {}): Game {
     const tlkEncoding = options.encoding ?? (baseIdentity.edition === "ee" ? "utf-8" : "windows-1252");
     const tlkCache = new Map<"male" | "female", Tlk | null>();
     const idsCache = new Map<string, TableEntry<ReturnType<typeof readIdsViews>>>();
-    const twoDaCache = new Map<string, TableEntry<ReadonlyMap<number, string>>>();
-    const twoDaTableCache = new Map<string, TableEntry<TwoDaTable>>();
+    const twoDaCache = new Map<string, TableEntry<ReturnType<typeof readTwoDaViews>>>();
 
     /**
      * One resource-backed lookup table, parsed on first use and cached by resref.
@@ -432,7 +430,7 @@ export function openGame(gameDir: string, options: OpenGameOptions = {}): Game {
         resref: string,
         resType: number,
         parse: (bytes: Uint8Array) => T,
-        encodingCount?: (table: T) => number,
+        encodingCount: (table: T) => number,
     ): T | undefined {
         const cacheKey = resref.toLowerCase();
         let entry = cache.get(cacheKey);
@@ -443,7 +441,7 @@ export function openGame(gameDir: string, options: OpenGameOptions = {}): Game {
                 try {
                     const bytes = readResource(resref, resType);
                     const table = parse(bytes);
-                    const nonAscii = encodingCount ? encodingCount(table) : nonAsciiByteCount(bytes);
+                    const nonAscii = encodingCount(table);
                     if (nonAscii > 0) {
                         const name = `${resref.toUpperCase()}.${(resourceTypeExt(resType) ?? "").toUpperCase()}`;
                         options.onWarning?.(
@@ -793,10 +791,10 @@ export function openGame(gameDir: string, options: OpenGameOptions = {}): Game {
             return cachedTable(idsCache, resref, IDS_RESTYPE, readIdsViews, (table) => table.nonAscii)?.all;
         },
         twoDa(resref) {
-            return cachedTable(twoDaCache, resref, TWO_DA_RESTYPE, parse2daRowNames);
+            return cachedTable(twoDaCache, resref, TWO_DA_RESTYPE, readTwoDaViews, (table) => table.nonAscii)?.names;
         },
         twoDaTable(resref) {
-            return cachedTable(twoDaTableCache, resref, TWO_DA_RESTYPE, parse2daTable);
+            return cachedTable(twoDaCache, resref, TWO_DA_RESTYPE, readTwoDaViews, (table) => table.nonAscii)?.table;
         },
         close() {
             for (const archive of openBifs.values()) archive.close();

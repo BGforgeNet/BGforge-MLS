@@ -135,6 +135,7 @@
     },
     "devDependencies": {
         "@arethetypeswrong/core": "^0.18.5",
+        "@bgforge/binary": "workspace:*",
         "@bgforge/shared": "workspace:*",
         "@oxlint/plugins": "1.90.0",
         "@stryker-mutator/core": "^10.1.1",

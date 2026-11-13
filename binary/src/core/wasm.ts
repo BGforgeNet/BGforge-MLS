@@ -21,6 +21,7 @@ import {
     type Records,
     type TextReadOptions,
     type TextReadResult,
+    type TextFormatResult,
     type Value,
 } from "./boundary";
 
@@ -48,7 +49,14 @@ export interface Core {
     /** The formats this build serves. */
     info(): CoreInfo;
     /** A complete text file in one call, including recoverable source diagnostics. */
-    textRead<O extends TextReadOptions>(input: Uint8Array, options: O): TextReadResult<O>;
+    textRead<O extends TextReadOptions>(
+        input: O extends { readonly format: "2da"; readonly profile: "editor" | "installer" }
+            ? Uint8Array | string
+            : Uint8Array,
+        options: O,
+    ): TextReadResult<O>;
+    /** UTF-8 editor transport. Unpaired surrogates are diagnosed; refused formatting retains the input. */
+    textFormat(text: string, options: { readonly format: "2da"; readonly profile: "editor" }): TextFormatResult;
     /** Opens `bytes` as a document of `format` (a `FormatInfo.id`); refused only for bytes that are not the format. */
     open(bytes: Uint8Array, format: string): Outcome<CoreDoc>;
     /** Constructs wire records, preserving raw chars. Refuses wrong shapes, widths, identity or oversized data. */
@@ -237,12 +245,31 @@ export function createCore(exports: CoreExports): Core {
 
     return {
         info: () => unwrap(callJson<CoreInfo>([], () => exports.core_info())),
-        textRead: <O extends TextReadOptions>(input: Uint8Array, options: O) =>
+        textRead: <O extends TextReadOptions>(input: Uint8Array | string, options: O) =>
             unwrap(
-                callJson<TextReadResult<O>>([input, encoder.encode(JSON.stringify(options))], (b, n, o, m) =>
-                    exports.text_read(b, n, o, m),
+                callJson<TextReadResult<O>>(
+                    [
+                        input,
+                        encoder.encode(
+                            JSON.stringify(
+                                typeof input === "string"
+                                    ? { ...options, hasLoneSurrogate: !input.isWellFormed() }
+                                    : options,
+                            ),
+                        ),
+                    ],
+                    (b, n, o, m) => exports.text_read(b, n, o, m),
                 ),
             ),
+        textFormat: (text, options) => {
+            const result = unwrap(
+                callJson<TextFormatResult>(
+                    [text, encoder.encode(JSON.stringify({ ...options, hasLoneSurrogate: !text.isWellFormed() }))],
+                    (b, n, o, m) => exports.text_format(b, n, o, m),
+                ),
+            );
+            return result.warning ? { ...result, text } : result;
+        },
         create: (format, records = []) =>
             mapOutcome(
                 callJson<Opened>([encoder.encode(format), encoder.encode(JSON.stringify(records))], (f, n, r, m) =>

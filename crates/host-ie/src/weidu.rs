@@ -292,14 +292,9 @@ pub fn replace_evaluate(
 /// at least `min_columns` tokens kept, in order.
 #[must_use]
 pub fn read_2da(text: &str, min_columns: usize) -> Vec<Vec<String>> {
-    text.split(['\r', '\n'])
-        .map(|line| {
-            line.split([' ', '\t'])
-                .filter(|t| !t.is_empty())
-                .map(str::to_owned)
-                .collect::<Vec<_>>()
-        })
-        .filter(|tokens| tokens.len() >= min_columns)
+    formats_ie::two_da::entries(text, min_columns)
+        .into_iter()
+        .map(|row| row.into_iter().map(str::to_owned).collect())
         .collect()
 }
 

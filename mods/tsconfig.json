@@ -6,6 +6,7 @@
         "noEmit": true,
         "tsBuildInfoFile": "../tmp/mods.tsbuildinfo",
         "paths": {
+            "@bgforge/binary/core": ["../binary/src/core/index.ts"],
             "@bgforge/ie": ["../crates/core-node/ts/generated.ts"],
             "@bgforge/ie/host": ["./host.ts"],
             "@bgforge/ie/run": ["./run-mod.ts"],

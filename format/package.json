@@ -51,6 +51,7 @@
         "test": "vitest run --config vitest.config.ts"
     },
     "dependencies": {
+        "@bgforge/binary": "workspace:*",
         "cac": "catalog:",
         "diff": "catalog:",
         "quick-lru": "catalog:",

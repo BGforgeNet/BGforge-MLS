@@ -261,6 +261,9 @@ importers:
       '@arethetypeswrong/core':
         specifier: ^0.18.5
         version: 0.18.5
+      '@bgforge/binary':
+        specifier: workspace:*
+        version: link:binary
       '@bgforge/shared':
         specifier: workspace:*
         version: link:shared
@@ -577,6 +580,9 @@ importers:
 
   format:
     dependencies:
+      '@bgforge/binary':
+        specifier: workspace:*
+        version: link:../binary
       cac:
         specifier: 'catalog:'
         version: 7.1.0

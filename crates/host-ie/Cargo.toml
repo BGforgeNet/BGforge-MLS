@@ -6,6 +6,7 @@ rust-version.workspace = true
 publish.workspace = true
 
 [dependencies]
+formats-ie = { path = "../formats-ie" }
 oxc_allocator = "=0.151.0"
 oxc_codegen = "=0.151.0"
 oxc_parser = "=0.151.0"

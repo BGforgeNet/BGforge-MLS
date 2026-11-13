@@ -127,6 +127,12 @@ Multiple captures use the platform path separator. The native gate checks the sa
 the synthetic Rust cases separately pin the native integer domain. A missing capture reports an explicit skip.
 Test setup checks tracked external fixtures without resetting shared checkouts or removing untracked files.
 
+The matching 2DA gate is `two-da-core-parity.test.ts`, selected with `two-da-core-parity`. It checks archive
+row names/cells, formatter output, semantic spans and installer minimums zero through three over the same
+effective/KEY/loose inventory. The installer digests pin WeiDU's boundary-empty-field behavior at zero minimum.
+Independent GemRB and WeiDU readers remain in the existing formatting corpus gate. `binary/test/core/text.test.ts`
+compares the compiled text specifications with their files and drives their conformance cases through wasm.
+
 - Home: `server/test/integration/**`, run by `pnpm test:integration`.
 - Helpers: `test/integration/test-helpers.ts` - `FALLOUT_FIXTURES`, `IE_FIXTURES`, `loadFixture`/`loadFixtures`.
 - Gate a corpus sweep with `describe.skipIf(files.length === 0)` so it skips cleanly when the corpus is absent.

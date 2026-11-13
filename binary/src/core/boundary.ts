@@ -90,6 +90,7 @@ export interface CoreExports {
     out_len(): number;
     core_info(): Status;
     text_read(bytes: number, len: number, options: number, optionsLen: number): Status;
+    text_format(bytes: number, len: number, options: number, optionsLen: number): Status;
     doc_open(bytes: number, len: number, format: number, formatLen: number): Status;
     /** Creates from JSON Records. Raw chars and ownership survive; derived offsets/counts are recomputed. */
     doc_create(format: number, formatLen: number, records: number, len: number): Status;
@@ -200,7 +201,10 @@ export interface TextSpan {
 }
 
 /** One policy selects a whole-file projection, never a token or cell query. */
-export type TextReadOptions = { readonly format: "ids"; readonly profile: "archive" | "animation" };
+export type TextReadOptions =
+    | { readonly format: "ids"; readonly profile: "archive" | "animation" }
+    | { readonly format: "2da"; readonly profile: "archive" | "editor" }
+    | { readonly format: "2da"; readonly profile: "installer"; readonly minColumns: number };
 
 /** Opened text projection. Damaged rows appear in diagnostics beside the readable entries. */
 export interface IdsReadResult {
@@ -213,9 +217,31 @@ export interface IdsReadResult {
     readonly diagnostics: readonly Diagnostic[];
 }
 
+export interface TwoDaReadResult {
+    readonly format: "2da";
+    readonly specVersion: number;
+    readonly source: {
+        readonly encoding: "windows-1252" | "utf-8";
+        readonly encrypted: boolean;
+        readonly nonAscii: number;
+    };
+    readonly columns: readonly string[];
+    readonly rows: readonly { readonly name: string; readonly cells: readonly string[] }[];
+    /** Rows: line, first color column, then UTF-16 start/length pairs. Colors cycle modulo six. */
+    readonly tokens: readonly (readonly number[])[];
+    readonly entries: string[][];
+    readonly diagnostics: readonly Diagnostic[];
+}
+
 export type TextReadResult<O extends TextReadOptions = TextReadOptions> = O extends { readonly format: "ids" }
     ? IdsReadResult
-    : never;
+    : TwoDaReadResult;
+
+export interface TextFormatResult {
+    readonly text: string;
+    readonly warning?: string;
+    readonly diagnostics: readonly Diagnostic[];
+}
 
 export interface DiagnosticPath {
     readonly section: number;

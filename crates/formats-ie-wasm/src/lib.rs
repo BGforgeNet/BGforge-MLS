@@ -40,6 +40,19 @@ pub unsafe extern "C" fn text_read(bytes: *const u8, len: usize, options: *const
     reply(text_api::read(bytes, options))
 }
 
+/// Formats a complete text document, retaining text on a refused transformation.
+///
+/// # Safety
+/// Both ranges must be live allocations initialized through [`alloc`].
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn text_format(bytes: *const u8, len: usize, options: *const u8, options_len: usize) -> u32 {
+    // SAFETY: both ranges follow the allocation contract above.
+    let bytes = unsafe { input(bytes, len) };
+    // SAFETY: both ranges follow the allocation contract above.
+    let options = unsafe { input(options, options_len) };
+    reply(text_api::format(bytes, options))
+}
+
 thread_local! {
     static OUT: RefCell<Vec<u8>> = const { RefCell::new(Vec::new()) };
     static STORE: RefCell<Store> = const { RefCell::new(Store::new()) };
@@ -157,7 +170,7 @@ pub extern "C" fn core_info() -> u32 {
         .collect();
     reply(json(&WireCoreInfo {
         formats,
-        text_specs: [formats_ie::ids::SPEC],
+        text_specs: [formats_ie::ids::SPEC, formats_ie::two_da::SPEC],
     }))
 }
 
@@ -487,7 +500,7 @@ fn wire_diagnostics(diagnostics: &[Diagnostic]) -> Vec<WireDiagnostic> {
 struct WireCoreInfo {
     formats: Vec<WireFormat>,
     #[serde(rename = "textSpecs")]
-    text_specs: [&'static str; 1],
+    text_specs: [&'static str; 2],
 }
 
 #[derive(Debug, Serialize)]

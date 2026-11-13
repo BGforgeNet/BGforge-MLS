@@ -16,8 +16,9 @@ their existing JSON shape; loading reconstructs the records in the core, includi
 ownership. Malformed sections open with diagnostics while readable fields remain available; an unreadable
 section prevents saving.
 
-Installed IDS lookups use the same core. They preserve ordered aliases, archive duplicate precedence and
-Windows-1252/XOR decoding. Damaged rows produce source diagnostics without hiding readable names.
+Installed IDS and 2DA lookups use the same core. They preserve ordered aliases, archive duplicate precedence,
+row indices and Windows-1252/XOR decoding. Damaged rows produce source diagnostics without hiding readable names
+or cells. The packaged `@bgforge/binary/core` entry also serves 2DA formatting and UTF-16 semantic spans.
 
 ## Install
 
