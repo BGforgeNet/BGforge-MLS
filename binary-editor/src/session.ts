@@ -125,7 +125,10 @@ export function openSession(uri: string, bytes: Uint8Array, options: ParseOption
         if (!opened.ok) return failed(opened.diagnostics.map((d) => d.message));
         try {
             core = createCoreState(opened.value, tree, coreFormat);
-            parseResult = coreParseResult(core, opened.value.openDiagnostics);
+            parseResult = coreParseResult(core, opened.value.openDiagnostics, {
+                bytes,
+                layout: opened.value.openLayout,
+            });
         } catch (error) {
             // No session will own the document, so nothing else would ever free it.
             opened.value.free();

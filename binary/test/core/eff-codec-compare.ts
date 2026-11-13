@@ -1,6 +1,6 @@
 /** Temporary two-codec oracle, retained until the EFF cutover captures its goldens. */
 import type { Core, Value } from "../../src/core/index";
-import { effParser } from "../../src/eff/index";
+import { effParser } from "../../src/eff/typescript-codec";
 import { getEffCanonicalDocument } from "../../src/eff/canonical-reader";
 import { effHeaderSpec } from "../../src/eff/specs/header";
 import { effBodySpecAnnotated } from "../../src/eff/specs/body.overrides";

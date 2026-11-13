@@ -17,7 +17,9 @@ import { ABILITIES_SECTION, EFFECTS_SECTION } from "./ability-effects-sections";
 import { EFFECT_SIZE } from "./types";
 import { toTypedBinarySchema, type SpecCodec } from "../spec/derive-typed-binary";
 import type { SpecData, StructSpec } from "../spec/types";
-import { fieldLabel, type StructPresentation } from "../spec/presentation";
+import type { StructPresentation } from "../spec/presentation";
+import { labelTable, type IeCoreTree, type IeRecordRun } from "./core-tree";
+export type { IeRecordRun } from "./core-tree";
 import type { ParseResult } from "../types";
 import type { IeFormatId } from "./canonical-reader";
 
@@ -43,12 +45,6 @@ export interface IeAbilityEffectsTreeConfig<HeaderData, AbilityData> {
     readonly variantId?: string;
 }
 
-/** Where one section's records lie in the file: the first record's offset and how many there are. */
-export interface IeRecordRun {
-    readonly offset: number;
-    readonly count: number;
-}
-
 /** A section of an ability+effects file, by its topology name. */
 export type IeAbilityEffectsSection = "header" | "abilities" | "effects";
 
@@ -57,7 +53,7 @@ export type IeAbilityEffectsSection = "header" | "abilities" | "effects";
  * Also maps each display label back to the spec key it was built from, so
  * a caller addressing fields by key can find the node of one, and the other way round.
  */
-export interface IeAbilityEffectsTree {
+export interface IeAbilityEffectsTree extends IeCoreTree {
     /** The display group of each section. */
     readonly groups: Readonly<Record<IeAbilityEffectsSection, string>>;
     /**
@@ -79,27 +75,12 @@ const effectSchema = toTypedBinarySchema(effectSpecAnnotated);
 // effects render identically; `humanize(fieldName)` supplies labels for fields it does not override. The
 // per-format header/ability presentations are passed in by each caller.
 
-/** Label <-> key of every field a struct's spec declares, through the one labelling rule the walk uses. */
-function labelTable<T>(
-    spec: StructSpec<T>,
-    presentation: StructPresentation<T>,
-): { readonly byLabel: ReadonlyMap<string, string>; readonly byKey: ReadonlyMap<string, string> } {
-    const byLabel = new Map<string, string>();
-    const byKey = new Map<string, string>();
-    for (const key of Object.keys(spec) as (keyof T & string)[]) {
-        const label = fieldLabel(presentation, key);
-        byLabel.set(label, key);
-        byKey.set(key, label);
-    }
-    return { byLabel, byKey };
-}
-
 export function createIeAbilityEffectsTree<HeaderData, AbilityData>(
     config: IeAbilityEffectsTreeConfig<HeaderData, AbilityData>,
 ): IeAbilityEffectsTree {
     const { formatId, formatName, label, abilitySize, header: headerCodec, ability: abilityCodec, variantId } = config;
     const groups = { header: `${label} Header`, abilities: ABILITIES_SECTION, effects: EFFECTS_SECTION } as const;
-    const labels: Readonly<Record<IeAbilityEffectsSection, ReturnType<typeof labelTable>>> = {
+    const labels: Readonly<Record<string, ReturnType<typeof labelTable>>> = {
         header: labelTable(headerCodec.spec, headerCodec.presentation),
         abilities: labelTable(abilityCodec.spec, abilityCodec.presentation),
         effects: labelTable(effectSpecAnnotated, effectPresentation),
@@ -163,7 +144,9 @@ export function createIeAbilityEffectsTree<HeaderData, AbilityData>(
     return {
         groups,
         build,
-        fieldKey: (section, fieldLabelText) => labels[section].byLabel.get(fieldLabelText),
-        fieldLabel: (section, key) => labels[section].byKey.get(key),
+        singleRecords: new Set(["header"]),
+        buildSections: (data, sections) => build(data, sections.abilities, sections.effects),
+        fieldKey: (section, fieldLabelText) => labels[section]?.byLabel.get(fieldLabelText),
+        fieldLabel: (section, key) => labels[section]?.byKey.get(key),
     };
 }

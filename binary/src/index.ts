@@ -71,6 +71,8 @@ export { mapParser } from "./map";
 export { itmParser, itmTree } from "./itm";
 export type { IeAbilityEffectsSection, IeAbilityEffectsTree, IeRecordRun } from "./ie-common/ability-effects-parser";
 export { splParser, splTree } from "./spl";
+export { effTree } from "./eff/tree";
+export { projectCoreTree, type IeCoreTree } from "./ie-common/core-tree";
 export { effParser } from "./eff";
 export { buildDlg, dlgParser, readDlg, serializeDlg, toDlgBuildInput, DlgTransitionFlag } from "./dlg";
 export type { Dlg, DlgBuildInput, DlgState, DlgTransition } from "./dlg";

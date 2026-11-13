@@ -1,5 +1,5 @@
 import { codecByteLength, codecNumericTypeName } from "./codec-meta";
-import { flagArrayToInt, intToFlagArray, type FlagArray } from "./coded-projection";
+import { compileFlagTable, flagArrayToInt, intToFlagArray, type FlagArray } from "./coded-projection";
 import { fieldLabel, type FieldPresentation, type StructPresentation } from "./presentation";
 import { stringifyKeys } from "../presentation-schema-types";
 import {
@@ -319,6 +319,20 @@ export function walkStruct<TSpec, TData extends TSpec>(
     }
 
     return { name: groupName, fields: out, expanded: options.expanded ?? true };
+}
+
+/** Compile a fixed record's presentation once when its format binding is registered. */
+export function createStructDisplay<T>(spec: StructSpec<T>, presentation: StructPresentation<T>) {
+    for (const { fs } of walkPlan(spec, presentation)) {
+        if (isCharsSpec(fs) || isArraySpec(fs)) continue;
+        if (fs.enum) stringifyKeys(fs.enum);
+        if (fs.flags) {
+            compileFlagTable(fs.flags);
+            flagEntries(fs.flags);
+            stringifyKeys(fs.flags);
+        }
+    }
+    return (offset: number, data: T, name: string): ParsedGroup => walkStruct(spec, presentation, offset, data, name);
 }
 
 /**

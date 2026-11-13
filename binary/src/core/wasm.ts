@@ -68,6 +68,8 @@ export interface CoreDoc {
     readonly handle: number;
     /** Every finding of the open. */
     readonly openDiagnostics: readonly Diagnostic[];
+    /** Layout returned by the open, before any edits. Use layout() for the current state. */
+    readonly openLayout: Layout;
     layout(): Layout;
     /** A copy of the working bytes. */
     bytes(): Uint8Array;
@@ -203,6 +205,7 @@ export function createCore(exports: CoreExports): Core {
         return {
             handle,
             openDiagnostics: opened.diagnostics,
+            openLayout: opened.layout,
             layout: () => unwrap(callJson<Layout>([], () => exports.doc_layout(handle))),
             bytes: () => unwrap(call([], () => exports.doc_bytes(handle))),
             get: (section, index, name) =>

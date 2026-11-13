@@ -27,7 +27,6 @@ const refusal = (parser: BinaryParser, bytes: Uint8Array) => parser.parse(bytes)
 describe("IE parse preamble", () => {
     it.each([
         [creParser, CRE_HEADER_SIZE, "CRE V1.0", "Not a CRE file", "Unsupported CRE version", "V1.0"],
-        [effParser, EFF_TOTAL_SIZE, "EFF V2.0", "Not an EFF file", "Unsupported EFF version", "V2.0"],
         [dlgParser, DLG_HEADER_SIZE, "DLG V1.0", "Not a DLG file", "Unsupported DLG version", "V1.0"],
     ] as const)(
         "%o refuses a wrong signature and a wrong version by name",
@@ -47,6 +46,11 @@ describe("IE parse preamble", () => {
     it("reports SPL identity refusals from the core", () => {
         expect(refusal(splParser, file("XXXXV1  ", ITM_HEADER_SIZE))).toBe('signature "XXXX", expected "SPL "');
         expect(refusal(splParser, file("SPL V9.9", ITM_HEADER_SIZE))).toBe('version "V9.9", expected "V1  "');
+    });
+
+    it("reports EFF identity refusals from the core", () => {
+        expect(refusal(effParser, file("XXXXV2.0", EFF_TOTAL_SIZE))).toBe('signature "XXXX", expected "EFF "');
+        expect(refusal(effParser, file("EFF V9.9", EFF_TOTAL_SIZE))).toBe('version "V9.9", expected "V2.0"');
     });
 
     it("refuses a file shorter than the header, naming both sizes", () => {

@@ -1,0 +1,70 @@
+/**
+ * Infinity Engine EFF v2 parser. Single fixed-size record: 8-byte header
+ * (signature 'EFF ' + version 'V2.0') + 264-byte body. Used by BG2/IWDEE
+ * for sub-effects spawned by spell opcodes that reference an external EFF.
+ */
+
+import { group, iePreambleError, readerAt } from "../ie-common/parse-helpers";
+import { walkStruct } from "../spec/walk-display";
+import type { BinaryParser, ParseOptions, ParseResult } from "../types";
+import { effBodySchema, effHeaderSchema, type EffBodyData, type EffHeaderData } from "./schemas";
+import { effBodySpecAnnotated, effBodyPresentation } from "./specs/body.overrides";
+import { effHeaderSpec } from "./specs/header";
+import { EFF_HEADER_SIZE, EFF_SIGNATURE, EFF_TOTAL_SIZE, EFF_VERSION_V2 } from "./types";
+import type { EffCanonicalDocument } from "./canonical-schemas";
+import { serializeEff } from "./serializer";
+
+const effHeaderPresentation = {} as const;
+
+const FORMAT_ID = "eff";
+const FORMAT_NAME = "Infinity Engine EFF v2";
+
+class EffParser implements BinaryParser {
+    readonly id = FORMAT_ID;
+    readonly name = FORMAT_NAME;
+    readonly extensions = ["eff"];
+    readonly family = "infinity-engine" as const;
+
+    private fail(message: string): ParseResult {
+        return {
+            format: this.id,
+            formatName: this.name,
+            root: group("EFF File", []),
+            errors: [message],
+        };
+    }
+
+    parse(data: Uint8Array, _options?: ParseOptions): ParseResult {
+        if (data.byteLength !== EFF_TOTAL_SIZE) {
+            return this.fail(
+                `Wrong EFF v2 file size: got ${data.byteLength} bytes, expected ${EFF_TOTAL_SIZE} (${EFF_HEADER_SIZE} header + ${EFF_TOTAL_SIZE - EFF_HEADER_SIZE} body)`,
+            );
+        }
+
+        const preambleError = iePreambleError(data, "EFF", EFF_SIGNATURE, EFF_VERSION_V2);
+        if (preambleError !== undefined) return this.fail(preambleError);
+
+        const header: EffHeaderData = effHeaderSchema.read(readerAt(data, 0));
+        const body: EffBodyData = effBodySchema.read(readerAt(data, EFF_HEADER_SIZE));
+
+        const headerGroup = walkStruct(effHeaderSpec, effHeaderPresentation, 0, header, "EFF Header");
+        const bodyGroup = walkStruct(effBodySpecAnnotated, effBodyPresentation, EFF_HEADER_SIZE, body, "EFF Body");
+
+        const document: EffCanonicalDocument = { header, body };
+
+        return {
+            format: this.id,
+            formatName: this.name,
+            // EFF has a single shape; the layout has one "effect" variant the renderer selects on.
+            variantId: "effect",
+            root: group("EFF File", [headerGroup, bodyGroup]),
+            document,
+        };
+    }
+
+    serialize(result: ParseResult): Uint8Array {
+        return serializeEff(result);
+    }
+}
+
+export const effParser = new EffParser();

@@ -5,14 +5,8 @@
  * The core addresses a field by its spec key; the display tree names it by the label the spec's presentation
  * gives that key. The format's tree binding maps one to the other through that same labelling rule.
  */
-import {
-    itmTree,
-    splTree,
-    type IeAbilityEffectsSection,
-    type IeAbilityEffectsTree,
-    type ParseResult,
-} from "@bgforge/binary";
-import type { CoreDoc, Diagnostic as CoreDiagnostic, DiagnosticPath, FormatInfo } from "@bgforge/binary/core";
+import { itmTree, splTree, effTree, projectCoreTree, type IeCoreTree, type ParseResult } from "@bgforge/binary";
+import type { CoreDoc, Diagnostic as CoreDiagnostic, DiagnosticPath, FormatInfo, Layout } from "@bgforge/binary/core";
 import type { FlatNode, Model } from "./model";
 import type { NodeId, Diagnostic } from "./types";
 
@@ -20,9 +14,9 @@ import type { NodeId, Diagnostic } from "./types";
  * The per-format switch: the formats the editor shows from the core, by format id. A format the core serves but
  * this table lacks still opens through its TypeScript parser.
  */
-const CORE_TREES: Readonly<Record<string, IeAbilityEffectsTree>> = { itm: itmTree, spl: splTree };
+const CORE_TREES: Readonly<Record<string, IeCoreTree>> = { itm: itmTree, spl: splTree, eff: effTree };
 
-export function coreTreeFor(formatId: string): IeAbilityEffectsTree | undefined {
+export function coreTreeFor(formatId: string): IeCoreTree | undefined {
     return CORE_TREES[formatId];
 }
 
@@ -45,33 +39,32 @@ export function effectAddDisabledReason(result: ParseResult): string | undefined
 
 export interface CoreState {
     readonly doc: CoreDoc;
-    readonly tree: IeAbilityEffectsTree;
+    readonly tree: IeCoreTree;
     /** The topology name of each section, by section id. */
-    readonly sections: readonly IeAbilityEffectsSection[];
+    readonly sections: readonly string[];
     /** What the last mutating request was refused, reported by validate until the next mutating request. */
     refusals: Diagnostic[];
 }
 
-export function createCoreState(doc: CoreDoc, tree: IeAbilityEffectsTree, format: FormatInfo): CoreState {
+export function createCoreState(doc: CoreDoc, tree: IeCoreTree, format: FormatInfo): CoreState {
     const sections = format.sections.map(({ name }) => {
         if (!(name in tree.groups)) {
             throw new Error(`The format core's ${format.id} has a section "${name}" the editor does not display`);
         }
-        // Narrowed by the membership check above: the tree displays exactly the sections it names a group for.
-        return name as IeAbilityEffectsSection;
+        return name;
     });
     return { doc, tree, sections, refusals: [] };
 }
 
 /** The id of the section with topology name `name`. */
-export function sectionId(core: CoreState, name: IeAbilityEffectsSection): number {
+export function sectionId(core: CoreState, name: string): number {
     const id = core.sections.indexOf(name);
     if (id === -1) throw new Error(`The format core's document has no ${name} section`);
     return id;
 }
 
 /** The section a top-level display group shows; undefined for any other group. */
-export function sectionOfGroup(core: CoreState, groupName: string): IeAbilityEffectsSection | undefined {
+export function sectionOfGroup(core: CoreState, groupName: string): string | undefined {
     return core.sections.find((section) => core.tree.groups[section] === groupName);
 }
 
@@ -79,40 +72,12 @@ export function sectionOfGroup(core: CoreState, groupName: string): IeAbilityEff
  * The display tree over the core's working bytes. `diagnostics` are the findings of the read that produced them
  * (an open or a byte replacement), carried as the parse result's warnings and errors by severity.
  */
-export function coreParseResult(core: CoreState, diagnostics: readonly CoreDiagnostic[]): ParseResult {
-    const { sections } = core.doc.layout();
-    const run = (name: IeAbilityEffectsSection) => {
-        const section = sections[sectionId(core, name)];
-        return section?.state === "readable" ? { offset: section.offset, count: section.count } : undefined;
-    };
-    const result = core.tree.build(core.doc.bytes(), run("abilities"), run("effects"));
-    const messages = (severity: CoreDiagnostic["severity"]) =>
-        diagnostics.filter((d) => d.severity === severity).map((d) => d.message);
-    const warnings = messages("warning");
-    const errors = messages("error");
-    const unreadableSections = sections
-        .filter((section) => section.state === "unreadable")
-        .map((section) => section.name);
-    if (warnings.length > 0) result.warnings = warnings;
-    if (errors.length > 0) result.errors = errors;
-    if (unreadableSections.length > 0) {
-        result.unreadableSections = unreadableSections;
-        // Keep the section in the display tree, but lock its decoded prefix so the view marks the exact region
-        // that cannot be safely edited. The core preserves those bytes for a later successful write.
-        const lockedGroups = new Set(
-            unreadableSections.map((section) => core.tree.groups[section as IeAbilityEffectsSection]),
-        );
-        const mark = (group: { name: string; fields: readonly unknown[]; editingLocked?: boolean }): void => {
-            if (lockedGroups.has(group.name)) group.editingLocked = true;
-            for (const child of group.fields) {
-                if (typeof child === "object" && child !== null && "fields" in child) {
-                    mark(child as { name: string; fields: readonly unknown[]; editingLocked?: boolean });
-                }
-            }
-        };
-        mark(result.root);
-    }
-    return result;
+export function coreParseResult(
+    core: CoreState,
+    diagnostics: readonly CoreDiagnostic[],
+    initial?: { bytes: Uint8Array; layout: Layout },
+): ParseResult {
+    return projectCoreTree(core.doc, core.tree, diagnostics, initial);
 }
 
 function childNodes(model: Model, parentId: NodeId | ""): FlatNode[] {
@@ -120,7 +85,7 @@ function childNodes(model: Model, parentId: NodeId | ""): FlatNode[] {
 }
 
 /** The depth-0 group showing `section`. */
-function sectionGroup(core: CoreState, model: Model, section: IeAbilityEffectsSection): FlatNode | undefined {
+function sectionGroup(core: CoreState, model: Model, section: string): FlatNode | undefined {
     return childNodes(model, "").find((n) => n.kind === "group" && n.name === core.tree.groups[section]);
 }
 
@@ -153,10 +118,10 @@ export function fieldAddress(core: CoreState, model: Model, node: FlatNode): Fie
     const [group, ...below] = lineage(model, node);
     const section = group === undefined ? undefined : sectionOfGroup(core, group.name);
     if (group === undefined || section === undefined) return undefined;
-    // The header's group is its one record; every other section's records are entries under its group.
-    const record = section === "header" ? group : below.shift();
+    const single = core.tree.singleRecords.has(section);
+    const record = single ? group : below.shift();
     if (record === undefined) return undefined;
-    const index = section === "header" ? 0 : childNodes(model, group.id).indexOf(record);
+    const index = single ? 0 : childNodes(model, group.id).indexOf(record);
     // Below the record: the field, or an array field's group and the element node.
     const [field, element] = below;
     const key = field === undefined ? undefined : core.tree.fieldKey(section, field.name);
@@ -173,7 +138,7 @@ export function nodeForPath(core: CoreState, model: Model, path: DiagnosticPath 
     const name = path === undefined ? undefined : core.sections[path.section];
     const group = name === undefined ? undefined : sectionGroup(core, model, name);
     if (path === undefined || name === undefined || group === undefined) return "";
-    const record = name === "header" ? group : childNodes(model, group.id)[path.index ?? -1];
+    const record = core.tree.singleRecords.has(name) ? group : childNodes(model, group.id)[path.index ?? -1];
     if (record === undefined) return group.id;
     const label = path.field === undefined ? undefined : core.tree.fieldLabel(name, path.field);
     const field = label === undefined ? undefined : childNodes(model, record.id).find((n) => n.name === label);

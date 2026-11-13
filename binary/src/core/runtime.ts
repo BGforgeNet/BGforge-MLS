@@ -6,12 +6,31 @@ import { instantiateCoreSync, type Core } from "./wasm";
 declare const CORE_WASM_EXTERNAL: boolean;
 declare function loadCoreBytes(): Uint8Array;
 let core: Core | undefined;
+function moduleBytes(): Uint8Array {
+    const typedArray = Uint8Array as typeof Uint8Array & { fromBase64?: (text: string) => Uint8Array };
+    if (typedArray.fromBase64) return typedArray.fromBase64(moduleBase64);
+    const raw = atob(moduleBase64);
+    const bytes = new Uint8Array(raw.length);
+    // Base64 decodes to byte-valued code units. Avoid the string iterator's temporary array.
+    for (let i = 0; i < raw.length; i++) bytes[i] = raw.codePointAt(i)!;
+    return bytes;
+}
 export function defaultCore(): Core {
-    core ??= instantiateCoreSync(
-        // oxlint-disable-next-line unicorn/no-typeof-undefined -- The build-time name is absent in portable libraries.
-        typeof CORE_WASM_EXTERNAL !== "undefined" && CORE_WASM_EXTERNAL
-            ? loadCoreBytes()
-            : Uint8Array.from(atob(moduleBase64), (c) => c.codePointAt(0)!),
-    );
+    if (!core) {
+        const loaded = instantiateCoreSync(
+            // oxlint-disable-next-line unicorn/no-typeof-undefined -- The build-time name is absent in portable libraries.
+            typeof CORE_WASM_EXTERNAL !== "undefined" && CORE_WASM_EXTERNAL ? loadCoreBytes() : moduleBytes(),
+        );
+        // Compile the document paths during initialization, before a worker serves its first open.
+        for (const format of loaded.info().formats) {
+            const empty = loaded.create(format.id);
+            if (!empty.ok) throw new Error(empty.diagnostics.map((d) => d.message).join("; "));
+            const opened = loaded.open(empty.value.bytes(), format.id);
+            empty.value.free();
+            if (!opened.ok) throw new Error(opened.diagnostics.map((d) => d.message).join("; "));
+            opened.value.free();
+        }
+        core = loaded;
+    }
     return core;
 }
