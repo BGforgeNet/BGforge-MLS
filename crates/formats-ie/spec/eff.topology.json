@@ -1,0 +1,7 @@
+{
+    "format": "eff",
+    "header": "header",
+    "signatureField": "signature",
+    "versionField": "version",
+    "sections": [{ "name": "effects", "struct": "body", "offset": 8, "count": 1 }]
+}
