@@ -81,6 +81,192 @@ fn get<'a>(files: &'a BTreeMap<String, Vec<u8>>, name: &str) -> Result<&'a [u8],
         .ok_or_else(|| invalid(format!("Missing set artifact {name}")))
 }
 
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct ReadFile {
+    resref: String,
+    key: String,
+    source_key: String,
+    sequences: Vec<Vec<usize>>,
+    transparent: u8,
+    compressed: bool,
+    direction_layout: String,
+    rle: Vec<bool>,
+}
+#[derive(Debug, Serialize)]
+struct ReadVariant {
+    armour: Option<i64>,
+    files: Vec<String>,
+    actions: Vec<Action>,
+}
+#[derive(Debug, Serialize)]
+struct Inventory {
+    armour: i64,
+    resref: String,
+    error: Option<String>,
+}
+#[derive(Debug, Serialize)]
+struct Picture {
+    armour: Option<i64>,
+    key: String,
+}
+#[derive(Debug, Serialize)]
+struct ReadOutput {
+    identity: Identity,
+    variants: Vec<ReadVariant>,
+    files: Vec<ReadFile>,
+    inventory: Vec<Inventory>,
+    pictures: Vec<Picture>,
+}
+
+fn pack_model(animation: &image_core::Animation) -> Result<Vec<u8>, Failure> {
+    let records = animation
+        .frames
+        .iter()
+        .enumerate()
+        .map(|(index, frame)| {
+            Ok(PacketFrame {
+                index: u32::try_from(index).map_err(|_| invalid("Frame index too large"))?,
+                model: animation.model,
+                ..PacketFrame::from(frame)
+            })
+        })
+        .collect::<Result<Vec<_>, Failure>>()?;
+    packet::pack(&records, animation.palette.as_ref(), 1, 0).map_err(|error| invalid(error.to_string()))
+}
+
+pub(super) fn read(bytes: &[u8], flavour: &str) -> Result<Vec<u8>, Failure> {
+    let mut resources = interchange::unpack_files(bytes).map_err(|error| invalid(error.to_string()))?;
+    let declaration: image_ie::animation_index::AnimationSet =
+        super::super::parse(get(&resources, "declaration.json")?, "set declaration")?;
+    resources.remove("declaration.json");
+    let result =
+        image_ie::animation_set::read(&declaration, flavour, &resources).map_err(|error| invalid(error.to_string()))?;
+    let mut output = BTreeMap::new();
+    let mut files = Vec::new();
+    let mut models = BTreeMap::new();
+    for variant in &result.set.variants {
+        for (resref, document) in &variant.files {
+            if models.contains_key(resref) {
+                continue;
+            }
+            let model = document.animation().map_err(|error| invalid(error.to_string()))?;
+            let key = format!("{}.pixels", files.len());
+            let source_key = format!("{}.source", files.len());
+            output.insert(key.clone(), pack_model(&model)?);
+            output.insert(source_key.clone(), document.unchanged_bytes().to_vec());
+            let sequences = model.sequences.clone();
+            let part = image_ie::animation_directions::PartTables {
+                frame_count: model.frames.len(),
+                frame_areas: Vec::new(),
+                sequences: sequences
+                    .iter()
+                    .map(|refs| {
+                        Ok(image_ie::animation_directions::Sequence {
+                            frame_refs: refs
+                                .iter()
+                                .map(|&index| i64::try_from(index).map_err(|_| invalid("Sequence index too large")))
+                                .collect::<Result<_, _>>()?,
+                            facing: image_core::animation_set::Facing::None,
+                        })
+                    })
+                    .collect::<Result<_, Failure>>()?,
+            };
+            let direction_layout = image_ie::animation_directions::interpret(&part.sequences, part.frame_count)
+                .filter(|analysis| analysis.detected)
+                .map_or("non-directional", |analysis| analysis.scheme)
+                .into();
+            files.push(ReadFile {
+                resref: resref.clone(),
+                key,
+                source_key,
+                sequences,
+                transparent: document.transparent,
+                compressed: document.compressed(),
+                direction_layout,
+                rle: document.frames.iter().map(|frame| frame.rle).collect(),
+            });
+            models.insert(resref.clone(), model);
+        }
+    }
+    let mut pictures = Vec::new();
+    for (index, variant) in result.set.variants.iter().enumerate() {
+        let Some(action) = variant.actions.first() else {
+            continue;
+        };
+        let parts: Vec<_> = action.resrefs.iter().filter_map(|name| models.get(name)).collect();
+        let Some(first) = parts.first() else {
+            continue;
+        };
+        let transparent = variant
+            .files
+            .iter()
+            .find(|(name, _)| action.resrefs.first() == Some(name))
+            .map_or(0, |(_, document)| document.transparent);
+        let composed = if parts.len() == 1 {
+            None
+        } else {
+            image_core::set_composition::compose(&parts, transparent).map_err(|error| invalid(error.to_string()))?
+        };
+        let picture = composed.as_ref().unwrap_or(first);
+        let cycles: Vec<_> = match &action.cycles {
+            image_core::animation_set::Cycles::Directional { directions } => {
+                directions.iter().map(|direction| direction.sequence_index).collect()
+            }
+            image_core::animation_set::Cycles::Ordered { sequence_indices } => sequence_indices.clone(),
+        };
+        let frames = cycles
+            .iter()
+            .filter_map(|&cycle| {
+                picture
+                    .sequences
+                    .get(cycle)?
+                    .iter()
+                    .find_map(|&index| picture.frames.get(index).cloned())
+            })
+            .collect();
+        let key = format!("picture-{index}.pixels");
+        output.insert(
+            key.clone(),
+            pack_model(&image_core::Animation {
+                frames,
+                sequences: Vec::new(),
+                ..picture.clone()
+            })?,
+        );
+        pictures.push(Picture {
+            armour: variant.armour,
+            key,
+        });
+    }
+    let header = ReadOutput {
+        identity: result.set.identity,
+        variants: result
+            .set
+            .variants
+            .into_iter()
+            .map(|variant| ReadVariant {
+                armour: variant.armour,
+                files: variant.files.into_iter().map(|(name, _)| name).collect(),
+                actions: variant.actions,
+            })
+            .collect(),
+        files,
+        inventory: result
+            .inventory
+            .into_iter()
+            .map(|member| Inventory {
+                armour: member.armour,
+                resref: member.resref,
+                error: member.error.map(|error| error.to_string()),
+            })
+            .collect(),
+        pictures,
+    };
+    output.insert("result.json".into(), super::super::json(&header)?);
+    interchange::pack_files(&output).map_err(|error| invalid(error.to_string()))
+}
+
 pub(super) fn convert(bytes: &[u8], target: TargetInput, naming: NamingInput) -> Result<Vec<u8>, Failure> {
     let packet = interchange::unpack_files(bytes).map_err(|e| invalid(e.to_string()))?;
     let input: Input = super::super::parse(get(&packet, "set.json")?, "neutral set")?;

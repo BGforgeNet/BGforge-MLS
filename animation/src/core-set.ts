@@ -3,17 +3,128 @@ import { defaultCore } from "@bgforge/binary/core";
 import {
     type Animation,
     type Facing,
+    type IndexedAnimation,
     type LossKind,
     LossReport,
     isRgbaAnimation,
     splitIeBamBlocks,
 } from "@bgforge/image";
-import { modelInput, packetFrames, packetPalette, packArtifacts, unpackArtifacts } from "@bgforge/image/internal";
+import {
+    modelInput,
+    packetFrames,
+    packetPalette,
+    packArtifacts,
+    unpackArtifacts,
+    retainBamSource,
+} from "@bgforge/image/internal";
 import type { ConversionOptions, ConversionResult } from "./convert/convert";
 import type { ConversionTarget } from "./convert/target";
 import { conversionNotes } from "./convert/notes";
 import type { NeutralSet } from "./neutral/model";
 import { serializeMember, serializeAsFrm, type MemberWrite } from "./neutral/write";
+import { armourLevels, type AnimationSet } from "./animation-index";
+import { setMembers, type StanceIo } from "./set-stances";
+import { noteSkipped, resourceName } from "./skipped";
+import type { NeutralReadOptions } from "./neutral/read";
+
+interface NeutralReadHeader {
+    identity: NeutralSet["identity"];
+    variants: { armour?: number; files: string[]; actions: NeutralSet["variants"][number]["actions"] }[];
+    files: {
+        resref: string;
+        key: string;
+        sourceKey: string;
+        sequences: number[][];
+        transparent: number;
+        compressed: boolean;
+        directionLayout: IndexedAnimation["meta"]["directionLayout"];
+        rle: boolean[];
+    }[];
+    inventory: { armour: number; resref: string; error: string | null }[];
+    pictures: { armour?: number; key: string }[];
+}
+
+/** Read one owned native bundle; resource access and skipped-resource presentation stay with the host. */
+export function readNeutralSetCore(declaration: AnimationSet, io: StanceIo, options: NeutralReadOptions) {
+    const input = new Map<string, Uint8Array>();
+    for (const level of armourLevels(declaration)) {
+        for (const member of setMembers(declaration, level, io.exists)) {
+            for (const name of member.parts) {
+                if (!input.has(name)) input.set(name, io.read(name) ?? new Uint8Array());
+            }
+        }
+    }
+    input.set(
+        "declaration.json",
+        new TextEncoder().encode(JSON.stringify({ ...declaration, prefixByArmour: [...declaration.prefixByArmour] })),
+    );
+    const artifacts = unpackArtifacts(
+        defaultCore().animationBytes(packArtifacts(input), { op: "neutral-read", flavour: options.flavour }),
+    );
+    const metadata = artifacts.get("result.json");
+    if (!metadata) throw new Error("Core set read omitted metadata");
+    // The shared core build defines these metadata records and their packet keys.
+    const header = JSON.parse(new TextDecoder().decode(metadata)) as NeutralReadHeader;
+    const files = new Map<string, Animation>();
+    const writes: MemberWrite[] = [];
+    for (const file of header.files) {
+        const packet = artifacts.get(file.key);
+        const source = artifacts.get(file.sourceKey);
+        if (!packet || !source) throw new Error(`Core set read omitted ${file.resref}`);
+        const frames = packetFrames(packet);
+        frames.forEach((frame, index) => {
+            frame.rleEncoded = file.rle[index] ?? false;
+        });
+        const palette = packetPalette(packet);
+        if (!palette) throw new Error(`Core set read omitted ${file.resref}'s palette`);
+        const animation: IndexedAnimation = {
+            frames,
+            palette,
+            sequences: file.sequences.map((frameRefs) => ({ frameRefs, facing: "none" })),
+            meta: {
+                sourceFormat: file.compressed ? "bamc" : "bam",
+                transparentIndex: file.transparent,
+                directionLayout: file.directionLayout,
+                fps: 15,
+            },
+        };
+        retainBamSource(animation, source);
+        files.set(file.resref, animation);
+        writes.push({ resref: file.resref, extension: "BAM", bytes: source });
+    }
+    const set: NeutralSet = {
+        identity: header.identity,
+        variants: header.variants.map((variant) => ({
+            armour: variant.armour,
+            actions: variant.actions,
+            files: new Map(
+                variant.files.map((name) => {
+                    const animation = files.get(name);
+                    if (!animation) throw new Error(`Core set read omitted member ${name}`);
+                    return [name, animation];
+                }),
+            ),
+        })),
+    };
+    for (const member of header.inventory) {
+        if (member.error !== null) noteSkipped(io.skipped, resourceName(member.resref, "bam"), new Error(member.error));
+    }
+    const pictures = header.pictures.map((picture) => {
+        const packet = artifacts.get(picture.key);
+        if (!packet) throw new Error("Core set read omitted its picture");
+        return {
+            armour: picture.armour,
+            frames: packetFrames(packet).map((frame) => [
+                frame.width,
+                frame.height,
+                frame.offsetX,
+                frame.offsetY,
+                frame.pixels,
+            ]),
+        };
+    });
+    return { set, writes, inventory: header.inventory, pictures };
+}
 
 interface ConvertedModel {
     resref: string;

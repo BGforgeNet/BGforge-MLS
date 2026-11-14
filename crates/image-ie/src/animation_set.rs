@@ -45,7 +45,8 @@ pub fn read(
     let mut documents = BTreeMap::<String, Result<Rc<Bam>, Error>>::new();
     let mut inventory = Vec::new();
     let mut variants = Vec::new();
-    for (armour, _) in &declaration.prefix_by_armour {
+    let levels: BTreeSet<_> = declaration.prefix_by_armour.iter().map(|(armour, _)| armour).collect();
+    for armour in levels {
         let members = animation_members::set_members(declaration, *armour, &exists);
         let mut names = BTreeSet::new();
         let mut files = Vec::new();
@@ -149,6 +150,13 @@ pub fn read(
             }
         }
         if !actions.is_empty() {
+            let mut retained = BTreeSet::new();
+            let files = actions
+                .iter()
+                .flat_map(|action| &action.resrefs)
+                .filter(|name| retained.insert((*name).clone()))
+                .filter_map(|name| files.iter().find(|(file, _)| file == name).cloned())
+                .collect();
             variants.push(Variant {
                 armour: Some(*armour),
                 files,

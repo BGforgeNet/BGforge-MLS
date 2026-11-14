@@ -29,6 +29,7 @@ export interface AnimationIniDeclaration {
     readonly newPalette?: string;
 }
 export type AnimationOperation =
+    | { readonly op: "neutral-read"; readonly flavour: string }
     | {
           readonly op: "convert-set";
           readonly target: AnimationTarget;

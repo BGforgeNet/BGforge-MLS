@@ -16,6 +16,9 @@ use std::collections::{BTreeMap, BTreeSet};
 #[derive(Debug, Deserialize)]
 #[serde(tag = "op", rename_all = "kebab-case", deny_unknown_fields)]
 enum Operation {
+    NeutralRead {
+        flavour: String,
+    },
     ConvertSet {
         target: set::TargetInput,
         naming: set::NamingInput,
@@ -108,6 +111,7 @@ struct Resource {
 pub(super) fn call(bytes: &[u8], options: &[u8]) -> Result<Vec<u8>, Failure> {
     let operation: Operation = super::parse(options, "animation options")?;
     match operation {
+        Operation::NeutralRead { flavour } => set::read(bytes, &flavour),
         Operation::ConvertSet { target, naming } => set::convert(bytes, target, naming),
         Operation::Groups {
             names,

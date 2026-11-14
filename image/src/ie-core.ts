@@ -141,6 +141,10 @@ export function readBamCore(bytes: Uint8Array): BamV1Reader & { readonly metadat
     return new BamReader(bytes);
 }
 const sources = new WeakMap<IndexedAnimation, Uint8Array>();
+/** Retain the source container of a model decoded in a set batch. */
+export function retainBamSource(animation: IndexedAnimation, bytes: Uint8Array): void {
+    sources.set(animation, bytes);
+}
 export function parseBamCore(bytes: Uint8Array): IndexedAnimation {
     let inner: Uint8Array | undefined;
     if (bytes[3] === 0x43) {
