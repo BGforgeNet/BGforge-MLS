@@ -159,7 +159,9 @@ fn empty_cycle_sentinel_and_invalid_frame_reference_are_distinct() {
     let invalid = Bam::open(source).unwrap();
     assert_eq!(invalid.sequences, [vec![65535]]);
     assert_eq!(invalid.diagnostics[0].code, "frame-reference");
-    assert!(invalid.write(&invalid.animation().unwrap()).is_err());
+    let mut changed = invalid.animation().unwrap();
+    changed.frames[0].offset_x += 1;
+    assert!(invalid.write(&changed).is_err());
 }
 
 #[test]
@@ -209,4 +211,76 @@ fn independent_stored_bamc_and_bitfields_alpha() {
     assert_eq!(d.decode(1).unwrap().pixels, [7, 7, 1, 7]);
     let bmp = Bmp::open(hex(include_str!("fixtures/bitfields32.bmp.hex")).unwrap()).unwrap();
     assert_eq!(bmp.decode().unwrap().pixels, [1, 2, 3, 128]);
+}
+
+#[test]
+fn repeated_bamc_anchor_edits_reuse_owned_payload_and_preserve_encodings() {
+    let bytes = hex(include_str!("fixtures/stored.bamc.hex")).unwrap();
+    let mut d = Bam::open(bytes).unwrap();
+    let raw = d.raw_encoding(1).unwrap().to_vec();
+    d.set_offset(1, -12, 17).unwrap();
+    d.set_offset(0, 9, -8).unwrap();
+    assert_eq!(d.raw_encoding(1).unwrap(), raw);
+    assert_eq!(
+        (d.decode(1).unwrap().offset_x, d.decode(1).unwrap().offset_y),
+        (-12, 17)
+    );
+    let reopened = Bam::open(d.unchanged_bytes().to_vec()).unwrap();
+    assert_eq!(
+        (
+            reopened.decode(0).unwrap().offset_x,
+            reopened.decode(0).unwrap().offset_y
+        ),
+        (9, -8)
+    );
+    assert_eq!(reopened.raw_encoding(1).unwrap(), raw);
+    let before = d.unchanged_bytes().to_vec();
+    assert!(d.set_offset(0, 32768, 0).is_err());
+    assert_eq!(d.unchanged_bytes(), before);
+}
+
+#[test]
+fn unchanged_invalid_references_and_playback_only_edits_preserve_source() {
+    let mut source = bam_bytes().unwrap();
+    source[60..62].copy_from_slice(&65535_u16.to_le_bytes());
+    let d = Bam::open(source.clone()).unwrap();
+    let mut a = d.animation().unwrap();
+    a.fps = 43;
+    assert_eq!(d.write(&a).unwrap(), source);
+    a.frames[0].offset_x += 1;
+    assert_eq!(
+        d.write(&a),
+        Err(Error::Invalid("Frame reference outside frame pool".into()))
+    );
+}
+
+#[test]
+fn bmp_palette_survives_unsupported_pixels_and_invalid_dimensions() {
+    let mut bytes = hex(include_str!("fixtures/indexed4.bmp.hex")).unwrap();
+    bytes[30..34].copy_from_slice(&1_u32.to_le_bytes());
+    let d = Bmp::open(bytes.clone()).unwrap();
+    assert_eq!(d.palette.unwrap()[1], [4, 5, 6, 255]);
+    assert!(!d.readable());
+    bytes[18..22].copy_from_slice(&0_i32.to_le_bytes());
+    let d = Bmp::open(bytes).unwrap();
+    assert_eq!(d.palette.unwrap()[1], [4, 5, 6, 255]);
+    assert!(!d.readable());
+}
+#[test]
+fn zero_area_rle_does_not_dereference_its_unused_data_offset() {
+    let mut bytes = bam_bytes().unwrap();
+    bytes[36..40].fill(0);
+    bytes[44..48].copy_from_slice(&0x7fff_ffff_u32.to_le_bytes());
+    let d = Bam::open(bytes).unwrap();
+    assert_eq!(d.decode(1).unwrap().pixels, Vec::<u8>::new());
+    assert_eq!(d.raw_encoding(1).unwrap(), &[] as &[u8]);
+}
+
+#[test]
+fn bamc_write_refuses_non_bam_and_damaged_inner_documents() {
+    assert!(matches!(image_ie::bamc::encode(b"not a BAM"), Err(Error::Invalid(_))));
+    assert!(matches!(image_ie::bamc::encode(b"BAM V1  "), Err(Error::Invalid(_))));
+    let mut damaged = bam_bytes().unwrap();
+    damaged.truncate(70);
+    assert!(image_ie::bamc::encode(&damaged).is_err());
 }

@@ -20,6 +20,16 @@ pub fn encode(inner: &[u8]) -> Result<Vec<u8>, Error> {
     if inner.len() > MAX_INFLATED_BYTES {
         return Err(Error::TooLarge);
     }
+    if !inner.starts_with(b"BAM V1  ") {
+        return Err(Error::Invalid(
+            "BAMC output requires an uncompressed BAM v1 payload".into(),
+        ));
+    }
+    let document = crate::bam::Bam::open(inner.to_vec())?;
+    if !document.diagnostics.is_empty() {
+        return Err(Error::Invalid("BAMC output requires readable BAM v1 tables".into()));
+    }
+    document.animation()?.validate()?;
     let data = miniz_oxide::deflate::compress_to_vec_zlib(inner, 6);
     let mut out = b"BAMCV1  ".to_vec();
     out.extend(u32::try_from(inner.len()).map_err(|_| Error::TooLarge)?.to_le_bytes());

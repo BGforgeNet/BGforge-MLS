@@ -57,19 +57,8 @@ impl Bmp {
         if header < 40 || !range(b, 14, header) {
             return Err(Error::Unreadable("BMP DIB header is unsupported or truncated".into()));
         }
-        let width = i32::from_le_bytes([b[18], b[19], b[20], b[21]]);
-        let signed_height = i32::from_le_bytes([b[22], b[23], b[24], b[25]]);
-        if width <= 0 || signed_height == 0 {
-            return Err(Error::Unreadable("BMP dimensions must be positive".into()));
-        }
-        self.width = u32::try_from(width).map_err(|_| Error::TooLarge)?;
-        self.height = signed_height.unsigned_abs();
-        pixel_count(self.width, self.height)?;
         let depth = u16_at(b, 28);
         let compression = u32_at(b, 30);
-        if ![4, 8, 24, 32].contains(&depth) || (compression != 0 && !(compression == 3 && depth == 32)) {
-            return Err(Error::Unreadable("BMP depth or compression is unsupported".into()));
-        }
         if depth <= 8 {
             let full = 1_usize << depth;
             let declared = offset(b, 46)?;
@@ -84,6 +73,17 @@ impl Bmp {
             }
             self.palette = Some(palette);
             self.palette_len = full;
+        }
+        let width = i32::from_le_bytes([b[18], b[19], b[20], b[21]]);
+        let signed_height = i32::from_le_bytes([b[22], b[23], b[24], b[25]]);
+        if width <= 0 || signed_height == 0 {
+            return Err(Error::Unreadable("BMP dimensions must be positive".into()));
+        }
+        self.width = u32::try_from(width).map_err(|_| Error::TooLarge)?;
+        self.height = signed_height.unsigned_abs();
+        pixel_count(self.width, self.height)?;
+        if ![4, 8, 24, 32].contains(&depth) || (compression != 0 && !(compression == 3 && depth == 32)) {
+            return Err(Error::Unreadable("BMP depth or compression is unsupported".into()));
         }
         let masks = if compression == 3 {
             if !range(b, 54, if header >= 56 { 16 } else { 12 }) {

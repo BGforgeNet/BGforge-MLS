@@ -194,6 +194,49 @@ impl Bam {
     pub fn unchanged_bytes(&self) -> &[u8] {
         &self.original
     }
+    /// Patch stored anchors without reinflating an owned BAMC payload.
+    pub fn set_offset(&mut self, index: usize, x: i32, y: i32) -> Result<(), Error> {
+        let x_bytes = i16::try_from(x).map_err(|_| Error::TooLarge)?.to_le_bytes();
+        let y_bytes = i16::try_from(y).map_err(|_| Error::TooLarge)?.to_le_bytes();
+        let frame = self
+            .frames
+            .get(index)
+            .ok_or_else(|| Error::Invalid("BAM frame index outside table".into()))?;
+        if (frame.offset_x, frame.offset_y) == (x, y) {
+            return Ok(());
+        }
+        if !self.diagnostics.is_empty() {
+            return Err(Error::Invalid(
+                "BAM source has diagnostics; rebuild it before stored-field edits".into(),
+            ));
+        }
+        self.animation()?.validate()?;
+        if self.bytes().len() > MAX_INFLATED_BYTES {
+            return Err(Error::TooLarge);
+        }
+        let at = offset(self.bytes(), 12)?
+            .checked_add(index.checked_mul(12).ok_or(Error::TooLarge)?)
+            .and_then(|p| p.checked_add(4))
+            .ok_or(Error::TooLarge)?;
+        let mut inner = self.bytes().to_vec();
+        inner
+            .get_mut(at..at + 2)
+            .ok_or_else(|| Error::Unreadable("BAM frame centre is truncated".into()))?
+            .copy_from_slice(&x_bytes);
+        inner
+            .get_mut(at + 2..at + 4)
+            .ok_or_else(|| Error::Unreadable("BAM frame centre is truncated".into()))?
+            .copy_from_slice(&y_bytes);
+        if self.compressed {
+            self.original = crate::bamc::encode(&inner)?;
+            self.inner = Some(inner);
+        } else {
+            self.original = inner;
+        }
+        self.frames[index].offset_x = x;
+        self.frames[index].offset_y = y;
+        Ok(())
+    }
     pub fn decode(&self, index: usize) -> Result<Frame, Error> {
         let f = self
             .frames
@@ -225,6 +268,9 @@ impl Bam {
             .get(index)
             .ok_or_else(|| Error::Invalid("BAM frame index outside table".into()))?;
         let count = pixel_count(f.width, f.height)?;
+        if f.rle && count == 0 {
+            return Ok(&[]);
+        }
         let length = if f.rle {
             decode_rle(self.bytes(), f.start, self.transparent, count)?.1
         } else {
@@ -264,10 +310,10 @@ impl Bam {
         })
     }
     pub fn write(&self, model: &Animation) -> Result<Vec<u8>, Error> {
-        model.validate()?;
-        if self.animation().as_ref() == Ok(model) {
+        if self.matches(model) {
             return Ok(self.original.clone());
         }
+        model.validate()?;
         let flags: Vec<_> = self.frames.iter().map(|f| f.rle).collect();
         let inner = encode(model, self.transparent, &flags)?;
         if self.compressed {
@@ -275,6 +321,18 @@ impl Bam {
         } else {
             Ok(inner)
         }
+    }
+    /// Compare only fields BAM stores; playback rate and FRM direction offsets are host settings.
+    pub fn matches(&self, model: &Animation) -> bool {
+        model.model == ColourModel::Indexed
+            && model.palette.as_ref() == Some(&self.palette)
+            && model.sequences == self.sequences
+            && model.frames.len() == self.frames.len()
+            && model
+                .frames
+                .iter()
+                .enumerate()
+                .all(|(i, f)| self.decode(i).is_ok_and(|source| source == *f))
     }
 }
 fn decode_rle(b: &[u8], start: usize, transparent: u8, expected: usize) -> Result<(Vec<u8>, usize), Error> {

@@ -88,6 +88,66 @@ fn set_open_packet(handle: u32, d: &FrmSet) -> Result<Vec<u8>, Failure> {
         &[],
     )
 }
+fn bam_open_packet(handle: u32, d: &Bam) -> Result<Vec<u8>, Failure> {
+    let diagnostics = if d.diagnostics.is_empty() {
+        Vec::new()
+    } else {
+        json_bytes(&d.diagnostics)?
+    };
+    let mut size = 44_usize;
+    batch_budget(
+        &mut size,
+        d.frames.len().checked_mul(28).ok_or_else(|| failure(Error::TooLarge))?,
+    )?;
+    batch_budget(
+        &mut size,
+        d.sequences
+            .len()
+            .checked_mul(4)
+            .ok_or_else(|| failure(Error::TooLarge))?,
+    )?;
+    for seq in &d.sequences {
+        batch_budget(
+            &mut size,
+            seq.len().checked_mul(4).ok_or_else(|| failure(Error::TooLarge))?,
+        )?;
+    }
+    batch_budget(&mut size, diagnostics.len())?;
+    let mut out = Vec::with_capacity(size);
+    out.extend(b"BMT1");
+    let word = |out: &mut Vec<u8>, n: usize| -> Result<(), Failure> {
+        out.extend(u32::try_from(n).map_err(|_| failure(Error::TooLarge))?.to_le_bytes());
+        Ok(())
+    };
+    for n in [1, handle] {
+        out.extend(n.to_le_bytes());
+    }
+    word(&mut out, d.frames.len())?;
+    word(&mut out, d.sequences.len())?;
+    for n in [u32::from(d.transparent), u32::from(d.compressed()), 1] {
+        out.extend(n.to_le_bytes());
+    }
+    word(&mut out, diagnostics.len())?;
+    out.extend(28_u32.to_le_bytes());
+    out.extend(d.bytes().get(12..16).map_or([0; 4], |b| [b[0], b[1], b[2], b[3]]));
+    for f in &d.frames {
+        out.extend(f.width.to_le_bytes());
+        out.extend(f.height.to_le_bytes());
+        out.extend(f.offset_x.to_le_bytes());
+        out.extend(f.offset_y.to_le_bytes());
+        out.extend(u32::from(f.readable).to_le_bytes());
+        word(&mut out, f.start)?;
+        out.extend(u32::from(f.rle).to_le_bytes());
+    }
+    for seq in &d.sequences {
+        word(&mut out, seq.len())?;
+    }
+    for &index in d.sequences.iter().flatten() {
+        word(&mut out, index)?;
+    }
+    out.extend(diagnostics);
+    Ok(out)
+}
 struct TableHeader<'a> {
     handle: u32,
     fps: u16,
@@ -367,15 +427,15 @@ enum Op {
 }
 impl Images {
     pub(super) fn encode(&self, bytes: &[u8], options: &[u8]) -> Result<Vec<u8>, Failure> {
-        let extra: Encode = parse(options)?;
+        let mut extra: Encode = parse(options)?;
         if let Some(handle) = extra.source_handle {
             let Document::Bam(source) = self.documents.get(&handle).ok_or(Failure::BadHandle(handle))? else {
                 return Err(Failure::BadInput("Image source is not BAM".into()));
             };
-            let (animation, _, _) = model(bytes, options)?;
+            let animation = model_payload(bytes, &mut extra)?;
             return encode_bam(&animation, &extra, Some(source));
         }
-        encode(bytes, options)
+        encode(bytes, extra)
     }
     fn next_handle(&mut self) -> Result<u32, Failure> {
         self.next = self
@@ -392,6 +452,7 @@ impl Images {
         let out = match (&d, packed) {
             (Document::Frm(d), true) => frm_open_packet(self.next, d)?,
             (Document::FrmSet(d), true) => set_open_packet(self.next, d)?,
+            (Document::Bam(d), true) => bam_open_packet(self.next, d)?,
             _ => d.metadata(self.next)?,
         };
         self.documents.insert(self.next, d);
@@ -454,7 +515,8 @@ impl Images {
         self.insert_with(Document::FrmSet(FrmSet::open(&parts).map_err(failure)?), true)
     }
     pub(super) fn create(&mut self, bytes: &[u8], options: &[u8]) -> Result<Vec<u8>, Failure> {
-        let (animation, _, _) = model(bytes, options)?;
+        let mut options: Encode = parse(options)?;
+        let animation = model(bytes, &mut options)?;
         self.insert(Document::Edited(animation))
     }
     pub(super) fn call(&mut self, h: u32, options: &[u8]) -> Result<Vec<u8>, Failure> {
@@ -567,15 +629,11 @@ impl Images {
             },
             Op::Offset { index, x, y } => {
                 if let Document::Bam(b) = d {
-                    let mut a = b.animation().map_err(failure)?;
-                    let f = a
-                        .frames
-                        .get_mut(index)
-                        .ok_or_else(|| Failure::BadInput("Frame index outside table".into()))?;
-                    f.offset_x = x;
-                    f.offset_y = y;
-                    *b = Bam::open(b.write(&a).map_err(failure)?).map_err(failure)?;
+                    b.set_offset(index, x, y).map_err(failure)?;
                     return d.metadata(h);
+                }
+                if matches!(d, Document::Bmp(_)) {
+                    return Err(Failure::BadInput("BMP has no stored frame offsets".into()));
                 }
                 let mut a = d.animation().map_err(failure)?;
                 let frame = a
@@ -589,6 +647,9 @@ impl Images {
                 d.metadata(h)
             }
             Op::Fps { fps } => {
+                if matches!(d, Document::Bam(_) | Document::Bmp(_)) {
+                    return Err(Failure::BadInput("This image format has no stored frame rate".into()));
+                }
                 let mut a = d.animation().map_err(failure)?;
                 a.fps = fps;
                 frm::encode(&a).map_err(failure)?;
@@ -657,14 +718,26 @@ impl Images {
                 Document::Bam(b) => b
                     .frames
                     .get(index)
-                    .map(|f| image_core::pixel_count(f.width, f.height))
+                    .map(|f| {
+                        if f.readable {
+                            image_core::pixel_count(f.width, f.height)
+                        } else {
+                            Ok(0)
+                        }
+                    })
                     .transpose()
                     .map_err(failure)?
                     .unwrap_or(0),
-                Document::Bmp(b) => image_core::pixel_count(b.width, b.height)
-                    .map_err(failure)?
-                    .checked_mul(4)
-                    .ok_or_else(|| failure(Error::TooLarge))?,
+                Document::Bmp(b) => {
+                    if b.readable() {
+                        image_core::pixel_count(b.width, b.height)
+                            .map_err(failure)?
+                            .checked_mul(4)
+                            .ok_or_else(|| failure(Error::TooLarge))?
+                    } else {
+                        0
+                    }
+                }
                 Document::Pal(_) => 0,
             };
             batch_budget(&mut budget, size)?;
@@ -799,8 +872,12 @@ struct Encode {
     rle: Vec<bool>,
     colors: Option<[u8; 7]>,
 }
-fn model(bytes: &[u8], options: &[u8]) -> Result<(Animation, String, Option<Manifest>), Failure> {
-    let o: Encode = parse(options)?;
+fn model(bytes: &[u8], options: &mut Encode) -> Result<Animation, Failure> {
+    let result = model_payload(bytes, options)?;
+    result.validate().map_err(failure)?;
+    Ok(result)
+}
+fn model_payload(bytes: &[u8], o: &mut Encode) -> Result<Animation, Failure> {
     let mut allocated = 0_usize;
     for frame in &o.frames {
         image_core::pixel_count(frame.width, frame.height).map_err(failure)?;
@@ -844,17 +921,15 @@ fn model(bytes: &[u8], options: &[u8]) -> Result<(Animation, String, Option<Mani
         model: o.model,
         palette,
         frames,
-        sequences: o.sequences,
+        sequences: std::mem::take(&mut o.sequences),
         fps: o.fps,
         action_frame: o.action_frame,
         direction_x: o.direction_x,
         direction_y: o.direction_y,
     };
-    a.validate().map_err(failure)?;
-    Ok((a, o.format, o.manifest))
+    Ok(a)
 }
-pub(super) fn encode(bytes: &[u8], options: &[u8]) -> Result<Vec<u8>, Failure> {
-    let extra: Encode = parse(options)?;
+fn encode(bytes: &[u8], mut extra: Encode) -> Result<Vec<u8>, Failure> {
     match extra.format.as_str() {
         "bamc-wrapper" => return image_ie::bamc::encode(bytes).map_err(failure),
         "bamc-inner" => return image_ie::bamc::decode(bytes).map_err(failure),
@@ -892,8 +967,12 @@ pub(super) fn encode(bytes: &[u8], options: &[u8]) -> Result<Vec<u8>, Failure> {
         }
         _ => {}
     }
-    let (a, format, manifest) = model(bytes, options)?;
-    match format.as_str() {
+    let a = if matches!(extra.format.as_str(), "bam" | "bamc") && extra.original.is_some() {
+        model_payload(bytes, &mut extra)?
+    } else {
+        model(bytes, &mut extra)?
+    };
+    match extra.format.as_str() {
         "bam" | "bamc" => {
             let source = extra
                 .original
@@ -918,8 +997,7 @@ pub(super) fn encode(bytes: &[u8], options: &[u8]) -> Result<Vec<u8>, Failure> {
                 .palette
                 .as_ref()
                 .ok_or_else(|| Failure::BadInput("PAL requires 256 colours".into()))?;
-            let options: Encode = parse(options)?;
-            if let Some(start) = options.original {
+            if let Some(start) = extra.original {
                 let source = bytes
                     .get(start..)
                     .ok_or_else(|| Failure::BadInput("PAL source outside input".into()))?;
@@ -941,7 +1019,10 @@ pub(super) fn encode(bytes: &[u8], options: &[u8]) -> Result<Vec<u8>, Failure> {
         }
         "apng" => image_core::png::encode_apng(&a.frames, a.model, a.palette.as_ref(), a.fps).map_err(failure),
         "directory" => {
-            let manifest = manifest.ok_or_else(|| Failure::BadInput("Directory export requires a manifest".into()))?;
+            let manifest = extra
+                .manifest
+                .as_ref()
+                .ok_or_else(|| Failure::BadInput("Directory export requires a manifest".into()))?;
             let facings = manifest.sequences.iter().map(|s| s.facing.clone()).collect::<Vec<_>>();
             let files = interchange::export_directory(&a, &manifest.meta, &facings).map_err(failure)?;
             interchange::pack_files(&files).map_err(failure)
@@ -957,7 +1038,7 @@ fn encode_bam(a: &Animation, options: &Encode, source: Option<&Bam>) -> Result<V
     if let Some(source) = source
         && source.transparent == options.transparent_index
         && source.frames.iter().map(|f| f.rle).eq(options.rle.iter().copied())
-        && source.animation().as_ref() == Ok(a)
+        && source.matches(a)
     {
         return if source.compressed() == compressed {
             Ok(source.unchanged_bytes().to_vec())
