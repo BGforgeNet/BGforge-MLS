@@ -6,10 +6,7 @@ import type { PvrTexture } from "../pvrz/texture.ts";
  */
 export type PvrzResolver = (page: number) => Uint8Array | undefined;
 
-/** The resource a data block's page number refers to: a zero-padded four-digit MOS name. */
-export function pvrzResourceName(page: number): string {
-    return `MOS${String(page).padStart(4, "0")}.PVRZ`;
-}
+export { pvrzResourceName } from "../pvrz/resource.ts";
 
 /**
  * Decoded pages kept across `decodeBamV2` calls, keyed by the page's own byte array, so a caller that hands
