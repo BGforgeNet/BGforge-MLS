@@ -9,19 +9,20 @@ import {
     type Rgba,
     type RgbaAnimation,
     combineFrmLazy,
-    combineIeBamPair,
-    encodeBamc,
+    combineBamSourcesCore,
+    freeBamPixels,
+    openBamLazy,
+    writeBamLazy,
     decodeBamV2,
     isBamV2,
-    loadImage,
     pvrzResourceName,
     readBamV2Structure,
-    readBmpPalette,
-    serializeBamV1,
+    readBmpPaletteCore as readBmpPalette,
+    serializeBamCore,
     serializeFrm,
     splitFrmDirections,
-    splitIeBamBlocks,
-    splitIeBamPair,
+    splitBamBlocksCore as splitIeBamBlocks,
+    splitBamPairCore as splitIeBamPair,
 } from "@bgforge/image";
 import type { DocumentBackup } from "./backup";
 import { ImageDocumentModel } from "./document-model";
@@ -64,8 +65,7 @@ interface IePairInfo {
 }
 
 function serializeBamAs(animation: IndexedAnimation, format: BamFormat): Uint8Array {
-    const bytes = serializeBamV1(animation);
-    return format === "bamc" ? encodeBamc(bytes) : bytes;
+    return writeBamLazy(animation, format === "bamc") ?? serializeBamCore(animation, format === "bamc");
 }
 
 /**
@@ -225,7 +225,8 @@ export class ImageEditorDocument implements vscode.CustomDocument {
             const pair = await ImageEditorDocument.tryReadIePair(uri, bytes);
             if (pair) {
                 // Present under the base file's identity, whichever member was opened.
-                const basename = path.posix.basename(pair.info.baseUri.path);
+                const basename = path.posix.basename(pair.info?.baseUri.path ?? uri.path);
+                if (backup) freeBamPixels(pair.animation);
                 const model = backup
                     ? ImageDocumentModel.fromBackup(backup, basename)
                     : ImageDocumentModel.fromAnimation(pair.animation, basename);
@@ -465,48 +466,58 @@ export class ImageEditorDocument implements vscode.CustomDocument {
     private static async tryReadIePair(
         uri: vscode.Uri,
         bytes: Uint8Array,
-    ): Promise<{ animation: IndexedAnimation; info: IePairInfo } | undefined> {
-        const opened = ImageEditorDocument.tryParseBam(bytes, uri);
+    ): Promise<{ animation: IndexedAnimation; info?: IePairInfo } | undefined> {
+        const opened = ImageEditorDocument.tryParseBam(bytes);
         if (!opened) return undefined;
-
-        const candidates = eastCompanionCandidates(uri.path).map((p) => uri.with({ path: p }));
-        const eastReads = await Promise.all(candidates.map((c) => ImageEditorDocument.tryReadUri(c)));
-        const hit = eastReads.findIndex((b) => b !== undefined);
-        const eastUri = candidates[hit];
-        const eastBytes = eastReads[hit];
-        if (eastUri !== undefined && eastBytes !== undefined) {
-            const east = ImageEditorDocument.tryParseBam(eastBytes, eastUri);
-            const combined = east && combineIeBamPair(opened.animation, east.animation);
-            if (east && combined) {
-                return {
-                    animation: combined,
-                    info: { baseUri: uri, eastUri, baseFormat: opened.format, eastFormat: east.format },
-                };
+        let retained = false;
+        try {
+            const candidates = eastCompanionCandidates(uri.path).map((p) => uri.with({ path: p }));
+            const eastReads = await Promise.all(candidates.map((c) => ImageEditorDocument.tryReadUri(c)));
+            const hit = eastReads.findIndex((b) => b !== undefined);
+            const eastUri = candidates[hit];
+            const eastBytes = eastReads[hit];
+            if (eastUri !== undefined && eastBytes !== undefined) {
+                const east = ImageEditorDocument.tryParseBam(eastBytes);
+                try {
+                    const combined = east && combineBamSourcesCore(opened.animation, east.animation);
+                    if (east && combined) {
+                        return {
+                            animation: combined,
+                            info: { baseUri: uri, eastUri, baseFormat: opened.format, eastFormat: east.format },
+                        };
+                    }
+                } finally {
+                    if (east) freeBamPixels(east.animation);
+                }
             }
-        }
 
-        const basePath = baseCandidatePath(uri.path);
-        if (basePath !== undefined) {
-            const baseUri = uri.with({ path: basePath });
-            const baseBytes = await ImageEditorDocument.tryReadUri(baseUri);
-            const base = baseBytes && ImageEditorDocument.tryParseBam(baseBytes, baseUri);
-            const combined = base && combineIeBamPair(base.animation, opened.animation);
-            if (base && combined) {
-                return {
-                    animation: combined,
-                    info: { baseUri, eastUri: uri, baseFormat: base.format, eastFormat: opened.format },
-                };
+            const basePath = baseCandidatePath(uri.path);
+            if (basePath !== undefined) {
+                const baseUri = uri.with({ path: basePath });
+                const baseBytes = await ImageEditorDocument.tryReadUri(baseUri);
+                const base = baseBytes && ImageEditorDocument.tryParseBam(baseBytes);
+                try {
+                    const combined = base && combineBamSourcesCore(base.animation, opened.animation);
+                    if (base && combined) {
+                        return {
+                            animation: combined,
+                            info: { baseUri, eastUri: uri, baseFormat: base.format, eastFormat: opened.format },
+                        };
+                    }
+                } finally {
+                    if (base) freeBamPixels(base.animation);
+                }
             }
+            retained = true;
+            return { animation: opened.animation };
+        } finally {
+            if (!retained) freeBamPixels(opened.animation);
         }
-        return undefined;
     }
 
-    private static tryParseBam(
-        bytes: Uint8Array,
-        uri: vscode.Uri,
-    ): { animation: IndexedAnimation; format: BamFormat } | undefined {
+    private static tryParseBam(bytes: Uint8Array): { animation: IndexedAnimation; format: BamFormat } | undefined {
         try {
-            const animation = loadImage(bytes, path.posix.basename(uri.path));
+            const animation = openBamLazy(bytes);
             const format = animation.meta.sourceFormat;
             // A .bam-named file whose bytes are something else never joins a pair.
             if (format !== "bam" && format !== "bamc") return undefined;

@@ -32,6 +32,24 @@ export { composeParts, cycleDrawsArt, drawsCycle } from "./model/compose-parts.t
 
 // Format codecs.
 export { readBmpPalette, readBmpRgba } from "./bmp/parse.ts";
+export {
+    readBamCore,
+    parseBamCore,
+    serializeBamCore,
+    readBmpCore,
+    readBmpPaletteCore,
+    parseGradientCore,
+    applyCreatureCore,
+} from "./ie-core.ts";
+export {
+    openBamLazy,
+    prepareBamPixels,
+    freeBamPixels,
+    cloneBamAnimation,
+    bamPacketView,
+    writeBamLazy,
+} from "./ie-lazy.ts";
+export { combineBamSourcesCore, splitBamPairCore, splitBamBlocksCore } from "./ie-pair.ts";
 export { parseFrm } from "./frm/parse.ts";
 export { firstFrmFrame, indexedPngCore, warmImageCore } from "./core.ts";
 export {

@@ -96,6 +96,7 @@ pnpm exec tsx binary-editor/test/harness/render-itm.mts
 Expected output ends with the driver's `ALL ... PASS` summary, exit 0. Any assertion failure prints
 `FAIL  <label>  <detail>` and exits non-zero. Screenshots land in the repository's `tmp/` directory
 (`out-dir.ts`).
+Set `BINARY_EDITOR_SHOT_DIR` to an absolute directory to change the screenshot destination.
 
 ## Reading the screenshots
 

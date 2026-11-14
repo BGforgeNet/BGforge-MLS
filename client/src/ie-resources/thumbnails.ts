@@ -16,10 +16,10 @@ import {
     firstFrmFrame,
     indexedPngCore,
     pvrzResourceName,
-    readBamV1,
+    readBamCore,
     readBamV2Structure,
     interpretIeDirections,
-    readBmpRgba,
+    readBmpCore as readBmpRgba,
 } from "@bgforge/image";
 import { chooseActivePalette } from "../image-editor/sidecar";
 
@@ -128,7 +128,14 @@ export function thumbnailDataUri(
 function bamFramePng(bytes: Uint8Array, size: number): { png: Uint8Array; directional: boolean } {
     // Only the sampled frames are decoded, not the whole animation: a creature BAM has hundreds of frames and
     // a tile shows one or two. One reader for both steps, so a BAMC - most shipped BAMs - inflates once.
-    const reader = readBamV1(bytes);
+    const reader = readBamCore(bytes);
+    try {
+        return bamReaderPng(reader, size);
+    } finally {
+        reader.dispose();
+    }
+}
+function bamReaderPng(reader: ReturnType<typeof readBamCore>, size: number): { png: Uint8Array; directional: boolean } {
     const { tables } = reader;
     // A creature animation's cycles are the same pose in every direction, so more than one of them is the
     // same picture turned round - it shows the reader nothing the marker does not say. Everything else gets

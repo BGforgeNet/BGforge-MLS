@@ -9,14 +9,12 @@ import {
     LossReport,
     convertToIndexed,
     decodeBamV2,
-    encodeBamc,
     loadImage,
     isBamV2,
     isRgbaAnimation,
     needsFreshPages,
     parsePal,
     readBamV2Structure,
-    serializeBamV1,
     serializeBamV2,
     serializeFrm,
     serializePal,
@@ -27,6 +25,13 @@ import {
     freeFrmPixels,
     cloneImageAnimation,
     frmPacketView,
+    openBamLazy,
+    prepareBamPixels,
+    freeBamPixels,
+    cloneBamAnimation,
+    bamPacketView,
+    writeBamLazy,
+    serializeBamCore,
 } from "@bgforge/image";
 import type { DocumentBackup } from "./backup";
 import { chooseActivePalette } from "./sidecar";
@@ -48,9 +53,9 @@ function serializeIndexed(indexed: IndexedAnimation): Uint8Array {
         case "frm":
             return serializeFrm(indexed);
         case "bam":
-            return serializeBamV1(indexed);
+            return writeBamLazy(indexed, false) ?? serializeBamCore(indexed);
         case "bamc":
-            return encodeBamc(serializeBamV1(indexed));
+            return writeBamLazy(indexed, true) ?? serializeBamCore(indexed, true);
         /* v8 ignore start -- unreachable: the never narrowing makes a new IndexedSourceFormat a compile error here */
         default: {
             const unhandled: never = indexed.meta.sourceFormat;
@@ -61,6 +66,12 @@ function serializeIndexed(indexed: IndexedAnimation): Uint8Array {
 }
 
 const COLOUR_MODEL_MISMATCH = "replaceSequences: the incoming animation's colour model does not match the document's";
+
+function openEditable(bytes: Uint8Array, basename: string): IndexedAnimation {
+    if (/\.frm$/i.test(basename)) return openFrmLazy(bytes);
+    if (bytes[0] === 0x42 && bytes[1] === 0x41 && bytes[2] === 0x4d && !isBamV2(bytes)) return openBamLazy(bytes);
+    return loadImage(bytes, basename);
+}
 
 /**
  * Which MetaPatch fields this format actually writes to disk.
@@ -182,9 +193,15 @@ export class ImageDocumentModel {
     }
 
     static fromBytes(bytes: Uint8Array, basename: string, sidecarBytes?: Uint8Array): ImageDocumentModel {
-        const animation = /\.frm$/i.test(basename) ? openFrmLazy(bytes) : loadImage(bytes, basename);
-        const sidecarPalette = sidecarBytes !== undefined ? parsePal(sidecarBytes) : undefined;
-        return new ImageDocumentModel(animation, basename, sidecarPalette, sidecarBytes);
+        const animation = openEditable(bytes, basename);
+        try {
+            const sidecarPalette = sidecarBytes !== undefined ? parsePal(sidecarBytes) : undefined;
+            return new ImageDocumentModel(animation, basename, sidecarPalette, sidecarBytes);
+        } catch (error) {
+            freeFrmPixels(animation);
+            freeBamPixels(animation);
+            throw error;
+        }
     }
 
     // Restore an unsaved document from its hot-exit backup. The sidecar still comes from disk (a dirty
@@ -213,8 +230,14 @@ export class ImageDocumentModel {
     // via combineFrmDirections), so the byte-sniffing loadImage path is bypassed. basename is the
     // combined `<base>.frm` identity the editor should present and save to.
     static fromAnimation(animation: IndexedAnimation, basename: string, sidecarBytes?: Uint8Array): ImageDocumentModel {
-        const sidecarPalette = sidecarBytes !== undefined ? parsePal(sidecarBytes) : undefined;
-        return new ImageDocumentModel(animation, basename, sidecarPalette, sidecarBytes);
+        try {
+            const sidecarPalette = sidecarBytes !== undefined ? parsePal(sidecarBytes) : undefined;
+            return new ImageDocumentModel(animation, basename, sidecarPalette, sidecarBytes);
+        } catch (error) {
+            freeFrmPixels(animation);
+            freeBamPixels(animation);
+            throw error;
+        }
     }
 
     /**
@@ -302,8 +325,13 @@ export class ImageDocumentModel {
      * the rest on demand.
      */
     toView(options?: { include?: ReadonlySet<number> }): ModelAnimationView {
-        const direct = frmPacketView(this.animationValue, options?.include);
-        const packet = direct ? undefined : prepareFrmPixels(this.animationValue, options?.include);
+        const direct =
+            frmPacketView(this.animationValue, options?.include) ??
+            bamPacketView(this.animationValue, options?.include);
+        const packet = direct
+            ? undefined
+            : (prepareFrmPixels(this.animationValue, options?.include) ??
+              prepareBamPixels(this.animationValue, options?.include));
         const { frames, pixels } = direct ?? packFramePixels(this.animationValue.frames, options?.include, packet);
         // FRM sequences are built in header-direction order, so the sequence index selects its
         // dirOffsets entry; BAM/BAMC have none, so the anchor's direction shift is 0.
@@ -361,7 +389,7 @@ export class ImageDocumentModel {
     private snapshot(): DocumentSnapshot {
         prepareFrmPixels(this.animationValue);
         return {
-            animation: cloneImageAnimation(this.animationValue),
+            animation: cloneBamAnimation(this.animationValue) ?? cloneImageAnimation(this.animationValue),
             externalEnabled: this.externalEnabled,
             basePage: this.basePage,
         };
@@ -528,15 +556,13 @@ export class ImageDocumentModel {
     }
 
     reload(bytes: Uint8Array, sidecarBytes?: Uint8Array): void {
-        this.reloadAnimation(
-            /\.frm$/i.test(this.basename) ? openFrmLazy(bytes) : loadImage(bytes, this.basename),
-            sidecarBytes,
-        );
+        this.reloadAnimation(openEditable(bytes, this.basename), sidecarBytes);
     }
 
     // Reload from an already-combined animation (the FR-split path), skipping byte sniffing.
     reloadAnimation(animation: IndexedAnimation, sidecarBytes?: Uint8Array): void {
         freeFrmPixels(this.animationValue);
+        freeBamPixels(this.animationValue);
         this.animationValue = animation;
         this.sidecarSource = sidecarBytes === undefined ? undefined : new Uint8Array(sidecarBytes);
         this.setSidecar(sidecarBytes !== undefined ? parsePal(sidecarBytes) : undefined);
@@ -546,5 +572,6 @@ export class ImageDocumentModel {
 
     dispose(): void {
         freeFrmPixels(this.animationValue);
+        freeBamPixels(this.animationValue);
     }
 }

@@ -1,6 +1,6 @@
 import type * as vscode from "vscode";
 import { engineForFlavour, type IeScriptStyle, type TwoDaTable } from "@bgforge/binary";
-import { parseGradientTable, type Rgba } from "@bgforge/image";
+import { parseGradientCore as parseGradientTable, type Rgba } from "@bgforge/image";
 import { errorText } from "@bgforge/shared/error-text";
 import type { BcsNaming } from "../bcs-editor/document";
 import { bcsEngineForScriptStyle, compileSymbolsFrom } from "@bgforge/bcs";

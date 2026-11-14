@@ -59,11 +59,15 @@ export interface Core {
     imageFrmSource(bytes: Uint8Array): number;
     imageOpen(
         bytes: Uint8Array,
-        format: "frm" | "pal" | "png" | "directory" | "fallout-palette",
+        format: "frm" | "pal" | "png" | "directory" | "fallout-palette" | "bam" | "bmp",
     ): Outcome<ImageMetadata>;
     imageCreate(bytes: Uint8Array, options: ImageEncode): ImageMetadata;
     imageFrames(handle: number, indices: readonly number[], knownRevision?: number): Uint8Array;
     imageCall<T>(handle: number, operation: ImageOperation): T;
+    imageData(
+        handle: number,
+        operation: { readonly op: "raw-frame"; readonly index: number } | { readonly op: "inner-bytes" },
+    ): Uint8Array;
     imageBytes(handle: number): Uint8Array;
     imageFree(handle: number): void;
     imageEncode(bytes: Uint8Array, options: ImageEncode): Uint8Array;
@@ -195,6 +199,11 @@ function parseJson<T>(out: Uint8Array): T {
 
 function imageMetadata(reply: Uint8Array): ImageMetadata {
     if (
+        reply.length >= 4 &&
+        new DataView(reply.buffer, reply.byteOffset, reply.byteLength).getUint32(0, true) === 0x31544d42
+    )
+        return bamMetadata(reply);
+    if (
         reply.length < 4 ||
         new DataView(reply.buffer, reply.byteOffset, reply.byteLength).getUint32(0, true) !== 0x31544d46
     )
@@ -244,6 +253,51 @@ function imageMetadata(reply: Uint8Array): ImageMetadata {
         sequences,
         paletteRevision: 0,
         diagnostics: word(24) ? parseJson<ImageMetadata["diagnostics"]>(out.subarray(cursor, cursor + word(24))) : [],
+    };
+}
+function bamMetadata(reply: Uint8Array): ImageMetadata {
+    const out = new Uint8Array(reply);
+    const view = new DataView(out.buffer);
+    const word = (at: number): number => view.getUint32(at, true);
+    if (word(4) !== 1 || word(36) !== 28) throw new Error("Unsupported BAM table packet version or stride");
+    const cycleCount = word(16);
+    const frameCount = word(12);
+    let cursor = 44 + frameCount * 28 + cycleCount * 4;
+    const sequences = Array.from({ length: cycleCount }, (_, i) =>
+        Array.from({ length: word(44 + frameCount * 28 + i * 4) }, () => {
+            const index = word(cursor);
+            cursor += 4;
+            return index;
+        }),
+    );
+    return {
+        handle: word(8),
+        format: "bam",
+        model: "indexed",
+        fps: 15,
+        transparentIndex: word(20),
+        compressed: word(24) !== 0,
+        paletteRevision: word(28),
+        frameEntryOffset: word(40),
+        frameTable: new DataView(out.buffer, 44, frameCount * 28),
+        get frames() {
+            const frames = Array.from({ length: frameCount }, (_, i) => {
+                const at = 44 + i * 28;
+                return {
+                    width: word(at),
+                    height: word(at + 4),
+                    offsetX: view.getInt32(at + 8, true),
+                    offsetY: view.getInt32(at + 12, true),
+                    readable: word(at + 16) !== 0,
+                    start: word(at + 20),
+                    rleEncoded: word(at + 24) !== 0,
+                };
+            });
+            Object.defineProperty(this, "frames", { value: frames, enumerable: true });
+            return frames;
+        },
+        sequences,
+        diagnostics: word(32) ? parseJson<ImageMetadata["diagnostics"]>(out.subarray(cursor, cursor + word(32))) : [],
     };
 }
 
@@ -388,7 +442,7 @@ export function createCore(exports: CoreExports): Core {
                     exports.image_open_owned(
                         p,
                         n,
-                        { frm: 1, pal: 2, png: 3, directory: 4, "fallout-palette": 5 }[format],
+                        { frm: 1, pal: 2, png: 3, directory: 4, "fallout-palette": 5, bam: 7, bmp: 8 }[format],
                     ),
                 imageMetadata,
                 true,
@@ -407,6 +461,8 @@ export function createCore(exports: CoreExports): Core {
         },
         imageCall: <T>(handle: number, operation: ImageOperation): T =>
             unwrap(callJson<T>([JSON.stringify(operation)], (p, n) => exports.image_call(handle, p, n))),
+        imageData: (handle, operation) =>
+            unwrap(call([JSON.stringify(operation)], (p, n) => exports.image_call(handle, p, n))),
         imageBytes: (handle) =>
             unwrap(call([JSON.stringify({ op: "bytes" })], (p, n) => exports.image_call(handle, p, n))),
         imageFree: (handle) => {

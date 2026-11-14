@@ -110,30 +110,30 @@ Everything it offers travels over standard LSP methods, so nothing it does depen
 Top-level directories. Where a package has its own README, `AGENTS.md` or `INTERNALS.md`, that describes its
 modules.
 
-| Directory                            | Contents                                                                                                                                   |
-| ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| `client/`                            | VS Code extension client: one directory per feature under `client/src/`, each with a `webview/` where it has a UI                          |
-| `server/`                            | LSP server - see [server/INTERNALS.md](../server/INTERNALS.md); `server/data/` holds the YAML engine data                                  |
-| `binary/`                            | `@bgforge/binary`: binary format parsers, the game archive layer, `fgbin` - see [binary/INTERNALS.md](../binary/INTERNALS.md)              |
-| `binary-editor/`                     | `@bgforge/binary-editor`: layout layer between parsed records and the editor webview - see [AGENTS.md](../binary-editor/AGENTS.md)         |
-| `format/`                            | `@bgforge/format`: formatters + `fgfmt` - see [format/README.md](../format/README.md)                                                      |
-| `image/`                             | `@bgforge/image`: Rust image adapters, BAM codecs and image UI models - see [image/README.md](../image/README.md)                          |
-| `animation/`                         | `@bgforge/animation`: IE animation-set resolution and conversion - see [animation/README.md](../animation/README.md)                       |
-| `compilers/`                         | `ssl`, `tssl`, `bcs` - see [compilers/README.md](../compilers/README.md)                                                                   |
-| `transpilers/`                       | `@bgforge/transpile` + `fgtp`, over the private `tbaf`, `td` and `common` packages - see [transpilers/README.md](../transpilers/README.md) |
-| `crates/`                            | Rust workspace (root `Cargo.toml`), one crate per directory; gated by `scripts/core-gate.sh`                                               |
-| `mods/`                              | Mod scripts over the core's generated API and the text passes of `host.ts`; `run-mod.ts` runs one as a WeiDU component's command           |
-| `shared/`                            | `@bgforge/shared` (private): parser management, the dialog model, protocol ids, syntax-type enums, CLI helpers                             |
-| `plugins/`                           | TypeScript Language Service plugins (`tssl-plugin`, `td-plugin`)                                                                           |
-| `grammars/`                          | Tree-sitter grammars - see [grammars/README.md](../grammars/README.md)                                                                     |
-| `syntaxes/`                          | TextMate grammars - see [syntaxes/README.md](../syntaxes/README.md)                                                                        |
-| `editors/`                           | Hand-written editor syntax inputs, merged with generated output by `scripts/build-editors.sh`                                              |
-| `language-configurations/`           | VS Code language settings (brackets, comments, indent)                                                                                     |
-| `themes/`, `snippets/`, `resources/` | Colour and icon themes, code snippets, extension icon                                                                                      |
-| `scripts/`                           | Build, test and data-generation scripts - see [scripts/README.md](../scripts/README.md)                                                    |
-| `actions/`                           | Reusable composite GitHub Actions - see [actions/README.md](../actions/README.md)                                                          |
-| `external/`                          | Real game and mod files for tests (gitignored, restored by `pnpm test:external`)                                                           |
-| `docs/`                              | Project documentation - see [docs/README.md](README.md)                                                                                    |
+| Directory                            | Contents                                                                                                                                           |
+| ------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `client/`                            | VS Code extension client: one directory per feature under `client/src/`, each with a `webview/` where it has a UI                                  |
+| `server/`                            | LSP server - see [server/INTERNALS.md](../server/INTERNALS.md); `server/data/` holds the YAML engine data                                          |
+| `binary/`                            | `@bgforge/binary`: binary format parsers, the game archive layer, `fgbin` - see [binary/INTERNALS.md](../binary/INTERNALS.md)                      |
+| `binary-editor/`                     | `@bgforge/binary-editor`: layout layer between parsed records and the editor webview - see [AGENTS.md](../binary-editor/AGENTS.md)                 |
+| `format/`                            | `@bgforge/format`: formatters + `fgfmt` - see [format/README.md](../format/README.md)                                                              |
+| `image/`                             | `@bgforge/image`: Rust image adapters and image UI models, with retained TypeScript codec entry points - see [image/README.md](../image/README.md) |
+| `animation/`                         | `@bgforge/animation`: IE animation-set resolution and conversion - see [animation/README.md](../animation/README.md)                               |
+| `compilers/`                         | `ssl`, `tssl`, `bcs` - see [compilers/README.md](../compilers/README.md)                                                                           |
+| `transpilers/`                       | `@bgforge/transpile` + `fgtp`, over the private `tbaf`, `td` and `common` packages - see [transpilers/README.md](../transpilers/README.md)         |
+| `crates/`                            | Rust workspace (root `Cargo.toml`), one crate per directory; gated by `scripts/core-gate.sh`                                                       |
+| `mods/`                              | Mod scripts over the core's generated API and the text passes of `host.ts`; `run-mod.ts` runs one as a WeiDU component's command                   |
+| `shared/`                            | `@bgforge/shared` (private): parser management, the dialog model, protocol ids, syntax-type enums, CLI helpers                                     |
+| `plugins/`                           | TypeScript Language Service plugins (`tssl-plugin`, `td-plugin`)                                                                                   |
+| `grammars/`                          | Tree-sitter grammars - see [grammars/README.md](../grammars/README.md)                                                                             |
+| `syntaxes/`                          | TextMate grammars - see [syntaxes/README.md](../syntaxes/README.md)                                                                                |
+| `editors/`                           | Hand-written editor syntax inputs, merged with generated output by `scripts/build-editors.sh`                                                      |
+| `language-configurations/`           | VS Code language settings (brackets, comments, indent)                                                                                             |
+| `themes/`, `snippets/`, `resources/` | Colour and icon themes, code snippets, extension icon                                                                                              |
+| `scripts/`                           | Build, test and data-generation scripts - see [scripts/README.md](../scripts/README.md)                                                            |
+| `actions/`                           | Reusable composite GitHub Actions - see [actions/README.md](../actions/README.md)                                                                  |
+| `external/`                          | Real game and mod files for tests (gitignored, restored by `pnpm test:external`)                                                                   |
+| `docs/`                              | Project documentation - see [docs/README.md](README.md)                                                                                            |
 
 The feature directories under `client/src/` that shape the rest of this page: `binary-editor/`, `dialog-editor/`
 (source dialogs and compiled `.dlg`), `image-editor/` (the animation editor, viewType `bgforge.animationEditor`),

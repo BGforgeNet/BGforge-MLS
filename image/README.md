@@ -21,6 +21,19 @@ PNG supports non-interlaced 8-bit indexed and RGBA images. Other depths, colour 
 unsupported pixel projections. APNG is export-only. The v1 manifest keys and frame filenames are unchanged.
 TypeScript PNG encoding remains available to BAM thumbnails; the FRM thumbnail path uses the core.
 
+The image editor's BAM v1/BAMC path, BMP previews and replacement palettes, and creature colours use
+`crates/image-ie` through the same boundary. BAM sources retain their tables and one inflated BAMC
+payload until disposal. The host reads geometry from an owned binary table packet and requests selected
+frames in one pixel packet. Full materialization is deferred until editing or interchange needs it.
+Pair composition and splitting also use the core; direction labels remain part of the shared image model.
+
+BMP decoding supports uncompressed 4/8/24/32-bit pixels and 32-bit bitfields. Unsupported pixel variants
+open with diagnostics; an accessible indexed palette remains available independently. The host selects
+each install's MPALETTE resource. The core decodes its gradient rows and applies the seven colour ranges.
+Unchanged BAM saves retain all source bytes, including compressed wrappers and invalid references.
+Edited output validates its frame references and representable fields. The TypeScript codec entry points
+remain available for animation conversion and other existing callers.
+
 ## Entry points
 
 `src/index.ts` is the export list and the source of truth. It holds the parsers and serialisers per format

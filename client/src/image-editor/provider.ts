@@ -1,6 +1,6 @@
 import * as path from "path";
 import * as vscode from "vscode";
-import { type Rgba, applyCreatureColors, isRgbaAnimation, prepareFrmPixels } from "@bgforge/image";
+import { type Rgba, applyCreatureCore as applyCreatureColors, isRgbaAnimation, prepareFrmPixels } from "@bgforge/image";
 import type { CreatureEntry } from "../ie-resources/creature-index";
 import { backupHandle, warnBackupUnreadable } from "../hot-exit-backup";
 import { SHARED_TILES_CSS, buildSharedWebviewHtml, sharedWebviewRoots } from "../webview-html";

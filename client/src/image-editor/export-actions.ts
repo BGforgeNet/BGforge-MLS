@@ -6,11 +6,10 @@ import {
     convertToIndexed,
     convertToRgba,
     DEFAULT_FALLOUT_PALETTE,
-    encodeBamc,
     exportApngPerDirection,
     exportPngDirectory,
     type FrmConvertOpts,
-    serializeBamV1,
+    serializeBamCore,
     serializeFrm,
     serializePal,
     type IndexedAnimation,
@@ -64,8 +63,7 @@ function palettesEqual(a: Rgba[], b: Rgba[]): boolean {
  * Convert and serialize in ONE switch, with a `never` default so a new target is a compile error
  * here rather than a silent fall-through - the two used to be separate decisions over two different
  * target vocabularies, which meant collapsing three targets to two and re-expanding them a line later.
- * `bamc` is the compressed on-disk encoding of `bam`: it converts identically, then encodeBamc wraps
- * the serialized BAM V1.
+ * `bamc` is the compressed on-disk encoding of `bam`: both use the same conversion before encoding.
  */
 function convertAndSerialize(
     anim: IndexedAnimation,
@@ -79,11 +77,11 @@ function convertAndSerialize(
         }
         case "bam": {
             const { animation, report } = convertToBam(anim);
-            return { animation, report, bytes: serializeBamV1(animation) };
+            return { animation, report, bytes: serializeBamCore(animation) };
         }
         case "bamc": {
             const { animation, report } = convertToBam(anim);
-            return { animation, report, bytes: encodeBamc(serializeBamV1(animation)) };
+            return { animation, report, bytes: serializeBamCore(animation, true) };
         }
         /* v8 ignore start -- unreachable: the never narrowing makes a new target a compile error here */
         default: {
