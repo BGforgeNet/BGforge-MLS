@@ -25,7 +25,7 @@ test("packaging removes generated bundles and preserves data and unrelated files
     ])
         fs.writeFileSync(path.join(output, name), "keep data");
     fs.writeFileSync(path.join(output, "sslc-emscripten-noderawfs/package.json"), "{}");
-    cleanServerOutput(root);
+    expect(() => cleanServerOutput(root)).toThrow(/Unexpected.*notes.txt/);
     expect(fs.readdirSync(output).sort()).toEqual(["completion.test.json", "notes.txt"]);
     expect(fs.readFileSync(path.join(output, "completion.test.json"), "utf8")).toBe("keep data");
 });
