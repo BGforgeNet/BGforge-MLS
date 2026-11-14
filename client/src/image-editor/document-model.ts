@@ -26,6 +26,7 @@ import {
     prepareFrmPixels,
     freeFrmPixels,
     cloneImageAnimation,
+    frmPacketView,
 } from "@bgforge/image";
 import type { DocumentBackup } from "./backup";
 import { chooseActivePalette } from "./sidecar";
@@ -288,7 +289,7 @@ export class ImageDocumentModel {
     private activePalette(indexed: IndexedAnimation): Rgba[] {
         return chooseActivePalette({
             sourceFormat: indexed.meta.sourceFormat,
-            embedded: indexed.palette,
+            embedded: indexed.meta.sourceFormat === "frm" ? DEFAULT_FALLOUT_PALETTE : indexed.palette,
             sidecar: this.sidecarPalette,
             externalEnabled: this.externalEnabled,
             ...(this.declaredPalette === undefined ? {} : { declared: this.declaredPalette }),
@@ -301,8 +302,9 @@ export class ImageDocumentModel {
      * the rest on demand.
      */
     toView(options?: { include?: ReadonlySet<number> }): ModelAnimationView {
-        const packet = prepareFrmPixels(this.animationValue, options?.include);
-        const { frames, pixels } = packFramePixels(this.animationValue.frames, options?.include, packet);
+        const direct = frmPacketView(this.animationValue, options?.include);
+        const packet = direct ? undefined : prepareFrmPixels(this.animationValue, options?.include);
+        const { frames, pixels } = direct ?? packFramePixels(this.animationValue.frames, options?.include, packet);
         // FRM sequences are built in header-direction order, so the sequence index selects its
         // dirOffsets entry; BAM/BAMC have none, so the anchor's direction shift is 0.
         const { dirOffsetsX, dirOffsetsY } = this.animationValue.meta;

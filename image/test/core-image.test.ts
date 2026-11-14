@@ -25,6 +25,18 @@ function hex(file: string): Uint8Array {
 }
 const vector = hex("aliased-tail.frm.hex");
 describe("owned image boundary", () => {
+    it("retains table geometry after subsequent core output replaces its scratch buffer", () => {
+        const metadata = openImage(vector, "frm");
+        try {
+            const large = openImage(new Uint8Array(32 * 1024 * 1024), "pal");
+            defaultCore().imageFree(large.handle);
+            const packet = defaultCore().imageFrames(metadata.handle, [0]);
+            expect(metadata.frames[0]).toMatchObject({ width: 2, height: 1, offsetX: -2, offsetY: 0 });
+            expect(packetFrames(packet)[0]?.pixels).toEqual(new Uint8Array([7, 9]));
+        } finally {
+            defaultCore().imageFree(metadata.handle);
+        }
+    });
     it("combines split tables without fetching pixels and batches the first view after freeing inputs", () => {
         const spy = vi.spyOn(defaultCore(), "imageFrames");
         const animation = combineFrmLazy([vector, vector, vector, vector, vector, vector]);

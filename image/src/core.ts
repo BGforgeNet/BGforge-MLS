@@ -282,6 +282,8 @@ interface LazyFrm {
     metadata: ImageMetadata;
     cache: Map<number, Frame>;
     active: boolean;
+    materialized: boolean;
+    packet?: { bytes: Uint8Array; indices: number[] };
 }
 const lazyFrames = new WeakMap<Animation, LazyFrm>();
 const pendingFrames = new WeakMap<Frame, { animation: Animation; index: number; state: LazyFrm }>();
@@ -313,16 +315,66 @@ export function openFrmLazy(bytes: Uint8Array): IndexedAnimation {
             Object.defineProperty(this, "bytes", { value: owned });
             return owned;
         },
-        shape: shape(animation),
-        spans: metadata.frames.map((f) => [f.start ?? 0, f.length ?? 0]),
+        get shape() {
+            const value = JSON.stringify({
+                meta: [
+                    metadata.fps ?? 0,
+                    metadata.actionFrame ?? 0,
+                    4,
+                    metadata.directionX ?? [0, 0, 0, 0, 0, 0],
+                    metadata.directionY ?? [0, 0, 0, 0, 0, 0],
+                ],
+                sequences: metadata.sequences,
+                frames: metadata.frames.map((f) => [f.width, f.height, f.offsetX, f.offsetY]),
+            });
+            Object.defineProperty(this, "shape", { value });
+            return value;
+        },
+        get spans(): [number, number][] {
+            const value: [number, number][] = metadata.frames.map((f) => [f.start ?? 0, f.length ?? 0]);
+            Object.defineProperty(this, "spans", { value });
+            return value;
+        },
     });
     return animation;
 }
 function lazyFrmAnimation(metadata: ImageMetadata): IndexedAnimation {
-    const state: LazyFrm = { metadata, cache: new Map(), active: true };
+    const state: LazyFrm = {
+        metadata,
+        active: true,
+        materialized: false,
+        get cache() {
+            const value = new Map<number, Frame>();
+            Object.defineProperty(this, "cache", { value });
+            return value;
+        },
+    };
     const animation: IndexedAnimation = {
-        palette: emptyPalette(),
-        frames: [],
+        get palette() {
+            const value = emptyPalette();
+            Object.defineProperty(this, "palette", { value, writable: true, configurable: true, enumerable: true });
+            return value;
+        },
+        get frames() {
+            const frames = metadata.frames.map((f, index) => {
+                const frame = new LazyFrmFrame(f.width, f.height, f.offsetX, f.offsetY);
+                pendingFrames.set(frame, { animation, index, state });
+                return frame;
+            });
+            Object.defineProperty(animation, "frames", {
+                value: frames,
+                writable: true,
+                configurable: true,
+                enumerable: true,
+            });
+            state.materialized = true;
+            const packet = state.packet;
+            if (packet) {
+                installFrmPixels(animation, state, packet.indices, packet.bytes);
+                delete state.packet;
+            }
+            return frames;
+        },
         sequences: metadata.sequences.map((refs, i) => ({ frameRefs: [...refs], facing: FRM_FACINGS[i] ?? "none" })),
         meta: {
             sourceFormat: "frm",
@@ -335,33 +387,88 @@ function lazyFrmAnimation(metadata: ImageMetadata): IndexedAnimation {
         },
     };
     lazyFrames.set(animation, state);
-    animation.frames = metadata.frames.map((f, index) => {
-        const frame = new LazyFrmFrame(f.width, f.height, f.offsetX, f.offsetY);
-        pendingFrames.set(frame, { animation, index, state });
-        return frame;
-    });
     return animation;
+}
+
+/** Builds wire geometry and spans without constructing editable frames. */
+export function frmPacketView(
+    animation: Animation,
+    include?: ReadonlySet<number>,
+):
+    | {
+          frames: {
+              width: number;
+              height: number;
+              offsetX: number;
+              offsetY: number;
+              span?: { start: number; length: number };
+          }[];
+          pixels: ArrayBuffer;
+      }
+    | undefined {
+    const state = lazyFrames.get(animation);
+    const table = state?.metadata.frameTable;
+    if (!state?.active || state.materialized || !table) return;
+    const count = table.byteLength / 28;
+    const indices = include
+        ? [...include].filter((i) => Number.isInteger(i) && i >= 0 && i < count)
+        : Array.from({ length: count }, (_, i) => i);
+    const packet = defaultCore().imageFrames(state.metadata.handle, indices);
+    state.packet = { bytes: packet, indices };
+    const frames: {
+        width: number;
+        height: number;
+        offsetX: number;
+        offsetY: number;
+        span?: { start: number; length: number };
+    }[] = Array.from({ length: count }, (_, i) => {
+        const at = i * 28;
+        return {
+            width: table.getUint32(at, true),
+            height: table.getUint32(at + 4, true),
+            offsetX: table.getInt32(at + 8, true),
+            offsetY: table.getInt32(at + 12, true),
+        };
+    });
+    const spans = new DataView(packet.buffer, packet.byteOffset, packet.byteLength);
+    indices.forEach((index, i) => {
+        if (!spans.getUint32(32 + i * 40 + 28, true)) throw new Error(`Frame ${index} is unreadable`);
+        frames[index]!.span = {
+            start: packet.byteOffset + spans.getUint32(32 + i * 40 + 32, true),
+            length: spans.getUint32(32 + i * 40 + 36, true),
+        };
+    });
+    if (!(packet.buffer instanceof ArrayBuffer)) throw new Error("Expected an owned image buffer");
+    return { frames, pixels: packet.buffer };
+}
+
+function installFrmPixels(animation: Animation, state: LazyFrm, indices: number[], packet: Uint8Array): void {
+    const decoded = packetFrames(packet);
+    indices.forEach((index, i) => {
+        const frame = decoded[i];
+        const target = animation.frames[index];
+        if (frame && target) {
+            state.cache.set(index, frame);
+            Object.defineProperties(target, {
+                pixels: { value: frame.pixels, writable: true, configurable: true, enumerable: true },
+                rawEncoding: { value: frame.pixels, writable: true, configurable: true, enumerable: true },
+            });
+            pendingFrames.delete(target);
+        }
+    });
 }
 export function prepareFrmPixels(animation: Animation, include?: ReadonlySet<number>): Uint8Array | undefined {
     const state = lazyFrames.get(animation);
     if (!state || !state.active) return;
-    const indices = [...(include ?? animation.frames.keys())].filter((i) => !state.cache.has(i));
+    // Access installs the retained packet before deciding which indices still need a core call.
+    const frames = animation.frames;
+    const indices = [...(include ?? frames.keys())].filter(
+        (i) => Number.isInteger(i) && i >= 0 && i < frames.length && !state.cache.has(i),
+    );
     let packet: Uint8Array | undefined;
     if (indices.length) {
         packet = defaultCore().imageFrames(state.metadata.handle, indices);
-        const decoded = packetFrames(packet);
-        indices.forEach((index, i) => {
-            const frame = decoded[i];
-            const target = animation.frames[index];
-            if (frame && target) {
-                state.cache.set(index, frame);
-                Object.defineProperties(target, {
-                    pixels: { value: frame.pixels, writable: true, configurable: true, enumerable: true },
-                    rawEncoding: { value: frame.pixels, writable: true, configurable: true, enumerable: true },
-                });
-                pendingFrames.delete(target);
-            }
-        });
+        installFrmPixels(animation, state, indices, packet);
     }
     if (state.cache.size === animation.frames.length) {
         // The source snapshot must survive the handle when all frames have been materialized.

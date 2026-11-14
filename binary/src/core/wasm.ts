@@ -193,25 +193,32 @@ function parseJson<T>(out: Uint8Array): T {
     return JSON.parse(decoder.decode(out)) as T;
 }
 
-function imageMetadata(out: Uint8Array): ImageMetadata {
-    const view = new DataView(out.buffer, out.byteOffset, out.byteLength);
-    if (out.length < 4 || view.getUint32(0, true) !== 0x31544d46) return parseJson<ImageMetadata>(out);
+function imageMetadata(reply: Uint8Array): ImageMetadata {
+    if (
+        reply.length < 4 ||
+        new DataView(reply.buffer, reply.byteOffset, reply.byteLength).getUint32(0, true) !== 0x31544d46
+    )
+        return parseJson<ImageMetadata>(reply);
+    // Lazy tables must outlive the output allocation and any later growth of module memory.
+    const out = new Uint8Array(reply);
+    const view = new DataView(out.buffer);
     if (view.getUint32(4, true) !== 1) throw new Error("Unsupported FRM table packet version");
     const word = (at: number): number => view.getUint32(at, true);
     const signed = (at: number): number => view.getInt32(at, true);
     const frameCount = word(20);
-    const frames = Array.from({ length: frameCount }, (_, i) => {
-        const at = 100 + i * 28;
-        return {
-            width: word(at),
-            height: word(at + 4),
-            offsetX: signed(at + 8),
-            offsetY: signed(at + 12),
-            readable: word(at + 16) !== 0,
-            start: word(at + 20),
-            length: word(at + 24),
-        };
-    });
+    const readFrames = () =>
+        Array.from({ length: frameCount }, (_, i) => {
+            const at = 100 + i * 28;
+            return {
+                width: word(at),
+                height: word(at + 4),
+                offsetX: signed(at + 8),
+                offsetY: signed(at + 12),
+                readable: word(at + 16) !== 0,
+                start: word(at + 20),
+                length: word(at + 24),
+            };
+        });
     let cursor = 100 + frameCount * 28;
     const sequences = Array.from({ length: 6 }, (_, d) =>
         Array.from({ length: word(28 + d * 4) }, () => {
@@ -228,7 +235,12 @@ function imageMetadata(out: Uint8Array): ImageMetadata {
         actionFrame: word(16),
         directionX: Array.from({ length: 6 }, (_, i) => signed(52 + i * 4)),
         directionY: Array.from({ length: 6 }, (_, i) => signed(76 + i * 4)),
-        frames,
+        frameTable: new DataView(out.buffer, out.byteOffset + 100, frameCount * 28),
+        get frames() {
+            const frames = readFrames();
+            Object.defineProperty(this, "frames", { value: frames, enumerable: true });
+            return frames;
+        },
         sequences,
         paletteRevision: 0,
         diagnostics: word(24) ? parseJson<ImageMetadata["diagnostics"]>(out.subarray(cursor, cursor + word(24))) : [],

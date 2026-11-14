@@ -933,6 +933,7 @@
         "onLanguage:weidu-ssl",
         "onLanguage:weidu-tp2",
         "onLanguage:weidu-tra",
+        "onStartupFinished",
         "onView:bgforge.ieResources",
         "onWebviewPanel:bgforge.gallery",
         "workspaceContains:**/*.tbaf",

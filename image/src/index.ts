@@ -34,7 +34,14 @@ export { composeParts, cycleDrawsArt, drawsCycle } from "./model/compose-parts.t
 export { readBmpPalette, readBmpRgba } from "./bmp/parse.ts";
 export { parseFrm } from "./frm/parse.ts";
 export { firstFrmFrame, indexedPngCore } from "./core.ts";
-export { openFrmLazy, combineFrmLazy, prepareFrmPixels, freeFrmPixels, cloneImageAnimation } from "./core.ts";
+export {
+    openFrmLazy,
+    combineFrmLazy,
+    prepareFrmPixels,
+    freeFrmPixels,
+    cloneImageAnimation,
+    frmPacketView,
+} from "./core.ts";
 export { serializeFrm } from "./frm/serialize.ts";
 export { combineFrmDirections } from "./frm/combine.ts";
 export { splitFrmDirections } from "./frm/split.ts";

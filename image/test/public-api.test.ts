@@ -51,6 +51,7 @@ const REQUIRED_VALUE_EXPORTS = [
     "openFrmLazy",
     "prepareFrmPixels",
     "freeFrmPixels",
+    "frmPacketView",
     "firstFrmFrame",
     "indexedPngCore",
     "serializeFrm",

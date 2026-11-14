@@ -1,5 +1,7 @@
 /** Image handle metadata contains tables only. Pixel and palette data use the owned IMG1 packet. */
 export interface ImageMetadata {
+    /** Owned FMT1 geometry, seven little-endian words per frame. */
+    readonly frameTable?: DataView;
     readonly handle: number;
     readonly format: "frm" | "pal" | "png";
     readonly model: "indexed" | "rgba" | null;

@@ -15,6 +15,41 @@ function model(): ImageDocumentModel {
 }
 
 describe("a view built for a subset of frames", () => {
+    it("paints from the owned packet before editable frames are requested", () => {
+        const document = model();
+        try {
+            Object.defineProperty(document.animation, "frames", {
+                get() {
+                    throw new Error("editable frames requested");
+                },
+            });
+            const view = document.toView({ include: new Set([0]) });
+            expect(framePixels(view.pixels, view.frames[0]!)).toEqual(makeMiniFrm().frames[0]?.pixels);
+        } finally {
+            document.dispose();
+        }
+    });
+    it("retains painted pixels for edits and preserves unchanged source bytes", () => {
+        const bytes = serializeFrm(makeMiniFrm());
+        const document = ImageDocumentModel.fromBytes(bytes, "hero.frm");
+        try {
+            const view = document.toView({ include: new Set([0]) });
+            const frame = document.animation.frames[0];
+            const painted = view.frames[0];
+            if (!frame || !painted) throw new Error("fixture frame missing");
+            expect(frame.pixels.buffer).toBe(view.pixels);
+            expect(document.getBytes()).toEqual(bytes);
+            frame.pixels[0] = 42;
+            const saved = ImageDocumentModel.fromBytes(document.getBytes(), "hero.frm");
+            try {
+                expect(saved.animation.frames[0]?.pixels[0]).toBe(42);
+            } finally {
+                saved.dispose();
+            }
+        } finally {
+            document.dispose();
+        }
+    });
     it("carries geometry for every frame, so the layout can size tiles it has no pixels for", () => {
         const full = model().toView();
 

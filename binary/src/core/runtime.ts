@@ -47,8 +47,13 @@ export function defaultCore(): Core {
         if (!image.ok) throw new Error(image.diagnostics.map((d) => d.message).join("; "));
         try {
             loaded.imageFrames(image.value.handle, [0]);
-            const combined = loaded.imageCombine(Array.from({ length: 6 }, () => image.value.handle));
-            loaded.imageFree(combined.handle);
+            const source = loaded.imageFrmSource(frm);
+            try {
+                const combined = loaded.imageCombine(Array.from({ length: 6 }, () => source));
+                loaded.imageFree(combined.handle);
+            } finally {
+                loaded.imageFree(source);
+            }
         } finally {
             loaded.imageFree(image.value.handle);
         }
