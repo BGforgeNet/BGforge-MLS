@@ -4,12 +4,13 @@ import type { AnimationSet } from "./animation-index";
 import type { SchemeMember } from "./animation-schemes/members";
 
 interface Inventory {
-    names: ReadonlySet<string>;
-    available: WeakMap<AnimationSet, Map<number, readonly string[]>>;
+    names: () => readonly string[];
+    /** Resource truth can change while the game stays open; only the native lookup names are cached. */
+    probes: WeakMap<AnimationSet, Map<number, readonly string[]>>;
 }
 const inventories = new WeakMap<(name: string) => boolean, Inventory>();
-export function registerInventory(exists: (name: string) => boolean, names: readonly string[]): void {
-    inventories.set(exists, { names: new Set(names), available: new WeakMap() });
+export function registerInventory(exists: (name: string) => boolean, names: () => readonly string[]): void {
+    inventories.set(exists, { names, probes: new WeakMap() });
 }
 
 export function wireSet(set: AnimationSet) {
@@ -36,7 +37,7 @@ export function previewResrefs(
     return defaultCore()
         .animationCall<(string | null)[]>(new TextEncoder().encode(JSON.stringify(sets.map((set) => wireSet(set)))), {
             op: "previews",
-            available: [...inventory.names],
+            available: inventory.names().filter((name) => exists(name)),
         })
         .map((name) => name ?? undefined);
 }
@@ -44,33 +45,31 @@ export function previewResrefs(
 export function resolveMembers(set: AnimationSet, armour: number, exists: (name: string) => boolean): Resolution {
     const bytes = new TextEncoder().encode(JSON.stringify(wireSet(set)));
     const inventory = inventories.get(exists);
-    const cached = inventory?.available.get(set)?.get(armour);
-    const available = new Set(cached);
-    const checked = new Set<string>();
+    const checked = new Set(inventory?.probes.get(set)?.get(armour));
+    const available = new Set([...checked].filter((name) => exists(name)));
     for (;;) {
         const result = defaultCore().animationCall<Resolution>(bytes, {
             op: "resolve-members",
             armour,
             available: [...available],
         });
-        if (cached !== undefined) return result;
         let changed = false;
         for (const name of result.probes) {
             if (checked.has(name)) continue;
             checked.add(name);
-            if (inventory === undefined ? exists(name) : inventory.names.has(name)) {
+            if (exists(name)) {
                 available.add(name);
                 changed = true;
             }
         }
         if (!changed) {
             if (inventory !== undefined) {
-                let levels = inventory.available.get(set);
+                let levels = inventory.probes.get(set);
                 if (levels === undefined) {
                     levels = new Map();
-                    inventory.available.set(set, levels);
+                    inventory.probes.set(set, levels);
                 }
-                levels.set(armour, [...available]);
+                levels.set(armour, [...checked]);
             }
             return result;
         }

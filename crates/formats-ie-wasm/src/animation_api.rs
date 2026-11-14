@@ -45,6 +45,8 @@ enum Operation {
     Previews {
         available: Vec<String>,
     },
+    #[serde(rename = "member-tables-v2")]
+    MemberTablesV2,
     SetManifest,
     Stances {
         available: Vec<String>,
@@ -123,6 +125,10 @@ struct Resource {
 pub(super) fn call(bytes: &[u8], options: &[u8]) -> Result<Vec<u8>, Failure> {
     let operation: Operation = super::parse(options, "animation options")?;
     match operation {
+        Operation::MemberTablesV2 => super::json(
+            &image_ie::animation_document::read_v2_tables(bytes.to_vec())
+                .map_err(|error| Failure::BadInput(error.to_string()))?,
+        ),
         Operation::Previews { available } => {
             let sets: Vec<animation_index::AnimationSet> = super::parse(bytes, "animation sets")?;
             let available: BTreeSet<_> = available.into_iter().collect();

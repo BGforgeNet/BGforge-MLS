@@ -17,6 +17,7 @@ export interface GameHandle {
     tlk: () => { get: (strref: number) => string | undefined } | undefined;
     canRead: (resref: string, type: string) => boolean;
     read: (resref: string, type: string) => Uint8Array;
+    /** Indexed entries can belong to missing archives; `canRead` determines current availability. */
     list: () => readonly { resref: string; ext: string | undefined }[];
 }
 

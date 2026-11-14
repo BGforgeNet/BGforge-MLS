@@ -85,7 +85,7 @@ for (const [install, dir] of [
             const sets = buildAnimationIndex(game!, tableForFlavour(game!.identity.flavour));
             const available = game!
                 .list()
-                .filter((ref) => ref.ext?.toLowerCase() === "bam")
+                .filter((ref) => ref.ext?.toLowerCase() === "bam" && game!.canRead(ref.resref, "bam"))
                 .map((ref) => ref.resref.toUpperCase());
             const unreadable = new Set<string>();
             let levels = 0;

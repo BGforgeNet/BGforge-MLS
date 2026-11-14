@@ -5,7 +5,7 @@
  * geometry helpers also serve the editor's document model.
  */
 import { defaultCore } from "@bgforge/binary/core";
-import { isBamV2, readBamV1Tables, readBamV2Structure } from "@bgforge/image";
+import { isBamV2, readBamV1Tables } from "@bgforge/image";
 import {
     type IeDirectionSlot,
     type IeScheme,
@@ -47,11 +47,11 @@ export function stanceIo(
         }
     };
     const exists = (resref: string) => game.canRead(resref, "bam");
-    if (game.list)
-        registerInventory(
-            exists,
-            game
-                .list()
+    const list = game.list;
+    if (list)
+        registerInventory(exists, () =>
+            list
+                .call(game)
                 .filter((ref) => ref.ext?.toLowerCase() === "bam")
                 .map((ref) => ref.resref.toUpperCase()),
         );
@@ -59,9 +59,15 @@ export function stanceIo(
         exists,
         read,
         skipped,
-        readPage: (page) => {
+        readPage: (page): Uint8Array | undefined => {
             const name = `MOS${String(page).padStart(4, "0")}`;
-            return game.canRead(name, "pvrz") ? game.read(name, "pvrz") : undefined;
+            if (!game.canRead(name, "pvrz")) return undefined;
+            try {
+                return game.read(name, "pvrz");
+            } catch (error) {
+                noteSkipped(skipped, resourceName(name, "pvrz"), error);
+                return undefined;
+            }
         },
     };
 }
@@ -189,15 +195,7 @@ export function setStances(set: AnimationSet, armour: number, io: StanceIo): Set
 
 export function memberTables(bytes: Uint8Array): PartTables {
     if (isBamV2(bytes)) {
-        const structure = readBamV2Structure(bytes);
-        return {
-            sequences: structure.cycles.map((cycle) => ({
-                frameRefs: Array.from({ length: cycle.frameCount }, (_, index) => cycle.frameStart + index),
-                facing: "none",
-            })),
-            frameCount: structure.frames.length,
-            frameAreas: structure.frames.map((frame) => frame.width * frame.height),
-        };
+        return defaultCore().animationCall(bytes, { op: "member-tables-v2" });
     }
     const { sequences, frameCount, frameAreas } = readBamV1Tables(bytes);
     return { sequences, frameCount, frameAreas };

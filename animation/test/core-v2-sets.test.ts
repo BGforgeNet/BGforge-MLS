@@ -1,4 +1,5 @@
 import { expect, it } from "vitest";
+import { defaultCore } from "@bgforge/binary/core";
 import { serializeBamV2, decodeBamV2Core, parseBamV1, type RgbaAnimation } from "@bgforge/image";
 import { readNeutralSetCore, convertSetCore } from "../src/core-set";
 import { writeNeutralSet } from "../src/neutral/write";
@@ -40,6 +41,15 @@ function fixture() {
     };
     return { encoded, pages, declaration, io };
 }
+
+it("projects compact v2 member tables without texture block records", () => {
+    const { encoded } = fixture();
+    expect(defaultCore().animationCall(encoded.bam, { op: "member-tables-v2" })).toEqual({
+        frameCount: 2,
+        frameAreas: [16, 16],
+        sequences: Array.from({ length: 8 }, () => ({ frameRefs: [0, 1], facing: "none" })),
+    });
+});
 
 it("opens RGBA members and direction rows through the public set facades", () => {
     const { declaration, io } = fixture();

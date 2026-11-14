@@ -8,6 +8,30 @@ use crate::{
 use image_core::{Animation, ColourModel, Error, animation_set::Facing};
 use std::collections::BTreeMap;
 
+/// Stance metadata without pixels, texture pages or texture block projections.
+pub fn read_v2_tables(bytes: Vec<u8>) -> Result<PartTables, Error> {
+    let source = BamV2::open(bytes)?;
+    Ok(PartTables {
+        frame_count: source.frames.len(),
+        frame_areas: source
+            .frames
+            .iter()
+            .map(|frame| usize::from(frame.width) * usize::from(frame.height))
+            .collect(),
+        sequences: source
+            .cycles
+            .iter()
+            .map(|cycle| {
+                let start = i64::from(cycle.frame_start);
+                Sequence {
+                    frame_refs: (start..start + i64::from(cycle.frame_count)).collect(),
+                    facing: Facing::None,
+                }
+            })
+            .collect(),
+    })
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum MemberDocument {
     Indexed(Bam),
