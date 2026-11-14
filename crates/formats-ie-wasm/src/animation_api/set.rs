@@ -139,6 +139,36 @@ fn pack_model(animation: &image_core::Animation) -> Result<Vec<u8>, Failure> {
     packet::pack(&records, animation.palette.as_ref(), 1, 0).map_err(|error| invalid(error.to_string()))
 }
 
+pub(super) fn compose_member(bytes: &[u8]) -> Result<Vec<u8>, Failure> {
+    #[derive(Deserialize)]
+    #[serde(deny_unknown_fields)]
+    struct ComposeInput {
+        files: Vec<FileInput>,
+        transparent: u8,
+    }
+    let packet = interchange::unpack_files(bytes).map_err(|error| invalid(error.to_string()))?;
+    let mut input: ComposeInput = super::super::parse(get(&packet, "set.json")?, "member models")?;
+    let models = input
+        .files
+        .iter_mut()
+        .map(|file| crate::image_api::model_payload(get(&packet, &file.key)?, &mut file.model))
+        .collect::<Result<Vec<_>, Failure>>()?;
+    let refs: Vec<_> = models.iter().collect();
+    let result =
+        image_core::set_composition::compose(&refs, input.transparent).map_err(|error| invalid(error.to_string()))?;
+    let Some(model) = result else {
+        return Ok(b"null".to_vec());
+    };
+    let output = BTreeMap::from([
+        ("pixels".into(), pack_model(&model)?),
+        (
+            "result.json".into(),
+            super::super::json(&serde_json::json!({ "model": model.model, "sequences": model.sequences }))?,
+        ),
+    ]);
+    interchange::pack_files(&output).map_err(|error| invalid(error.to_string()))
+}
+
 pub(super) fn read(bytes: &[u8], flavour: &str) -> Result<Vec<u8>, Failure> {
     let mut resources = interchange::unpack_files(bytes).map_err(|error| invalid(error.to_string()))?;
     let declaration: image_ie::animation_index::AnimationSet =

@@ -32,6 +32,48 @@ import { setMembers, type StanceIo } from "./set-stances";
 import { noteSkipped, resourceName } from "./skipped";
 import type { NeutralReadOptions } from "./neutral/read";
 
+/** Compose selected member models without placing pixel arrays in JSON. */
+export function composeSetMember(parts: readonly Animation[]): Animation | undefined {
+    const first = parts[0];
+    if (!first) return undefined;
+    if (parts.length === 1) return first;
+    const artifacts = new Map<string, Uint8Array>();
+    const files = parts.map((animation, index) => {
+        const input = modelInput(animation, "bam");
+        const key = `${index}.pixels`;
+        artifacts.set(key, input.bytes);
+        return { resref: String(index), key, model: input.options };
+    });
+    artifacts.set(
+        "set.json",
+        new TextEncoder().encode(
+            JSON.stringify({ files, transparent: isRgbaAnimation(first) ? 0 : (first.meta.transparentIndex ?? 0) }),
+        ),
+    );
+    const bytes = defaultCore().animationBytes(packArtifacts(artifacts), { op: "compose-member" });
+    if (bytes[0] === 110) return undefined;
+    const result = unpackArtifacts(bytes);
+    const packet = result.get("pixels");
+    const metadata = result.get("result.json");
+    if (!packet || !metadata) throw new Error("Member composition omitted its model");
+    // Native composition produces this metadata beside the packed model.
+    const header = JSON.parse(new TextDecoder().decode(metadata)) as {
+        model: "indexed" | "rgba";
+        sequences: number[][];
+    };
+    const common = {
+        frames: packetFrames(packet),
+        sequences: header.sequences.map((frameRefs) => ({ frameRefs, facing: "none" as const })),
+    };
+    return header.model === "rgba"
+        ? { ...common, colorModel: "rgba", meta: isRgbaAnimation(first) ? first.meta : { sourceFormat: "bamv2" } }
+        : {
+              ...common,
+              palette: packetPalette(packet) ?? [],
+              meta: isRgbaAnimation(first) ? { sourceFormat: "bam", transparentIndex: 0 } : first.meta,
+          };
+}
+
 interface NeutralReadHeader {
     identity: NeutralSet["identity"];
     variants: { armour?: number; files: string[]; actions: NeutralSet["variants"][number]["actions"] }[];

@@ -9,6 +9,12 @@
  * declared" instead of taking a plausible default for something the install never said.
  */
 
+import { defaultCore } from "@bgforge/binary/core";
+
+export function parseAnimationIni(bytes: Uint8Array): AnimationIni {
+    return defaultCore().animationCall(bytes, { op: "ini-read" });
+}
+
 export interface AnimationIni {
     /**
      * `[general] animation_type` - the install's own family number, written in HEX and not always digits:
@@ -121,7 +127,7 @@ function flag(value: string | undefined): boolean | undefined {
     return value === undefined ? undefined : value !== "0";
 }
 
-export function parseAnimationIni(bytes: Uint8Array): AnimationIni {
+export function parseAnimationIniTs(bytes: Uint8Array): AnimationIni {
     const values = new Map<string, string>();
     let section: string | undefined;
     let current = "";

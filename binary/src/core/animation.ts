@@ -29,6 +29,7 @@ export interface AnimationIniDeclaration {
     readonly newPalette?: string;
 }
 export type AnimationOperation =
+    | { readonly op: "compose-member" }
     | { readonly op: "neutral-read"; readonly flavour: string }
     | { readonly op: "neutral-write"; readonly pages: Readonly<Record<string, number>> }
     | {
@@ -40,6 +41,7 @@ export type AnimationOperation =
     | { readonly op: "ini-write"; readonly declaration: AnimationIniDeclaration }
     | { readonly op: "table"; readonly flavour: string }
     | { readonly op: "members"; readonly available: readonly string[] }
+    | { readonly op: "resolve-members"; readonly armour: number; readonly available: readonly string[] }
     | { readonly op: "set-manifest" }
     | { readonly op: "stances"; readonly available: readonly string[] }
     | {

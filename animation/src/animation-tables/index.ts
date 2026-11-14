@@ -9,6 +9,7 @@
 import { BG2_TABLE } from "./bg2";
 import { EFFECT_ROWS } from "./effects";
 import { animationTable, type AnimationTable } from "./table";
+import { defaultCore, type AnimationTableRow } from "@bgforge/binary/core";
 
 /**
  * The Enhanced Editions carry no CHARACTER table: they declare every avatar in their own INIs, so nothing
@@ -42,10 +43,33 @@ const EFFECTS: AnimationTable = animationTable(EFFECT_ROWS);
  *  carries these rows; they are listed here so the set reads as the family rather than as a remainder. */
 const EFFECT_FAMILY = new Set(["bg1", "totsc", "bg2", "tob", "bgt", "bgee", "sod", "bg2ee", "eet"]);
 
-export function tableForFlavour(flavour: string): AnimationTable | undefined {
+export function tableForFlavourTs(flavour: string): AnimationTable | undefined {
     const game = BY_FLAVOUR[flavour];
     if (game !== undefined) return game;
     return EFFECT_FAMILY.has(flavour) ? EFFECTS : undefined;
+}
+
+const tables = new Map<string, AnimationTable | undefined>();
+const sharedTables = new Map<string, AnimationTable>();
+export function tableForFlavour(flavour: string): AnimationTable | undefined {
+    if (tables.has(flavour)) return tables.get(flavour);
+    const rows = defaultCore().animationCall<[number, AnimationTableRow][] | null>(new Uint8Array(), {
+        op: "table",
+        flavour,
+    });
+    const key = JSON.stringify(rows);
+    let table = sharedTables.get(key);
+    if (rows !== null && table === undefined) {
+        table = new Map(
+            rows.map(([id, row]) => [
+                id,
+                { ...row, ...(row.splitBams ? { splitBams: true as const } : { splitBams: undefined }) },
+            ]),
+        );
+        sharedTables.set(key, table);
+    }
+    tables.set(flavour, table);
+    return table;
 }
 
 export { type AnimationTable, type TableAnimation } from "./table";

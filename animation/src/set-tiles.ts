@@ -7,6 +7,7 @@
 import { type AnimationSet, firstArmour, setTitle } from "./animation-index";
 import { characterMember } from "./animation-schemes/character";
 import { schemeMembers } from "./animation-schemes/members";
+import { resolveMembers } from "./core-members";
 
 /**
  * One animation set, as a tile.
@@ -32,13 +33,17 @@ export interface SetTile {
  * animation ships varies per animation, so the first NAME the layout can build is not the first FILE. Still
  * undefined where nothing resolves, which is what makes the tile say so rather than offer a dead link.
  */
-export function setPreviewResref(set: AnimationSet, exists: (resref: string) => boolean): string | undefined {
+export function setPreviewResrefTs(set: AnimationSet, exists: (resref: string) => boolean): string | undefined {
     if (set.scheme.kind === "character") {
         const armour = firstArmour(set);
         return armour === undefined ? undefined : characterMember(set, armour, { kind: "misc", detail: 1 }, exists);
     }
     if (set.layout === undefined) return undefined;
     return schemeMembers(set.layout, set.prefixByArmour.get(firstArmour(set) ?? 1), exists)[0]?.resref;
+}
+
+export function setPreviewResref(set: AnimationSet, exists: (resref: string) => boolean): string | undefined {
+    return resolveMembers(set, firstArmour(set) ?? 1, exists).preview ?? undefined;
 }
 
 /**

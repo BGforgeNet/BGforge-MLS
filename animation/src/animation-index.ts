@@ -21,6 +21,7 @@ import { coarseBands, declaredStride } from "./animation-schemes/bands";
 import type { GameHandle, GameSource } from "./game-handle";
 import { readIdsCodes } from "./ids-tables";
 import { type SkippedResource, noteSkipped, resourceName } from "./skipped";
+import { defaultCore, type AnimationResourceSpan } from "@bgforge/binary/core";
 
 /** Which of three ways this animation's files are named, so a tile can say what it cannot show. */
 export type AnimationScheme =
@@ -229,7 +230,7 @@ export function firstArmour(set: AnimationSet): number | undefined {
  * without it every id lists as undrawable. A shipped declaration always wins: the table is consulted only
  * where the install is silent, never to correct it.
  */
-export function buildAnimationIndex(
+export function buildAnimationIndexTs(
     game: GameHandle,
     table?: AnimationTable,
     skipped?: SkippedResource[],
@@ -293,6 +294,51 @@ export function buildAnimationIndex(
         });
     }
     return sets;
+}
+
+/** Pack declaration resources once; install lookup and resolver cache lifetime stay in the host. */
+export function buildAnimationIndex(
+    game: GameHandle,
+    table?: AnimationTable,
+    skipped?: SkippedResource[],
+): AnimationSet[] {
+    const chunks: Uint8Array[] = [];
+    const resources: AnimationResourceSpan[] = [];
+    let total = 0;
+    const add = (resref: string, extension: "ids" | "ini"): void => {
+        let bytes: Uint8Array | undefined;
+        if (game.canRead(resref, extension)) {
+            try {
+                bytes = game.read(resref, extension);
+            } catch (error) {
+                noteSkipped(skipped, resourceName(resref, extension), error);
+            }
+        }
+        resources.push({ resref, extension, start: total, length: bytes?.length ?? 0, readable: bytes !== undefined });
+        if (bytes !== undefined) {
+            chunks.push(bytes);
+            total += bytes.length;
+        }
+    };
+    add("ANISND", "ids");
+    add("ANIMATE", "ids");
+    for (const ref of game.list()) {
+        if (ref.ext?.toLowerCase() === "ini" && /^[0-9a-f]{1,4}$/i.test(ref.resref)) add(ref.resref, "ini");
+    }
+    const bytes = new Uint8Array(total);
+    let at = 0;
+    for (const chunk of chunks) {
+        bytes.set(chunk, at);
+        at += chunk.length;
+    }
+    type WireSet = Omit<AnimationSet, "prefixByArmour"> & { prefixByArmour: [number, string][] };
+    return defaultCore()
+        .animationCall<WireSet[]>(bytes, {
+            op: "index",
+            resources,
+            ...(table === undefined ? {} : { table: [...table] }),
+        })
+        .map((set) => ({ ...set, prefixByArmour: new Map(set.prefixByArmour), paperdollPrefix: set.paperdollPrefix }));
 }
 
 export type AnimationIndexResolver = (gameDir: string) => readonly AnimationSet[] | undefined;

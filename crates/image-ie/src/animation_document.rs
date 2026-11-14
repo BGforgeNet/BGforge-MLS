@@ -24,6 +24,14 @@ impl MemberDocument {
             return Bam::open(bytes).map(Self::Indexed);
         }
         let mut source = BamV2::open(bytes)?;
+        if let Some(issue) = source.diagnostics.iter().find(|issue| {
+            matches!(
+                issue.code,
+                "truncated-header" | "frame-table" | "cycle-table" | "block-table"
+            )
+        }) {
+            return Err(Error::Invalid(issue.message.clone()));
+        }
         let mut pages = BTreeMap::new();
         let mut textures = BTreeMap::new();
         let mut area = 0_usize;

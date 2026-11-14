@@ -33,6 +33,11 @@ import { type BandLayout, buildTargetFile, seatInBandLayout, targetSlots } from 
 import { conversionNotes } from "./notes";
 import { planConversion } from "./plan";
 import { type ConversionTarget } from "./target";
+import { convertSetCore } from "../core-set";
+
+export function convertSet(set: NeutralSet, target: ConversionTarget, options: ConversionOptions): ConversionResult {
+    return convertSetCore(set, target, options);
+}
 
 export interface ConversionOptions {
     /** The stem the target's filenames take - the caller's choice, like the id. */
@@ -308,7 +313,7 @@ function memberFiles(
     };
 }
 
-export function convertSet(set: NeutralSet, target: ConversionTarget, options: ConversionOptions): ConversionResult {
+export function convertSetTs(set: NeutralSet, target: ConversionTarget, options: ConversionOptions): ConversionResult {
     const plan = planConversion(set, target);
     if (plan.outcome === "refused") return plan;
     // Asked once, for the set: every file below is laid out in the same blocks, so a target whose file

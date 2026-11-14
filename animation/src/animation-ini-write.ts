@@ -11,6 +11,8 @@
  * animation that nothing has established.
  */
 
+import { defaultCore } from "@bgforge/binary/core";
+
 /** What a caller can declare. Each is optional and absent from the output when it is not given. */
 export interface AnimationIniDeclaration {
     /** The drawing section, which names the family: `character`, `monster`, `monster_icewind`. */
@@ -57,7 +59,7 @@ function line(key: string, value: string | number | boolean | undefined): string
     return [`${key}=${typeof value === "boolean" ? (value ? "1" : "0") : value}`];
 }
 
-export function writeAnimationIni(declaration: AnimationIniDeclaration): string {
+export function writeAnimationIniTs(declaration: AnimationIniDeclaration): string {
     return [
         "[general]",
         // Hex, and not always digits: a large minority of an install's animations declare `a000` through
@@ -77,4 +79,8 @@ export function writeAnimationIni(declaration: AnimationIniDeclaration): string 
         ...line("quadrants", declaration.quadrants),
         "",
     ].join("\n");
+}
+
+export function writeAnimationIni(declaration: AnimationIniDeclaration): string {
+    return defaultCore().animationCall(new Uint8Array(), { op: "ini-write", declaration });
 }

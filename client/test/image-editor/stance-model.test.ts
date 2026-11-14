@@ -8,7 +8,7 @@
 import { describe, expect, it } from "vitest";
 import type { Game } from "@bgforge/binary";
 import { type SetStance, stanceIo } from "@bgforge/animation";
-import { type Frame, type IndexedAnimation, type Rgba, serializeBamV1 } from "@bgforge/image";
+import { type Frame, type IndexedAnimation, type Rgba, serializeBamV1, serializeBamV2 } from "@bgforge/image";
 import { stanceModel } from "../../src/image-editor/stance-model";
 
 function bam(): Uint8Array {
@@ -41,8 +41,32 @@ function stanceOf(parts: string[]): SetStance {
 }
 
 describe("stanceModel", () => {
+    it("opens a true-colour set member through its page reader", () => {
+        const encoded = serializeBamV2(
+            {
+                colorModel: "rgba",
+                meta: { sourceFormat: "bamv2" },
+                frames: [{ width: 2, height: 2, offsetX: 0, offsetY: 0, pixels: new Uint8Array(16).fill(255) }],
+                sequences: [{ frameRefs: [0], facing: "none" }],
+            },
+            { basePage: 100 },
+        );
+        const pages = new Map(encoded.pages.map((page) => [page.page, page.bytes]));
+        const model = stanceModel(
+            { exists: () => true, read: () => encoded.bam, readPage: (page) => pages.get(page) },
+            stanceOf(["TEST"]),
+        );
+        expect(model?.animation.colorModel).toBe("rgba");
+        expect(model?.animation.frames[0]?.pixels).toEqual(new Uint8Array(16).fill(255));
+    });
     it("draws a single-file stance", () => {
         expect(stanceModel(stanceIo(fakeGame({})), stanceOf(["TSTBG1"]))?.animation.frames).toHaveLength(1);
+    });
+
+    it("composes both readable pieces through the set core", () => {
+        const model = stanceModel(stanceIo(fakeGame({})), stanceOf(["TEST1", "TEST2"]));
+        expect(model?.animation.frames).toHaveLength(1);
+        expect(model?.animation.frames[0]?.width).toBe(2);
     });
 
     it("has no model when the only member will not parse", () => {

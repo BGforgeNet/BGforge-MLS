@@ -4,6 +4,7 @@ import { readNeutralSetCore, convertSetCore } from "../src/core-set";
 import { writeNeutralSet } from "../src/neutral/write";
 import { IE_8_POINT_MIRRORED } from "../src/convert/target";
 import type { AnimationSet } from "../src/animation-index";
+import { readNeutralSet, setStances } from "../src/index";
 
 function fixture() {
     const animation: RgbaAnimation = {
@@ -39,6 +40,30 @@ function fixture() {
     };
     return { encoded, pages, declaration, io };
 }
+
+it("opens RGBA members and direction rows through the public set facades", () => {
+    const { declaration, io } = fixture();
+    const set = readNeutralSet(declaration, io, { flavour: "bg2ee" });
+    expect(set.variants[0]?.files.get("TESTWK")?.colorModel).toBe("rgba");
+    expect(setStances(declaration, 1, io).map((row) => row.resref)).toEqual(["TESTWK"]);
+});
+
+it("keeps readable members when another v2 member has a truncated table", () => {
+    const { encoded, pages, declaration } = fixture();
+    const skipped: { resource: string; reason: string }[] = [];
+    const set = readNeutralSet(
+        declaration,
+        {
+            exists: (name) => name === "TESTWK" || name === "TESTSD",
+            read: (name) => (name === "TESTWK" ? encoded.bam.subarray(0, 8) : encoded.bam),
+            readPage: (page) => pages.get(page),
+            skipped,
+        },
+        { flavour: "bg2ee" },
+    );
+    expect([...set.variants[0]!.files.keys()]).toEqual(["TESTSD"]);
+    expect(skipped.map((entry) => entry.resource)).toEqual(["TESTWK.BAM"]);
+});
 
 it("resolves an RGBA creature set and writes its unchanged BAM and every source page", () => {
     const { encoded, declaration, io } = fixture();

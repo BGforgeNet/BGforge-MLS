@@ -207,6 +207,25 @@ fn character_member(set: &AnimationSet, armour: i64, code: &str, exists: &dyn Fn
     Some(name)
 }
 
+/// The standing file for characters, otherwise the first resolved layout member.
+#[must_use]
+pub fn preview(set: &AnimationSet, armour: i64, exists: &dyn Fn(&str) -> bool) -> Option<String> {
+    if matches!(set.scheme, Scheme::Character) {
+        return character_member(set, armour, "G1", exists);
+    }
+    scheme_members(
+        set.layout?,
+        set.prefix_by_armour
+            .iter()
+            .find(|(level, _)| *level == armour)
+            .map(|(_, name)| name.as_str()),
+        exists,
+        None,
+    )
+    .first()
+    .map(|member| member.resref.clone())
+}
+
 #[must_use]
 pub fn set_members(set: &AnimationSet, armour: i64, exists: &dyn Fn(&str) -> bool) -> Vec<Member> {
     if matches!(set.scheme, Scheme::Character) {

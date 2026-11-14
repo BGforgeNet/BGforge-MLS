@@ -5,8 +5,8 @@
  * rose draws a stance, and a set document opens one as the model it edits. Building it twice would give
  * the two views separate decode and compose paths for the same picture.
  */
-import { type StanceIo } from "@bgforge/animation";
-import { composeParts } from "@bgforge/image";
+import { type StanceIo, composeSetMember } from "@bgforge/animation";
+import { isBamV2, decodeBamV2Core, isRgbaAnimation } from "@bgforge/image";
 import { ImageDocumentModel } from "./document-model";
 
 /**
@@ -28,6 +28,13 @@ export function stanceModel(
         const bytes = io.read(resref);
         if (bytes === undefined) return [];
         try {
+            if (isBamV2(bytes))
+                return [
+                    ImageDocumentModel.fromRgbaAnimation(
+                        decodeBamV2Core(bytes, (page) => io.readPage?.(page)),
+                        `${resref}.BAM`,
+                    ),
+                ];
             return [ImageDocumentModel.fromBytes(bytes, `${resref}.BAM`)];
         } catch {
             // A part that will not parse is dropped so the rest still compose, as the header above states:
@@ -39,12 +46,12 @@ export function stanceModel(
     if (first === undefined) return undefined;
     if (parts.length === 1) return first;
 
-    const indexed = parts.flatMap((part) => {
-        const animation = part.indexedAnimation();
-        return animation === undefined ? [] : [animation];
-    });
-    const composed = indexed.length === parts.length ? composeParts(indexed) : undefined;
+    const composed = composeSetMember(parts.map((part) => part.animation));
     // Composition refuses parts whose cycles disagree. Falling back to the first part draws a corner,
     // which is wrong but visible - and better than a stance that silently draws nothing.
-    return composed === undefined ? first : ImageDocumentModel.fromAnimation(composed, `${stance.resref}.BAM`);
+    return composed === undefined
+        ? first
+        : isRgbaAnimation(composed)
+          ? ImageDocumentModel.fromRgbaAnimation(composed, `${stance.resref}.BAM`)
+          : ImageDocumentModel.fromAnimation(composed, `${stance.resref}.BAM`);
 }

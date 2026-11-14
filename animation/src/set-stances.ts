@@ -5,7 +5,9 @@
  * a set draws, `bands.ts` decides how a file's cycles divide into stances and what to call them. This is
  * the only place that reads bytes, so both stay unit-testable without a game.
  */
-import { readBamV1Tables } from "@bgforge/image";
+import { readBamV1Tables, isBamV2, readBamV2Structure } from "@bgforge/image";
+import { defaultCore } from "@bgforge/binary/core";
+import { registerInventory, resolveMembers, wireSet } from "./core-members";
 import {
     ieBandsOfStride,
     interpretIeDirections,
@@ -46,7 +48,9 @@ export interface StanceIo {
 }
 
 /** Reads a set's members out of an open game, treating an unreadable member as a missing one. */
-export function stanceIo(game: Pick<GameHandle, "canRead" | "read">): StanceIo & { skipped: SkippedResource[] } {
+export function stanceIo(
+    game: Pick<GameHandle, "canRead" | "read"> & Partial<Pick<GameHandle, "list">>,
+): StanceIo & { skipped: SkippedResource[] } {
     const skipped: SkippedResource[] = [];
     const read = (resref: string): Uint8Array | undefined => {
         if (!game.canRead(resref, "bam")) return undefined;
@@ -58,8 +62,17 @@ export function stanceIo(game: Pick<GameHandle, "canRead" | "read">): StanceIo &
             return undefined;
         }
     };
+    const exists = (resref: string) => game.canRead(resref, "bam");
+    if (game.list)
+        registerInventory(
+            exists,
+            game
+                .list()
+                .filter((ref) => ref.ext?.toLowerCase() === "bam")
+                .map((ref) => ref.resref.toUpperCase()),
+        );
     return {
-        exists: (resref) => game.canRead(resref, "bam"),
+        exists,
         read,
         skipped,
         readPage: (page) => {
@@ -77,7 +90,7 @@ export function stanceIo(game: Pick<GameHandle, "canRead" | "read">): StanceIo &
  * one of those units - it is a member of the set, and a conversion that dropped it would leave the reader
  * to notice the missing inventory image themselves. What it is NOT is a stance, which `setStances` says.
  */
-export function setMembers(set: AnimationSet, armour: number, exists: (resref: string) => boolean): SchemeMember[] {
+export function setMembersTs(set: AnimationSet, armour: number, exists: (resref: string) => boolean): SchemeMember[] {
     if (set.scheme.kind === "character") {
         const actions = characterActions(set, armour, exists);
         // A set draws the misc skeleton one of two ways: packed into a single file holding every band, or
@@ -236,13 +249,52 @@ export function drawnArmourLevels(set: AnimationSet, exists: (resref: string) =>
  * across both installs, always exactly one cycle - so a rose drawn from it would announce a direction the
  * file does not have. It stays a member, which is what carries it through a conversion.
  */
-export function setStances(set: AnimationSet, armour: number, io: StanceIo): SetStance[] {
+export function setStancesTs(set: AnimationSet, armour: number, io: StanceIo): SetStance[] {
     const members = setMembers(set, armour, io.exists).filter((member) => !isPaperdoll(member));
     return stancesOfMembers(
         members,
         (member, overlaying) => bandsOf(member.parts, io, set.bandStride, set.coarseBands === true, overlaying),
         set.section,
     );
+}
+
+export function setMembers(set: AnimationSet, armour: number, exists: (resref: string) => boolean): SchemeMember[] {
+    return resolveMembers(set, armour, exists).members;
+}
+
+export function setStances(set: AnimationSet, armour: number, io: StanceIo): SetStance[] {
+    const members = setMembers(set, armour, io.exists);
+    const tables: Record<string, PartTables> = {};
+    for (const name of new Set(members.flatMap((member) => member.parts))) {
+        const bytes = io.read(name);
+        if (bytes === undefined) continue;
+        try {
+            tables[name] = memberTables(bytes);
+        } catch (error) {
+            noteSkipped(io.skipped, resourceName(name, "bam"), error);
+        }
+    }
+    const input = { set: wireSet(set), armour, tables };
+    return defaultCore().animationCall(new TextEncoder().encode(JSON.stringify(input)), {
+        op: "stances",
+        available: members.flatMap((member) => member.parts),
+    });
+}
+
+export function memberTables(bytes: Uint8Array): PartTables {
+    if (isBamV2(bytes)) {
+        const structure = readBamV2Structure(bytes);
+        return {
+            sequences: structure.cycles.map((cycle) => ({
+                frameRefs: Array.from({ length: cycle.frameCount }, (_, index) => cycle.frameStart + index),
+                facing: "none",
+            })),
+            frameCount: structure.frames.length,
+            frameAreas: structure.frames.map((frame) => frame.width * frame.height),
+        };
+    }
+    const { sequences, frameCount, frameAreas } = readBamV1Tables(bytes);
+    return { sequences, frameCount, frameAreas };
 }
 
 /**

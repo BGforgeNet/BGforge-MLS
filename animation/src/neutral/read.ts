@@ -13,6 +13,7 @@ import { type BandConfidence } from "../animation-schemes/bands";
 import { isPaperdoll, setMembers, setStances, type StanceIo } from "../set-stances";
 import { isMalformedResource, noteSkipped, resourceName } from "../skipped";
 import { type NeutralAction, type NeutralCycles, type NeutralSet, type NeutralVariant } from "./model";
+import { readNeutralSetCore } from "../core-set";
 
 export interface NeutralReadOptions {
     /** The flavour the set was read from, recorded on the identity - "tob", "bgee", ... */
@@ -85,7 +86,7 @@ function paperdollActions(
     return actions;
 }
 
-export function readNeutralSet(set: AnimationSet, io: StanceIo, options: NeutralReadOptions): NeutralSet {
+export function readNeutralSetTs(set: AnimationSet, io: StanceIo, options: NeutralReadOptions): NeutralSet {
     const variants: NeutralVariant[] = [];
     for (const armour of armourLevels(set)) {
         const stances = setStances(set, armour, io);
@@ -126,4 +127,8 @@ export function readNeutralSet(set: AnimationSet, io: StanceIo, options: Neutral
         },
         variants,
     };
+}
+
+export function readNeutralSet(set: AnimationSet, io: StanceIo, options: NeutralReadOptions): NeutralSet {
+    return readNeutralSetCore(set, io, options).set;
 }

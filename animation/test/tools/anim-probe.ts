@@ -26,10 +26,9 @@ import { openGame } from "../../../binary/src/index";
 import { parseAnimationIni } from "../../src/animation-ini";
 import { buildAnimationIndex, animationIdHex, setTitle, type AnimationSet } from "../../src/animation-index";
 import { tableForFlavour } from "../../src/animation-tables";
-import { drawnArmourLevels, setMembers, setStances, stanceIo } from "../../src/set-stances";
+import { drawnArmourLevels, memberTables, setMembers, setStances, stanceIo } from "../../src/set-stances";
 import { layerLabel } from "../../src/animation-schemes/layers";
 import { mergeParts, type PartTables } from "../../src/animation-schemes/part-tables";
-import { readBamV1Tables } from "@bgforge/image";
 import type { SequenceShape } from "@bgforge/image/ie-direction";
 
 const [gameDir, verb, ...args] = process.argv.slice(2);
@@ -51,7 +50,7 @@ function mergedCycles(parts: readonly string[]): { sequences: SequenceShape[]; h
         const bytes = io.read(resref);
         if (bytes === undefined) continue;
         try {
-            tables.push(readBamV1Tables(bytes));
+            tables.push(memberTables(bytes));
         } catch {
             // One unreadable part is a lost piece, not a dead row - the posture setStances takes too.
         }

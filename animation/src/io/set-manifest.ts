@@ -58,7 +58,7 @@ function isSource(v: unknown): v is SetManifestSource {
     );
 }
 
-export function writeSetManifest(input: { source: SetManifestSource; members: SetManifestMember[] }): SetManifestV1 {
+export function writeSetManifestTs(input: { source: SetManifestSource; members: SetManifestMember[] }): SetManifestV1 {
     return {
         manifestVersion: 1,
         kind: "bgforge-animation-set",
@@ -77,7 +77,7 @@ export function writeSetManifest(input: { source: SetManifestSource; members: Se
     };
 }
 
-export function readSetManifest(value: unknown): SetManifestV1 {
+export function readSetManifestTs(value: unknown): SetManifestV1 {
     if (!isRecord(value)) throw new Error("readSetManifest: not an exported animation set (manifest is not an object)");
     if (value.kind !== "bgforge-animation-set") {
         throw new Error(`readSetManifest: not an exported animation set (kind "${String(value.kind)}")`);
@@ -89,5 +89,22 @@ export function readSetManifest(value: unknown): SetManifestV1 {
     if (!Array.isArray(value.members) || !value.members.every(isMember)) {
         throw new Error("readSetManifest: every member needs a resref, an armour level and a directory");
     }
-    return writeSetManifest({ source: value.source, members: value.members });
+    return writeSetManifestTs({ source: value.source, members: value.members });
+}
+
+import { defaultCore } from "@bgforge/binary/core";
+
+export function readSetManifest(value: unknown): SetManifestV1 {
+    return defaultCore().animationCall(new TextEncoder().encode(JSON.stringify(value) ?? "null"), {
+        op: "set-manifest",
+    });
+}
+
+export function writeSetManifest(input: { source: SetManifestSource; members: SetManifestMember[] }): SetManifestV1 {
+    return readSetManifest({
+        manifestVersion: 1,
+        kind: "bgforge-animation-set",
+        source: input.source,
+        members: input.members,
+    });
 }

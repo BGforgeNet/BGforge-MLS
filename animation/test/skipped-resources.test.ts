@@ -108,12 +108,14 @@ describe("setStances records a member whose tables will not parse", () => {
 describe("readNeutralSet records a member that will not load", () => {
     it("skips it, names it once, and keeps the members that load", () => {
         const good = multiCycle(4, 8);
-        // The first read of the bad member feeds the stance layer and parses; the second, from the loader,
-        // does not - so the failure belongs to the loader alone.
         let reads = 0;
         const io: StanceIo & { skipped: SkippedResource[] } = {
             exists: (resref) => resref === "CDMB1G1" || resref === "CDMB1G12",
-            read: (resref) => (resref === "CDMB1G12" && ++reads > 1 ? GARBAGE : good),
+            read: (resref) => {
+                if (resref !== "CDMB1G12") return good;
+                reads += 1;
+                return GARBAGE;
+            },
             skipped: [],
         };
 
@@ -121,7 +123,8 @@ describe("readNeutralSet records a member that will not load", () => {
 
         expect(neutral.variants[0]?.actions.flatMap((action) => action.resrefs)).toEqual(["CDMB1G1"]);
         expect(io.skipped.map((entry) => entry.resource)).toEqual(["CDMB1G12.BAM"]);
-        expect(io.skipped[0]?.reason).toMatch(/Unrecognized image format/);
+        expect(io.skipped[0]?.reason).toMatch(/identify|header|format/i);
+        expect(reads).toBe(1);
     });
 });
 

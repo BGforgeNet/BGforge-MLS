@@ -26,6 +26,7 @@ enum Operation {
         target: set::TargetInput,
         naming: set::NamingInput,
     },
+    ComposeMember,
     IniRead,
     IniWrite {
         declaration: animation_ini::Declaration,
@@ -34,6 +35,11 @@ enum Operation {
         flavour: String,
     },
     Members {
+        available: Vec<String>,
+    },
+    #[serde(rename_all = "camelCase")]
+    ResolveMembers {
+        armour: i64,
         available: Vec<String>,
     },
     SetManifest,
@@ -114,6 +120,19 @@ struct Resource {
 pub(super) fn call(bytes: &[u8], options: &[u8]) -> Result<Vec<u8>, Failure> {
     let operation: Operation = super::parse(options, "animation options")?;
     match operation {
+        Operation::ComposeMember => set::compose_member(bytes),
+        Operation::ResolveMembers { armour, available } => {
+            let set: animation_index::AnimationSet = super::parse(bytes, "animation set")?;
+            let available: BTreeSet<_> = available.into_iter().collect();
+            let probes = std::cell::RefCell::new(BTreeSet::new());
+            let exists = |name: &str| {
+                probes.borrow_mut().insert(name.to_owned());
+                available.contains(name)
+            };
+            let members = animation_members::set_members(&set, armour, &exists);
+            let preview = animation_members::preview(&set, armour, &exists);
+            super::json(&serde_json::json!({ "members": members, "preview": preview, "probes": probes.into_inner() }))
+        }
         Operation::NeutralRead { flavour } => set::read(bytes, &flavour),
         Operation::NeutralWrite { pages } => set::write(bytes, pages),
         Operation::ConvertSet { target, naming } => set::convert(bytes, target, naming),

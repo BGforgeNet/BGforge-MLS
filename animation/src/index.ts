@@ -34,6 +34,7 @@ export { type SetStance, schemeForStride } from "./animation-schemes/bands";
 export { type StanceIo, drawnArmourLevels, overlaidStride, setMembers, setStances, stanceIo } from "./set-stances";
 export { replacementPaletteNames } from "./set-palette";
 export { type SetTile, setTile } from "./set-tiles";
+export { composeSetMember } from "./core-set";
 
 // The neutral model: one set, read out of a game and written back to it.
 export { readNeutralSet } from "./neutral/read";
