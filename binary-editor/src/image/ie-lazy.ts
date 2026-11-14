@@ -1,6 +1,6 @@
 /** Deferred BAM projections. Immutable source handles are shared by editable snapshots. */
 import { defaultCore, type CoreSource, type ImageMetadata } from "@bgforge/binary/core";
-import { modelInput, packetFrames, packetPalette } from "./core.ts";
+import { packetFrames, packetPalette } from "./packet.ts";
 import {
     type Animation,
     type Frame,
@@ -12,7 +12,7 @@ import {
     isRgbaAnimation,
 } from "./model/animation.ts";
 import { directionLayoutOf, interpretIeDirections } from "./model/ie-direction.ts";
-import { openBamMetadata } from "./ie-core.ts";
+import { openBamMetadata } from "./ie-open.ts";
 
 interface Backing {
     metadata: ImageMetadata;
@@ -402,9 +402,7 @@ export function writeBamLazy(animation: IndexedAnimation, compressed: boolean): 
     const source = sources.get(animation);
     if (!source?.active) return;
     // Reserve the save input without materializing any retained frame. Batches fill this one owned copy.
-    const shapes = animation.frames.map((f) => ({ ...geometry(f), pixels: new Uint8Array() }));
-    const empty = modelInput({ ...animation, frames: shapes }, compressed ? "bamc" : "bam");
-    let size = empty.bytes.length;
+    let size = 1024;
     const frames = animation.frames.map((f) => {
         const result = {
             width: f.width,
@@ -418,12 +416,15 @@ export function writeBamLazy(animation: IndexedAnimation, compressed: boolean): 
         return result;
     });
     const bytes = new Uint8Array(size);
-    bytes.set(empty.bytes);
+    animation.palette.forEach((color, index) => bytes.set([color.r, color.g, color.b, color.a], index * 4));
     withBamFrames(animation, [...animation.frames.keys()], (decoded) => {
         for (const [index, frame] of decoded) bytes.set(frame.pixels, frames[index]!.start);
     });
     return defaultCore().imageEncode(bytes, {
-        ...empty.options,
+        format: compressed ? "bamc" : "bam",
+        model: "indexed",
+        palette: 0,
+        sequences: animation.sequences.map((sequence) => sequence.frameRefs),
         frames,
         transparentIndex: animation.meta.transparentIndex ?? 0,
         rle: animation.frames.map((f) => f.rleEncoded ?? false),

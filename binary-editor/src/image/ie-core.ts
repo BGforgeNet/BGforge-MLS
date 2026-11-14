@@ -1,7 +1,6 @@
 /** IE byte codecs with owned results and scoped pixel reads. */
 import { defaultCore, type CoreSource, type ImageEncode, type ImageMetadata } from "@bgforge/binary/core";
-import { inflateSync } from "node:zlib";
-import { MAX_INFLATED_BYTES } from "./limits.ts";
+import { openIeImage as open, inflateBamHost } from "./ie-open.ts";
 import { modelInput, packetFrames, packetPalette } from "./core.ts";
 import { type Frame, type IndexedAnimation, type Rgba, emptyPalette } from "./model/animation.ts";
 import { directionLayoutOf, interpretIeDirections } from "./model/ie-direction.ts";
@@ -9,45 +8,7 @@ import type { BamV1Reader } from "./bam/selective.ts";
 import type { BamV1Tables } from "./bam/parse.ts";
 import type { CreatureColors } from "./palette/creature-colors.ts";
 
-function open(bytes: Uint8Array | CoreSource, format: "bam" | "bmp"): ImageMetadata {
-    let inner: Uint8Array | undefined;
-    if (format === "bam" && bytes instanceof Uint8Array && bytes[3] === 0x43) {
-        try {
-            inner = inflateBamHost(bytes);
-        } catch {
-            /* The core reports malformed wrappers and streams on the opened document. */
-        }
-    }
-    const result = inner
-        ? defaultCore().imageOpenInflated(bytes, inner)
-        : defaultCore().imageOpen(
-              bytes,
-              format,
-              format === "bam" && !(bytes instanceof Uint8Array)
-                  ? (source): Uint8Array | undefined => {
-                        let inflated: Uint8Array | undefined;
-                        if (source[3] === 0x43) {
-                            try {
-                                inflated = inflateSync(source.subarray(12), { maxOutputLength: MAX_INFLATED_BYTES });
-                            } catch {
-                                // Let the core produce the same diagnostics for damaged wrappers and streams.
-                            }
-                        }
-                        return inflated;
-                    }
-                  : undefined,
-          );
-    if (!result.ok) throw new Error(result.diagnostics.map((d) => d.message).join("; "));
-    return result.value;
-}
 const emptyInput = { model: "indexed", frames: [], palette: null } as const;
-function inflateBamHost(bytes: Uint8Array): Uint8Array {
-    defaultCore().imageEncode(bytes.subarray(0, 12), { ...emptyInput, format: "bamc-header" });
-    return inflateSync(bytes.subarray(12), { maxOutputLength: MAX_INFLATED_BYTES });
-}
-export function openBamMetadata(bytes: Uint8Array | CoreSource): ImageMetadata {
-    return open(bytes, "bam");
-}
 export function ieBytes(bytes: Uint8Array, format: ImageEncode["format"]): Uint8Array {
     if (format === "bamc-inner") {
         try {
