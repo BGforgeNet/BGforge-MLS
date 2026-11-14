@@ -28,13 +28,24 @@ pub struct Bam {
 }
 impl Bam {
     pub fn open(original: Vec<u8>) -> Result<Self, Error> {
+        Self::open_inner(original, None)
+    }
+    /// Accept a bounded host-inflated stream while retaining wrapper validation and original bytes.
+    pub fn open_inflated(original: Vec<u8>, inner: Vec<u8>) -> Result<Self, Error> {
+        crate::bamc::declared_size(&original)?;
+        if inner.len() > MAX_INFLATED_BYTES {
+            return Err(Error::TooLarge);
+        }
+        Self::open_inner(original, Some(inner))
+    }
+    fn open_inner(original: Vec<u8>, inner: Option<Vec<u8>>) -> Result<Self, Error> {
         let compressed = original.starts_with(b"BAMCV1  ");
         if !compressed && !original.starts_with(b"BAM V1  ") {
             return Err(Error::NotFormat);
         }
         let mut d = Self {
             original,
-            inner: None,
+            inner,
             compressed,
             palette: [[0, 0, 0, 255]; 256],
             transparent: 0,
@@ -47,7 +58,7 @@ impl Bam {
                 d.issue("truncated-wrapper", None, "BAMC header is truncated");
                 return Ok(d);
             }
-            match crate::bamc::decode(&d.original) {
+            match d.inner.take().map_or_else(|| crate::bamc::decode(&d.original), Ok) {
                 Ok(inner) => {
                     if inner.len() != offset(&d.original, 8)? {
                         d.issue("wrapper-size", None, "BAMC inflated size differs from its header");
@@ -194,6 +205,56 @@ impl Bam {
     pub fn unchanged_bytes(&self) -> &[u8] {
         &self.original
     }
+    /// Raw spans may share the original region only when edits cannot affect another frame or metadata.
+    pub fn disjoint_raw_payloads(&self) -> bool {
+        if self.compressed
+            || !self.diagnostics.is_empty()
+            || self.bytes().len() < 24
+            || self.frames.iter().any(|f| f.rle || !f.readable)
+        {
+            return false;
+        }
+        let bytes = self.bytes();
+        let (Ok(frame_at), Ok(palette_at), Ok(lut_at)) = (offset(bytes, 12), offset(bytes, 16), offset(bytes, 20))
+        else {
+            return false;
+        };
+        let cycles = usize::from(bytes[10]);
+        let cycle_at = frame_at + self.frames.len() * 12;
+        if !range(bytes, cycle_at, cycles * 4) {
+            return false;
+        }
+        let refs = (0..cycles)
+            .map(|i| {
+                let at = cycle_at + i * 4;
+                usize::from(u16_at(bytes, at)) + usize::from(u16_at(bytes, at + 2))
+            })
+            .max()
+            .unwrap_or(0);
+        let stored = lut_at.saturating_sub(palette_at).div_euclid(4).min(256);
+        let (Some(palette_end), Some(lut_end)) = (palette_at.checked_add(stored * 4), lut_at.checked_add(refs * 2))
+        else {
+            return false;
+        };
+        let metadata_end = (cycle_at + cycles * 4).max(palette_end).max(lut_end).max(24);
+        let mut spans = Vec::with_capacity(self.frames.len());
+        for f in &self.frames {
+            let Ok(length) = pixel_count(f.width, f.height) else {
+                return false;
+            };
+            if length != 0 {
+                if f.start < metadata_end {
+                    return false;
+                }
+                let Some(end) = f.start.checked_add(length) else {
+                    return false;
+                };
+                spans.push((f.start, end));
+            }
+        }
+        spans.sort_unstable();
+        spans.windows(2).all(|pair| pair[0].1 <= pair[1].0)
+    }
     /// Patch stored anchors without reinflating an owned BAMC payload.
     pub fn set_offset(&mut self, index: usize, x: i32, y: i32) -> Result<(), Error> {
         let x_bytes = i16::try_from(x).map_err(|_| Error::TooLarge)?.to_le_bytes();
@@ -246,14 +307,8 @@ impl Bam {
             return Err(Error::Unreadable("BAM frame is unreadable".into()));
         }
         let count = pixel_count(f.width, f.height)?;
-        let pixels = if f.rle {
-            decode_rle(self.bytes(), f.start, self.transparent, count)?.0
-        } else {
-            self.bytes()
-                .get(f.start..f.start + count)
-                .ok_or_else(|| Error::Unreadable("BAM raw frame is truncated".into()))?
-                .to_vec()
-        };
+        let mut pixels = vec![0; count];
+        self.decode_into(index, &mut pixels)?;
         Ok(Frame {
             width: f.width,
             height: f.height,
@@ -261,6 +316,37 @@ impl Bam {
             offset_y: f.offset_y,
             pixels,
         })
+    }
+    /// Decode directly into a caller-owned packet span.
+    pub fn decode_into(&self, index: usize, out: &mut [u8]) -> Result<(), Error> {
+        let f = self
+            .frames
+            .get(index)
+            .ok_or_else(|| Error::Invalid("BAM frame index outside table".into()))?;
+        if !f.readable {
+            return Err(Error::Unreadable("BAM frame is unreadable".into()));
+        }
+        let count = pixel_count(f.width, f.height)?;
+        if out.len() != count {
+            return Err(Error::Invalid("BAM output span has the wrong length".into()));
+        }
+        if f.rle {
+            decode_rle(self.bytes(), f.start, self.transparent, count, Some(out))?;
+        } else {
+            out.copy_from_slice(
+                self.bytes()
+                    .get(f.start..f.start + count)
+                    .ok_or_else(|| Error::Unreadable("BAM raw frame is truncated".into()))?,
+            );
+        }
+        Ok(())
+    }
+    pub fn decode_into_diagnosed(&mut self, index: usize, out: &mut [u8]) -> Result<(), Error> {
+        let decoded = self.decode_into(index, out);
+        if let Err(error) = &decoded {
+            self.diagnose_decode(index, error);
+        }
+        decoded
     }
     pub fn raw_encoding(&self, index: usize) -> Result<&[u8], Error> {
         let f = self
@@ -272,7 +358,7 @@ impl Bam {
             return Ok(&[]);
         }
         let length = if f.rle {
-            decode_rle(self.bytes(), f.start, self.transparent, count)?.1
+            decode_rle(self.bytes(), f.start, self.transparent, count, None)?
         } else {
             count
         };
@@ -283,9 +369,13 @@ impl Bam {
     /// Record faults found only when a selected RLE payload is read.
     pub fn decode_diagnosed(&mut self, index: usize) -> Result<Frame, Error> {
         let decoded = self.decode(index);
-        if let Err(error) = &decoded
-            && let Some(frame) = self.frames.get_mut(index)
-        {
+        if let Err(error) = &decoded {
+            self.diagnose_decode(index, error);
+        }
+        decoded
+    }
+    fn diagnose_decode(&mut self, index: usize, error: &Error) {
+        if let Some(frame) = self.frames.get_mut(index) {
             frame.readable = false;
             if !self
                 .diagnostics
@@ -295,7 +385,6 @@ impl Bam {
                 self.issue("frame-decode", Some(index), error.to_string());
             }
         }
-        decoded
     }
     pub fn animation(&self) -> Result<Animation, Error> {
         Ok(Animation {
@@ -335,10 +424,16 @@ impl Bam {
                 .all(|(i, f)| self.decode(i).is_ok_and(|source| source == *f))
     }
 }
-fn decode_rle(b: &[u8], start: usize, transparent: u8, expected: usize) -> Result<(Vec<u8>, usize), Error> {
-    let mut out = Vec::with_capacity(expected);
+fn decode_rle(
+    b: &[u8],
+    start: usize,
+    transparent: u8,
+    expected: usize,
+    mut out: Option<&mut [u8]>,
+) -> Result<usize, Error> {
+    let mut written = 0;
     let mut at = start;
-    while out.len() < expected {
+    while written < expected {
         let value = *b
             .get(at)
             .ok_or_else(|| Error::Unreadable("BAM RLE frame is truncated".into()))?;
@@ -353,9 +448,17 @@ fn decode_rle(b: &[u8], start: usize, transparent: u8, expected: usize) -> Resul
         } else {
             1
         };
-        out.resize((out.len() + count).min(expected), value);
+        let end = (written + count).min(expected);
+        if let Some(out) = out.as_deref_mut() {
+            if count == 1 {
+                out[written] = value;
+            } else {
+                out[written..end].fill(value);
+            }
+        }
+        written = end;
     }
-    Ok((out, at.saturating_sub(start)))
+    Ok(at.saturating_sub(start))
 }
 fn encode_rle(pixels: &[u8], transparent: u8) -> Vec<u8> {
     let mut out = Vec::new();

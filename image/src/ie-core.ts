@@ -1,111 +1,199 @@
 /** IE byte codecs over the owned image boundary. */
 import { defaultCore, type ImageEncode, type ImageMetadata } from "@bgforge/binary/core";
+import { inflateSync } from "node:zlib";
+import { MAX_INFLATED_BYTES } from "./limits.ts";
 import { modelInput, packetFrames, packetPalette } from "./core.ts";
-import { type IndexedAnimation, type Rgba, emptyPalette } from "./model/animation.ts";
+import { type Frame, type IndexedAnimation, type Rgba, emptyPalette } from "./model/animation.ts";
 import { directionLayoutOf, interpretIeDirections } from "./model/ie-direction.ts";
 import type { BamV1Reader } from "./bam/selective.ts";
 import type { BamV1Tables } from "./bam/parse.ts";
 import type { CreatureColors } from "./palette/creature-colors.ts";
 
 function open(bytes: Uint8Array, format: "bam" | "bmp"): ImageMetadata {
-    const result = defaultCore().imageOpen(bytes, format);
+    let inner: Uint8Array | undefined;
+    if (format === "bam" && bytes[3] === 0x43) {
+        try {
+            inner = inflateBamHost(bytes);
+        } catch {
+            /* The core reports malformed wrappers and streams on the opened document. */
+        }
+    }
+    const result = inner ? defaultCore().imageOpenInflated(bytes, inner) : defaultCore().imageOpen(bytes, format);
     if (!result.ok) throw new Error(result.diagnostics.map((d) => d.message).join("; "));
     return result.value;
 }
 const emptyInput = { model: "indexed", frames: [], palette: null } as const;
+function inflateBamHost(bytes: Uint8Array): Uint8Array {
+    defaultCore().imageEncode(bytes.subarray(0, 12), { ...emptyInput, format: "bamc-header" });
+    return inflateSync(bytes.subarray(12), { maxOutputLength: MAX_INFLATED_BYTES });
+}
+export function openBamMetadata(bytes: Uint8Array): ImageMetadata {
+    return open(bytes, "bam");
+}
 export function ieBytes(bytes: Uint8Array, format: ImageEncode["format"]): Uint8Array {
+    if (format === "bamc-inner") {
+        try {
+            return inflateBamHost(bytes);
+        } catch {
+            /* Preserve the core's refusal and diagnostic for damaged streams. */
+        }
+    }
     return defaultCore().imageEncode(bytes, { ...emptyInput, format });
 }
-export function readBamCore(bytes: Uint8Array): BamV1Reader & { readonly metadata: ImageMetadata; dispose(): void } {
-    const metadata = open(bytes, "bam");
-    const table = metadata.frameTable;
-    const frameCount = table ? table.byteLength / 28 : metadata.frames.length;
-    let palette: Rgba[] | undefined;
-    const tables: BamV1Tables = {
-        get palette() {
-            return (palette ??= packetPalette(defaultCore().imageFrames(metadata.handle, [])) ?? emptyPalette());
-        },
-        sequences: metadata.sequences.map((frameRefs) => ({ frameRefs: [...frameRefs], facing: "none" })),
-        frameCount,
-        transparentIndex: metadata.transparentIndex ?? 0,
-        frameEntryOffset: metadata.frameEntryOffset ?? 0,
-        frameAreas: table
+function encodedFrame(frame: Frame, rle: boolean, raw: () => Uint8Array): Frame {
+    frame.rleEncoded = rle;
+    if (rle)
+        Object.defineProperty(frame, "rawEncoding", {
+            configurable: true,
+            enumerable: true,
+            get() {
+                const value = raw();
+                Object.defineProperty(frame, "rawEncoding", {
+                    value,
+                    writable: true,
+                    configurable: true,
+                    enumerable: true,
+                });
+                return value;
+            },
+            set(value: Uint8Array | undefined) {
+                Object.defineProperty(frame, "rawEncoding", {
+                    value,
+                    writable: true,
+                    configurable: true,
+                    enumerable: true,
+                });
+            },
+        });
+    return frame;
+}
+class BamReader implements BamV1Reader, BamV1Tables {
+    readonly metadata: ImageMetadata;
+    readonly tables = this;
+    private colors: Rgba[] | undefined;
+    private palettePacket: Uint8Array | undefined;
+    private areas: number[] | undefined;
+    private cycles: BamV1Tables["sequences"] | undefined;
+    constructor(bytes: Uint8Array) {
+        this.metadata = open(bytes, "bam");
+    }
+    get frameCount(): number {
+        return this.metadata.frameTable ? this.metadata.frameTable.byteLength / 28 : this.metadata.frames.length;
+    }
+    get transparentIndex(): number {
+        return this.metadata.transparentIndex ?? 0;
+    }
+    get frameEntryOffset(): number {
+        return this.metadata.frameEntryOffset ?? 0;
+    }
+    get palette(): Rgba[] {
+        return (this.colors ??=
+            packetPalette(this.palettePacket ?? defaultCore().imageFrames(this.metadata.handle, [])) ?? emptyPalette());
+    }
+    get sequences(): BamV1Tables["sequences"] {
+        return (this.cycles ??= this.metadata.sequences.map((frameRefs) => ({
+            frameRefs: [...frameRefs],
+            facing: "none",
+        })));
+    }
+    get frameAreas(): number[] {
+        const table = this.metadata.frameTable;
+        return (this.areas ??= table
             ? Array.from(
-                  { length: frameCount },
+                  { length: this.frameCount },
                   (_, i) => table.getUint32(i * 28, true) * table.getUint32(i * 28 + 4, true),
               )
-            : metadata.frames.map((f) => f.width * f.height),
-    };
-    return {
-        metadata,
-        tables,
-        decode(indices) {
-            const wanted = [...new Set(indices)].filter((i) => i >= 0 && i < tables.frameCount);
-            const packet = defaultCore().imageFrames(metadata.handle, wanted, palette ? 1 : 0);
-            palette ??= packetPalette(packet);
-            const frames = packetFrames(packet);
-            return new Map(
-                wanted.map((index, i) => {
-                    const frame = frames[i];
-                    if (!frame) throw new Error("Missing BAM frame in selected packet");
-                    frame.rleEncoded = table
+            : this.metadata.frames.map((f) => f.width * f.height));
+    }
+    decode(indices: readonly number[]): Map<number, Frame> {
+        const wanted = [...new Set(indices)].filter((i) => i >= 0 && i < this.frameCount);
+        const packet = defaultCore().imageFrames(
+            this.metadata.handle,
+            wanted,
+            this.colors || this.palettePacket ? 1 : 0,
+        );
+        this.palettePacket ??= packet;
+        const frames = packetFrames(packet);
+        const table = this.metadata.frameTable;
+        const out = new Map<number, Frame>();
+        for (let i = 0; i < wanted.length; i++) {
+            const index = wanted[i]!;
+            const frame = frames[i];
+            if (!frame) throw new Error("Missing BAM frame in selected packet");
+            out.set(
+                index,
+                encodedFrame(
+                    frame,
+                    table
                         ? table.getUint32(index * 28 + 24, true) !== 0
-                        : (metadata.frames[index]?.rleEncoded ?? false);
-                    // Encoded spans are needed only by serializers. Pixel consumers keep the one owned packet.
-                    Object.defineProperty(frame, "rawEncoding", {
-                        configurable: true,
-                        enumerable: true,
-                        get: () => {
-                            const raw = defaultCore().imageData(metadata.handle, { op: "raw-frame", index });
-                            Object.defineProperty(frame, "rawEncoding", {
-                                value: raw,
-                                writable: true,
-                                configurable: true,
-                                enumerable: true,
-                            });
-                            return raw;
-                        },
-                    });
-                    return [index, frame];
-                }),
+                        : (this.metadata.frames[index]?.rleEncoded ?? false),
+                    () => defaultCore().imageData(this.metadata.handle, { op: "raw-frame", index }),
+                ),
             );
-        },
-        dispose() {
-            defaultCore().imageFree(metadata.handle);
-        },
-    };
+        }
+        return out;
+    }
+    dispose(): void {
+        defaultCore().imageFree(this.metadata.handle);
+    }
+}
+export function readBamCore(bytes: Uint8Array): BamV1Reader & { readonly metadata: ImageMetadata; dispose(): void } {
+    return new BamReader(bytes);
 }
 const sources = new WeakMap<IndexedAnimation, Uint8Array>();
 export function parseBamCore(bytes: Uint8Array): IndexedAnimation {
-    const reader = readBamCore(bytes);
-    try {
-        const selected = reader.decode(Array.from({ length: reader.tables.frameCount }, (_, i) => i));
-        const frames = [...selected.values()].map((f) => ({
-            width: f.width,
-            height: f.height,
-            offsetX: f.offsetX,
-            offsetY: f.offsetY,
-            pixels: f.pixels,
-            rleEncoded: f.rleEncoded,
-            rawEncoding: f.rawEncoding,
-        }));
-        const sequences = reader.tables.sequences;
-        const animation: IndexedAnimation = {
-            palette: reader.tables.palette,
-            sequences,
-            frames,
-            meta: {
-                sourceFormat: reader.metadata.compressed ? "bamc" : "bam",
-                transparentIndex: reader.tables.transparentIndex,
-                directionLayout: directionLayoutOf(interpretIeDirections(sequences, frames.length)),
-                fps: 15,
-            },
-        };
-        sources.set(animation, new Uint8Array(bytes));
-        return animation;
-    } finally {
-        reader.dispose();
+    let inner: Uint8Array | undefined;
+    if (bytes[3] === 0x43) {
+        try {
+            inner = inflateBamHost(bytes);
+        } catch {
+            /* The core retains the stream diagnostics. */
+        }
     }
+    const { packet, source: original, metadata } = defaultCore().imageBamRead(bytes, inner);
+    let encoded: Uint8Array[] | undefined;
+    const raw = (index: number): Uint8Array => {
+        if (!encoded) {
+            const reopened = open(original, "bam");
+            try {
+                const encodedPacket = defaultCore().imageData(reopened.handle, { op: "raw-frames" });
+                const view = new DataView(encodedPacket.buffer, encodedPacket.byteOffset, encodedPacket.byteLength);
+                const count = view.getUint32(0, true);
+                let cursor = 4 + count * 4;
+                encoded = Array.from({ length: count }, (_, i) => {
+                    const length = view.getUint32(4 + i * 4, true);
+                    const span = encodedPacket.subarray(cursor, cursor + length);
+                    cursor += length;
+                    return span;
+                });
+            } finally {
+                defaultCore().imageFree(reopened.handle);
+            }
+        }
+        return encoded[index]!;
+    };
+    const frames = packetFrames(packet);
+    const table = metadata.frameTable;
+    for (let i = 0; i < frames.length; i++)
+        encodedFrame(
+            frames[i]!,
+            table ? table.getUint32(i * 28 + 24, true) !== 0 : (metadata.frames[i]?.rleEncoded ?? false),
+            () => raw(i),
+        );
+    const sequences = metadata.sequences.map((frameRefs) => ({ frameRefs: [...frameRefs], facing: "none" as const }));
+    const animation: IndexedAnimation = {
+        palette: packetPalette(packet) ?? emptyPalette(),
+        sequences,
+        frames,
+        meta: {
+            sourceFormat: metadata.compressed ? "bamc" : "bam",
+            transparentIndex: metadata.transparentIndex ?? 0,
+            directionLayout: directionLayoutOf(interpretIeDirections(sequences, frames.length)),
+            fps: 15,
+        },
+    };
+    sources.set(animation, original);
+    return animation;
 }
 export function serializeBamCore(animation: IndexedAnimation, compressed = false): Uint8Array {
     const source = sources.get(animation);
@@ -134,14 +222,8 @@ export function readBmpCore(bytes: Uint8Array): { width: number; height: number;
     }
 }
 export function readBmpPaletteCore(bytes: Uint8Array): Rgba[] | undefined {
-    const result = defaultCore().imageOpen(bytes, "bmp");
-    if (!result.ok) return undefined;
-    try {
-        const palette = packetPalette(defaultCore().imageFrames(result.value.handle, []));
-        return palette?.slice(0, result.value.paletteLength ?? 0).map((c) => ({ ...c, a: 255 }));
-    } finally {
-        defaultCore().imageFree(result.value.handle);
-    }
+    const packed = ieBytes(bytes, "bmp-palette");
+    return packed.length ? rgba(packed) : undefined;
 }
 function rgba(bytes: Uint8Array): Rgba[] {
     return Array.from({ length: bytes.length / 4 }, (_, i) => ({

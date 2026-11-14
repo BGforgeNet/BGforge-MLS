@@ -29,7 +29,7 @@ export interface ImageMetadata {
     readonly manifest?: unknown;
 }
 export type ImageOperation =
-    | { readonly op: "metadata" | "encode" | "bytes" | "split" | "inner-bytes" }
+    | { readonly op: "metadata" | "encode" | "bytes" | "split" | "inner-bytes" | "raw-frames" }
     | { readonly op: "raw-frame"; readonly index: number }
     | { readonly op: "bam-combine"; readonly east: number }
     | { readonly op: "bam-split"; readonly stride: number; readonly baseSlots: number }
@@ -47,8 +47,10 @@ export interface ImageEncode {
         | "bam"
         | "bamc"
         | "bmp"
+        | "bmp-palette"
         | "bamc-wrapper"
         | "bamc-inner"
+        | "bamc-header"
         | "gradients"
         | "creature-colours";
     readonly transparentIndex?: number;

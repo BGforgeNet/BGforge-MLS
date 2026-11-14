@@ -54,6 +54,11 @@ export class CoreError extends Error {
 
 /** One instance of the core module. Its documents live in the instance and die with it. */
 export interface Core {
+    imageOpenInflated(bytes: Uint8Array, inner: Uint8Array): Outcome<ImageMetadata>;
+    imageBamRead(
+        bytes: Uint8Array,
+        inner?: Uint8Array,
+    ): { packet: Uint8Array; source: Uint8Array; metadata: ImageMetadata };
     imageDefaultPalette(): Uint8Array;
     imageCombine(handles: readonly (number | null)[]): ImageMetadata;
     imageFrmSource(bytes: Uint8Array): number;
@@ -66,7 +71,7 @@ export interface Core {
     imageCall<T>(handle: number, operation: ImageOperation): T;
     imageData(
         handle: number,
-        operation: { readonly op: "raw-frame"; readonly index: number } | { readonly op: "inner-bytes" },
+        operation: { readonly op: "raw-frame"; readonly index: number } | { readonly op: "inner-bytes" | "raw-frames" },
     ): Uint8Array;
     imageBytes(handle: number): Uint8Array;
     imageFree(handle: number): void;
@@ -256,49 +261,76 @@ function imageMetadata(reply: Uint8Array): ImageMetadata {
     };
 }
 function bamMetadata(reply: Uint8Array): ImageMetadata {
-    const out = new Uint8Array(reply);
-    const view = new DataView(out.buffer);
-    const word = (at: number): number => view.getUint32(at, true);
-    if (word(4) !== 1 || word(36) !== 28) throw new Error("Unsupported BAM table packet version or stride");
-    const cycleCount = word(16);
-    const frameCount = word(12);
-    let cursor = 44 + frameCount * 28 + cycleCount * 4;
-    const sequences = Array.from({ length: cycleCount }, (_, i) =>
-        Array.from({ length: word(44 + frameCount * 28 + i * 4) }, () => {
-            const index = word(cursor);
-            cursor += 4;
-            return index;
-        }),
-    );
-    return {
-        handle: word(8),
-        format: "bam",
-        model: "indexed",
-        fps: 15,
-        transparentIndex: word(20),
-        compressed: word(24) !== 0,
-        paletteRevision: word(28),
-        frameEntryOffset: word(40),
-        frameTable: new DataView(out.buffer, 44, frameCount * 28),
-        get frames() {
-            const frames = Array.from({ length: frameCount }, (_, i) => {
-                const at = 44 + i * 28;
-                return {
-                    width: word(at),
-                    height: word(at + 4),
-                    offsetX: view.getInt32(at + 8, true),
-                    offsetY: view.getInt32(at + 12, true),
-                    readable: word(at + 16) !== 0,
-                    start: word(at + 20),
-                    rleEncoded: word(at + 24) !== 0,
-                };
-            });
-            Object.defineProperty(this, "frames", { value: frames, enumerable: true });
-            return frames;
-        },
-        sequences,
-        diagnostics: word(32) ? parseJson<ImageMetadata["diagnostics"]>(out.subarray(cursor, cursor + word(32))) : [],
-    };
+    return new BamMetadata(reply);
+}
+class BamMetadata implements ImageMetadata {
+    readonly format = "bam";
+    readonly model = "indexed";
+    readonly fps = 15;
+    readonly frameTable: DataView;
+    private readonly bytes: Uint8Array;
+    private readonly view: DataView;
+    private projectedFrames: ImageMetadata["frames"] | undefined;
+    private projectedSequences: number[][] | undefined;
+    constructor(reply: Uint8Array) {
+        this.bytes = new Uint8Array(reply);
+        this.view = new DataView(this.bytes.buffer);
+        if (this.word(4) !== 1 || this.word(36) !== 28)
+            throw new Error("Unsupported BAM table packet version or stride");
+        this.frameTable = new DataView(this.bytes.buffer, 44, this.word(12) * 28);
+    }
+    private word(at: number): number {
+        return this.view.getUint32(at, true);
+    }
+    get handle(): number {
+        return this.word(8);
+    }
+    get transparentIndex(): number {
+        return this.word(20);
+    }
+    get compressed(): boolean {
+        return this.word(24) !== 0;
+    }
+    get paletteRevision(): number {
+        return this.word(28);
+    }
+    get frameEntryOffset(): number {
+        return this.word(40);
+    }
+    get frames(): ImageMetadata["frames"] {
+        return (this.projectedFrames ??= Array.from({ length: this.word(12) }, (_, i) => {
+            const at = 44 + i * 28;
+            return {
+                width: this.word(at),
+                height: this.word(at + 4),
+                offsetX: this.view.getInt32(at + 8, true),
+                offsetY: this.view.getInt32(at + 12, true),
+                readable: this.word(at + 16) !== 0,
+                start: this.word(at + 20),
+                rleEncoded: this.word(at + 24) !== 0,
+            };
+        }));
+    }
+    get sequences(): number[][] {
+        if (!this.projectedSequences) {
+            const count = this.word(16);
+            const at = 44 + this.word(12) * 28;
+            let cursor = at + count * 4;
+            const sequences: number[][] = [];
+            for (let i = 0; i < count; i++) {
+                const refs: number[] = [];
+                const length = this.word(at + i * 4);
+                for (let j = 0; j < length; j++, cursor += 4) refs.push(this.word(cursor));
+                sequences.push(refs);
+            }
+            this.projectedSequences = sequences;
+        }
+        return this.projectedSequences;
+    }
+    get diagnostics(): ImageMetadata["diagnostics"] {
+        const length = this.word(32);
+        return length ? parseJson<ImageMetadata["diagnostics"]>(this.bytes.subarray(this.bytes.length - length)) : [];
+    }
 }
 
 function mapOutcome<T, U>(outcome: Outcome<T>, map: (value: T) => U): Outcome<U> {
@@ -322,13 +354,13 @@ export function createCore(exports: CoreExports): Core {
         inputs: readonly (Uint8Array | string)[],
         run: (...args: number[]) => Status,
         read: (out: Uint8Array) => T,
-        consumeInput?: boolean,
+        consumeInput?: boolean | number,
     ): Outcome<T>;
     function call<T>(
         inputs: readonly (Uint8Array | string)[],
         run: (...args: number[]) => Status,
         read?: (out: Uint8Array) => T,
-        consumeInput = false,
+        consumeInput: boolean | number = false,
     ): Outcome<Uint8Array | T> {
         const blocks = inputs.map((input): [number, number, number] => {
             // UTF-8 needs at most three bytes per UTF-16 unit, including replacement of lone surrogates.
@@ -345,9 +377,9 @@ export function createCore(exports: CoreExports): Core {
         });
         // No finally around the call: an export that throws has trapped, and the instance is lost with its heap.
         const status = run(...blocks.flatMap(([at, , length]) => [at, length]));
-        // image_open_owned takes the first allocation, even on refusal; all other inputs remain borrowed.
+        // Consuming image calls take their leading allocations even on refusal; other inputs remain borrowed.
         for (const [i, [at, length]] of blocks.entries()) {
-            if (!consumeInput || i !== 0) exports.dealloc(at, length);
+            if (i >= (consumeInput === true ? 1 : consumeInput || 0)) exports.dealloc(at, length);
         }
         const out = new Uint8Array(exports.memory.buffer, exports.out_ptr(), exports.out_len());
         switch (status) {
@@ -419,7 +451,29 @@ export function createCore(exports: CoreExports): Core {
 
     return {
         info: () => unwrap(callJson<CoreInfo>([], () => exports.core_info())),
+        imageOpenInflated: (bytes, inner) =>
+            call([bytes, inner], (p, n, q, m) => exports.image_open_inflated(p, n, q, m), imageMetadata, 2),
         imageDefaultPalette: () => unwrap(call([], () => exports.image_default_palette())),
+        imageBamRead: (bytes, inner = new Uint8Array()) =>
+            unwrap(
+                call(
+                    [bytes, inner],
+                    (p, n, q, m) => exports.image_bam_read(p, n, q, m),
+                    (out) => {
+                        const packet = new Uint8Array(out);
+                        const view = new DataView(packet.buffer);
+                        const metadataAt = view.getUint32(packet.length - 4, true);
+                        const sourceAt = view.getUint32(metadataAt - 8, true);
+                        const sourceLength = view.getUint32(metadataAt - 4, true);
+                        return {
+                            packet,
+                            source: packet.subarray(sourceAt, sourceAt + sourceLength),
+                            metadata: bamMetadata(packet.subarray(metadataAt, -4)),
+                        };
+                    },
+                    2,
+                ),
+            ),
         imageFrmSource: (bytes) =>
             unwrap(
                 call(

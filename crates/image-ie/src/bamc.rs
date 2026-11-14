@@ -2,7 +2,7 @@
 use image_core::{Error, MAX_INFLATED_BYTES};
 
 pub const SPEC: &str = include_str!("../spec/bamc.json");
-pub fn decode(bytes: &[u8]) -> Result<Vec<u8>, Error> {
+pub fn declared_size(bytes: &[u8]) -> Result<usize, Error> {
     if !bytes.starts_with(b"BAMCV1  ") {
         return Err(Error::NotFormat);
     }
@@ -13,6 +13,10 @@ pub fn decode(bytes: &[u8]) -> Result<Vec<u8>, Error> {
     if declared > MAX_INFLATED_BYTES {
         return Err(Error::TooLarge);
     }
+    Ok(declared)
+}
+pub fn decode(bytes: &[u8]) -> Result<Vec<u8>, Error> {
+    declared_size(bytes)?;
     miniz_oxide::inflate::decompress_to_vec_zlib_with_limit(&bytes[12..], MAX_INFLATED_BYTES)
         .map_err(|e| Error::Unreadable(format!("BAMC inflate failed: {e:?}")))
 }

@@ -89,3 +89,41 @@ pub fn pack(
     }
     Ok(out)
 }
+
+/// Fill selected payloads directly in one packet. A failed decode has no transmitted payload.
+pub fn pack_decoded(
+    frames: &[PacketFrame<'_>],
+    lengths: &[usize],
+    palette: Option<&Palette>,
+    revision: u32,
+    known_revision: u32,
+    mut decode: impl FnMut(u32, &mut [u8]) -> bool,
+) -> Result<Vec<u8>, Error> {
+    if lengths.len() != frames.len() || frames.iter().any(|f| !f.pixels.is_empty()) {
+        return Err(Error::Invalid(
+            "Decoded packet requires empty frame spans and matching lengths".into(),
+        ));
+    }
+    let mut out = pack(frames, palette, revision, known_revision)?;
+    let total = lengths.iter().try_fold(out.len(), |n, &length| {
+        n.checked_add(length)
+            .filter(|&n| n <= MAX_INFLATED_BYTES)
+            .ok_or(Error::TooLarge)
+    })?;
+    let mut cursor = out.len();
+    out.resize(total, 0);
+    for (i, (f, &length)) in frames.iter().zip(lengths).enumerate() {
+        let at = HEADER + i * RECORD;
+        let readable = f.readable && decode(f.index, &mut out[cursor..cursor + length]);
+        let length = if readable { length } else { 0 };
+        if !readable {
+            out[at + 28..at + 32].copy_from_slice(&0_u32.to_le_bytes());
+        }
+        out[at + 32..at + 36].copy_from_slice(&u32::try_from(cursor).map_err(|_| Error::TooLarge)?.to_le_bytes());
+        out[at + 36..at + 40].copy_from_slice(&u32::try_from(length).map_err(|_| Error::TooLarge)?.to_le_bytes());
+        cursor += length;
+    }
+    out.truncate(cursor);
+    out[28..32].copy_from_slice(&u32::try_from(cursor).map_err(|_| Error::TooLarge)?.to_le_bytes());
+    Ok(out)
+}

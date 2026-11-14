@@ -9,7 +9,13 @@ import { parseBamV1 } from "../../../image/src/bam/parse";
 import { decodeBamc, isBamc } from "../../../image/src/bam/bamc";
 import { readBmpRgba, readBmpPalette } from "../../../image/src/bmp/parse";
 import { parseGradientTable, applyCreatureColors, creatureColorsAt } from "../../../image/src/palette/creature-colors";
-import { applyCreatureCore, parseGradientCore } from "../../../image/src/ie-core";
+import {
+    applyCreatureCore,
+    parseGradientCore,
+    parseBamCore,
+    serializeBamCore,
+    readBmpPaletteCore,
+} from "../../../image/src/ie-core";
 import { modelInput, packetFrames, packetPalette } from "../../../image/src/core";
 import type { IndexedAnimation, Rgba } from "../../../image/src/model/animation";
 import { openGame } from "../../../binary/src/archive/game";
@@ -94,6 +100,7 @@ function compare(bytes: Uint8Array, bmp: boolean, palettes: Map<string, Rgba[]>)
                 ?.slice(0, meta.paletteLength ?? 0)
                 .map((c) => ({ ...c, a: 255 }));
             equal(actualPalette, readBmpPalette(bytes), "BMP palette differs");
+            equal(readBmpPaletteCore(bytes), readBmpPalette(bytes), "Direct BMP palette differs");
         }
         if (!old) return result;
         const wanted = meta.frames.map((_, i) => i);
@@ -130,6 +137,32 @@ function compare(bytes: Uint8Array, bmp: boolean, palettes: Map<string, Rgba[]>)
             );
         } else {
             const expected = old as IndexedAnimation;
+            const projected = parseBamCore(bytes);
+            equal(projected.palette, expected.palette, "Full BAM packet palette differs");
+            equal(projected.sequences, expected.sequences, "Full BAM packet sequences differ");
+            equal(projected.frames.length, expected.frames.length, "Full BAM packet frame count differs");
+            for (const [i, f] of projected.frames.entries()) {
+                const e = expected.frames[i]!;
+                equal(
+                    [f.width, f.height, f.offsetX, f.offsetY, f.rleEncoded],
+                    [e.width, e.height, e.offsetX, e.offsetY, e.rleEncoded],
+                    "Full BAM packet geometry or encoding differs",
+                );
+                byteEqual(f.pixels, e.pixels, "Full BAM packet pixels differ");
+                byteEqual(f.rawEncoding!, e.rawEncoding!, "Deferred BAM encoded spans differ");
+            }
+            const selected = projected.frames.findIndex((f) => f.pixels.length > 0);
+            if (selected !== -1) {
+                const pixels = projected.frames[selected]!.pixels;
+                const original = pixels[0]!;
+                pixels[0] = original ^ 1;
+                for (const [i, f] of projected.frames.entries()) {
+                    if (i !== selected)
+                        byteEqual(f.pixels, expected.frames[i]!.pixels, "Editing one BAM frame changes another");
+                }
+                pixels[0] = original;
+            }
+            byteEqual(serializeBamCore(projected, isBamc(bytes)), bytes, "Full BAM packet unchanged bytes differ");
             equal(
                 meta.sequences,
                 expected.sequences.map((s) => s.frameRefs),

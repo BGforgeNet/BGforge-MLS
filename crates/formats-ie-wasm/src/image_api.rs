@@ -401,6 +401,7 @@ enum Op {
     Encode,
     Metadata,
     InnerBytes,
+    RawFrames,
     RawFrame {
         index: usize,
     },
@@ -426,6 +427,24 @@ enum Op {
     },
 }
 impl Images {
+    pub(super) fn bam_read(original: Vec<u8>, inner: Vec<u8>) -> Result<Vec<u8>, Failure> {
+        let mut b = if inner.is_empty() {
+            Bam::open(original)
+        } else {
+            Bam::open_inflated(original, inner)
+        }
+        .map_err(failure)?;
+        let requested = (0..b.frames.len())
+            .map(|i| u32::try_from(i).map_err(|_| failure(Error::TooLarge)))
+            .collect::<Result<Vec<_>, _>>()?;
+        Self::bam_packet(&mut b, &requested, 0, true)
+    }
+    pub(super) fn open_inflated(&mut self, original: Vec<u8>, inner: Vec<u8>) -> Result<Vec<u8>, Failure> {
+        self.insert_with(
+            Document::Bam(Bam::open_inflated(original, inner).map_err(failure)?),
+            true,
+        )
+    }
     pub(super) fn encode(&self, bytes: &[u8], options: &[u8]) -> Result<Vec<u8>, Failure> {
         let mut extra: Encode = parse(options)?;
         if let Some(handle) = extra.source_handle {
@@ -604,6 +623,39 @@ impl Images {
         let d = self.documents.get_mut(&h).ok_or(Failure::BadHandle(h))?;
         match op {
             Op::Metadata => d.metadata(h),
+            Op::RawFrames => {
+                let Document::Bam(b) = d else {
+                    return Err(Failure::BadInput("Only BAM has encoded frame spans".into()));
+                };
+                let mut size = 4_usize;
+                batch_budget(
+                    &mut size,
+                    b.frames.len().checked_mul(4).ok_or_else(|| failure(Error::TooLarge))?,
+                )?;
+                let spans = (0..b.frames.len())
+                    .map(|i| b.raw_encoding(i).map_err(failure))
+                    .collect::<Result<Vec<_>, _>>()?;
+                for span in &spans {
+                    batch_budget(&mut size, span.len())?;
+                }
+                let mut out = Vec::with_capacity(size);
+                out.extend(
+                    u32::try_from(spans.len())
+                        .map_err(|_| failure(Error::TooLarge))?
+                        .to_le_bytes(),
+                );
+                for span in &spans {
+                    out.extend(
+                        u32::try_from(span.len())
+                            .map_err(|_| failure(Error::TooLarge))?
+                            .to_le_bytes(),
+                    );
+                }
+                for span in spans {
+                    out.extend(span);
+                }
+                Ok(out)
+            }
             Op::InnerBytes => {
                 if let Document::Bam(b) = d {
                     Ok(b.bytes().to_vec())
@@ -684,7 +736,102 @@ impl Images {
         if matches!(d, Document::Frm(_) | Document::FrmSet(_)) {
             return d.table_frames(&requested, known);
         }
+        if let Document::Bam(b) = d {
+            return Self::bam_frames(b, &requested, known);
+        }
         Self::decoded_frames(d, &requested, known)
+    }
+    fn bam_frames(b: &mut Bam, requested: &[u32], known: u32) -> Result<Vec<u8>, Failure> {
+        Self::bam_packet(b, requested, known, false)
+    }
+    fn bam_packet(b: &mut Bam, requested: &[u32], known: u32, original: bool) -> Result<Vec<u8>, Failure> {
+        let share_raw = original && b.disjoint_raw_payloads();
+        let mut budget = packet::HEADER + if known == 1 { 0 } else { 1024 };
+        batch_budget(
+            &mut budget,
+            requested
+                .len()
+                .checked_mul(packet::RECORD)
+                .ok_or_else(|| failure(Error::TooLarge))?,
+        )?;
+        if original {
+            batch_budget(&mut budget, b.unchanged_bytes().len())?;
+            batch_budget(&mut budget, 8)?;
+        }
+        let mut frames = Vec::with_capacity(requested.len());
+        let mut lengths = Vec::with_capacity(requested.len());
+        for &index in requested {
+            let f = b
+                .frames
+                .get(usize::try_from(index).map_err(|_| failure(Error::TooLarge))?)
+                .ok_or_else(|| Failure::BadInput("Frame index outside table".into()))?;
+            let length = if f.readable && !share_raw {
+                image_core::pixel_count(f.width, f.height).map_err(failure)?
+            } else {
+                0
+            };
+            batch_budget(&mut budget, length)?;
+            lengths.push(length);
+            frames.push(PacketFrame {
+                index,
+                width: f.width,
+                height: f.height,
+                offset_x: f.offset_x,
+                offset_y: f.offset_y,
+                anchor_x2: f.offset_x * 2,
+                anchor_y: f.offset_y,
+                readable: f.readable,
+                model: ColourModel::Indexed,
+                pixels: &[],
+            });
+        }
+        let palette = b.palette;
+        let mut out = packet::pack_decoded(&frames, &lengths, Some(&palette), 1, known, |index, span| {
+            usize::try_from(index).is_ok_and(|i| share_raw || b.decode_into_diagnosed(i, span).is_ok())
+        })
+        .map_err(failure)?;
+        if original {
+            let metadata = bam_open_packet(0, b)?;
+            let start = out.len();
+            let source = b.unchanged_bytes();
+            let mut size = start;
+            batch_budget(&mut size, source.len())?;
+            batch_budget(&mut size, 8)?;
+            batch_budget(&mut size, metadata.len())?;
+            batch_budget(&mut size, 4)?;
+            out.reserve_exact(size - start);
+            out.extend(source);
+            for (i, &index) in requested.iter().enumerate() {
+                let f = &b.frames[usize::try_from(index).map_err(|_| failure(Error::TooLarge))?];
+                if share_raw && f.readable {
+                    let offset = start.checked_add(f.start).ok_or_else(|| failure(Error::TooLarge))?;
+                    let length = image_core::pixel_count(f.width, f.height).map_err(failure)?;
+                    let at = packet::HEADER + i * packet::RECORD;
+                    out[at + 32..at + 36].copy_from_slice(
+                        &u32::try_from(offset)
+                            .map_err(|_| failure(Error::TooLarge))?
+                            .to_le_bytes(),
+                    );
+                    out[at + 36..at + 40].copy_from_slice(
+                        &u32::try_from(length)
+                            .map_err(|_| failure(Error::TooLarge))?
+                            .to_le_bytes(),
+                    );
+                }
+            }
+            for n in [start, source.len()] {
+                out.extend(u32::try_from(n).map_err(|_| failure(Error::TooLarge))?.to_le_bytes());
+            }
+            let metadata_at = out.len();
+            out.extend(metadata);
+            out.extend(
+                u32::try_from(metadata_at)
+                    .map_err(|_| failure(Error::TooLarge))?
+                    .to_le_bytes(),
+            );
+            out[28..32].copy_from_slice(&u32::try_from(size).map_err(|_| failure(Error::TooLarge))?.to_le_bytes());
+        }
+        Ok(out)
     }
     #[inline(never)]
     fn decoded_frames(d: &mut Document, requested: &[u32], known: u32) -> Result<Vec<u8>, Failure> {
@@ -746,25 +893,7 @@ impl Images {
         let mut anchors = Vec::new();
         let (model, palette) = match d {
             Document::Bam(b) => {
-                for &i in requested {
-                    let index = usize::try_from(i).map_err(|_| failure(Error::TooLarge))?;
-                    let f = b
-                        .frames
-                        .get(index)
-                        .ok_or_else(|| Failure::BadInput("Frame index outside table".into()))?
-                        .clone();
-                    let decoded = b.decode_diagnosed(index);
-                    let readable = decoded.is_ok();
-                    selected.push(decoded.unwrap_or_else(|_| Frame {
-                        width: f.width,
-                        height: f.height,
-                        offset_x: f.offset_x,
-                        offset_y: f.offset_y,
-                        pixels: Vec::new(),
-                    }));
-                    anchors.push(((f.offset_x * 2, f.offset_y), readable));
-                }
-                (ColourModel::Indexed, Some(b.palette))
+                return Self::bam_frames(b, requested, known);
             }
             Document::Bmp(b) => {
                 for &i in requested {
@@ -931,6 +1060,24 @@ fn model_payload(bytes: &[u8], o: &mut Encode) -> Result<Animation, Failure> {
 }
 fn encode(bytes: &[u8], mut extra: Encode) -> Result<Vec<u8>, Failure> {
     match extra.format.as_str() {
+        "bmp-palette" => {
+            let Ok(bmp) = Bmp::open(bytes.to_vec()) else {
+                return Ok(Vec::new());
+            };
+            return Ok(bmp.palette.map_or_else(Vec::new, |palette| {
+                palette
+                    .into_iter()
+                    .take(bmp.palette_len)
+                    .flat_map(|[r, g, b, _]| [r, g, b, 255])
+                    .collect()
+            }));
+        }
+        "bamc-header" => {
+            return Ok(u32::try_from(image_ie::bamc::declared_size(bytes).map_err(failure)?)
+                .map_err(|_| failure(Error::TooLarge))?
+                .to_le_bytes()
+                .to_vec());
+        }
         "bamc-wrapper" => return image_ie::bamc::encode(bytes).map_err(failure),
         "bamc-inner" => return image_ie::bamc::decode(bytes).map_err(failure),
         "gradients" => {

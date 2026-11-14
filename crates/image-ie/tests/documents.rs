@@ -27,6 +27,34 @@ fn independent_bam_tables_pixels_alpha_and_verbatim() {
     assert!(d.diagnostics.is_empty());
 }
 #[test]
+fn selected_decode_writes_only_the_supplied_frame_span() {
+    let d = Bam::open(bam_bytes().unwrap()).unwrap();
+    let mut packet = [99; 9];
+    d.decode_into(0, &mut packet[1..4]).unwrap();
+    d.decode_into(1, &mut packet[4..8]).unwrap();
+    assert_eq!(packet, [99, 1, 7, 1, 7, 7, 1, 7, 99]);
+    assert_eq!(
+        d.decode_into(1, &mut packet[..3]).unwrap_err(),
+        Error::Invalid("BAM output span has the wrong length".into())
+    );
+}
+#[test]
+fn host_inflated_documents_keep_wrapper_validation_and_bytes() {
+    let inner = bam_bytes().unwrap();
+    let wrapper = image_ie::bamc::encode(&inner).unwrap();
+    let native = Bam::open(wrapper.clone()).unwrap();
+    assert_eq!(Bam::open_inflated(wrapper.clone(), inner.clone()).unwrap(), native);
+    let mut mismatch = wrapper;
+    mismatch[8..12].copy_from_slice(&1_u32.to_le_bytes());
+    let d = Bam::open_inflated(mismatch.clone(), inner).unwrap();
+    assert_eq!(d.diagnostics[0].code, "wrapper-size");
+    assert_eq!(d.unchanged_bytes(), mismatch);
+    assert_eq!(
+        Bam::open_inflated(b"BAM V1  ".to_vec(), Vec::new()).unwrap_err(),
+        Error::NotFormat
+    );
+}
+#[test]
 fn edited_bam_retains_encoding_and_reopens() {
     let d = Bam::open(bam_bytes().unwrap()).unwrap();
     let mut model = d.animation().unwrap();

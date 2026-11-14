@@ -35,6 +35,29 @@ pub extern "C" fn image_default_palette() -> u32 {
     reply(image_api::default_palette())
 }
 
+/// Returns a full IMG1 BAM packet with original bytes and BMT1 metadata.
+/// Disjoint raw frame spans may share the original byte region; other pixels occupy separate spans.
+///
+/// # Safety
+/// Each pointer must be a distinct initialized block from `alloc` with exactly its declared length.
+/// Both allocations transfer to this call, including on refusal. A zero-length inner input uses Rust inflate.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn image_bam_read(bytes: *mut u8, len: usize, inner: *mut u8, inner_len: usize) -> u32 {
+    let owned = if len == 0 {
+        Vec::new()
+    } else {
+        // SAFETY: the host transfers this initialized byte allocation with exactly len capacity.
+        unsafe { Vec::from_raw_parts(bytes, len, len) }
+    };
+    let inflated = if inner_len == 0 {
+        Vec::new()
+    } else {
+        // SAFETY: the distinct second allocation transfers with exactly inner_len capacity.
+        unsafe { Vec::from_raw_parts(inner, inner_len, inner_len) }
+    };
+    reply(image_api::Images::bam_read(owned, inflated))
+}
+
 /// Opens an owned image without decoding its frame payloads.
 ///
 /// # Safety
@@ -59,6 +82,28 @@ pub unsafe extern "C" fn image_open_owned(bytes: *mut u8, len: usize, format: u3
         unsafe { Vec::from_raw_parts(bytes, len, len) }
     };
     reply(IMAGES.with(|s| s.borrow_mut().open_owned(owned, format)))
+}
+
+/// Opens BAMC with host-inflated bytes, consuming both input allocations even on refusal.
+///
+/// # Safety
+/// Each pointer must be a distinct initialized block from `alloc` with exactly its declared length.
+/// Neither block may be freed or reused by the host after this call.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn image_open_inflated(bytes: *mut u8, len: usize, inner: *mut u8, inner_len: usize) -> u32 {
+    let owned = if len == 0 {
+        Vec::new()
+    } else {
+        // SAFETY: the host transfers this initialized byte allocation with exactly len capacity.
+        unsafe { Vec::from_raw_parts(bytes, len, len) }
+    };
+    let inflated = if inner_len == 0 {
+        Vec::new()
+    } else {
+        // SAFETY: the second allocation is distinct and transfers with exactly inner_len capacity.
+        unsafe { Vec::from_raw_parts(inner, inner_len, inner_len) }
+    };
+    reply(IMAGES.with(|s| s.borrow_mut().open_inflated(owned, inflated)))
 }
 
 /// Combines six source handles into retained FRM tables; zero denotes a missing member.

@@ -57,6 +57,47 @@ export function defaultCore(): Core {
         } finally {
             loaded.imageFree(image.value.handle);
         }
+        // Compile IE table and selected-frame paths in the same realm as later image calls.
+        const bam = new Uint8Array(47);
+        bam.set([66, 65, 77, 32, 86, 49, 32, 32]);
+        const bamView = new DataView(bam.buffer);
+        bamView.setUint16(8, 1, true);
+        bam[10] = 1;
+        for (const [at, value] of [
+            [12, 24],
+            [16, 40],
+            [20, 44],
+            [32, 0x8000002e],
+        ] as const)
+            bamView.setUint32(at, value, true);
+        for (const at of [24, 26, 36]) bamView.setUint16(at, 1, true);
+        const bmp = new Uint8Array(58);
+        bmp.set([66, 77]);
+        const bmpView = new DataView(bmp.buffer);
+        for (const [at, value] of [
+            [2, 58],
+            [10, 54],
+            [14, 40],
+            [18, 1],
+            [22, 1],
+        ] as const)
+            bmpView.setUint32(at, value, true);
+        bmpView.setUint16(26, 1, true);
+        bmpView.setUint16(28, 24, true);
+        for (const [bytes, format] of [
+            [bam, "bam"],
+            [bmp, "bmp"],
+        ] as const) {
+            const opened = loaded.imageOpen(bytes, format);
+            if (!opened.ok) throw new Error(opened.diagnostics.map((d) => d.message).join("; "));
+            try {
+                loaded.imageFrames(opened.value.handle, [0]);
+                if (format === "bam") loaded.imageBamRead(bam);
+            } finally {
+                loaded.imageFree(opened.value.handle);
+            }
+        }
+        loaded.imageEncode(bmp, { format: "bmp-palette", model: "rgba", palette: null, frames: [] });
         core = loaded;
     }
     return core;

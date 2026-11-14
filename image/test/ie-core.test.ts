@@ -1,11 +1,33 @@
 import fs from "node:fs";
 import path from "node:path";
-import { expect, test } from "vitest";
-import { defaultCore } from "@bgforge/binary/core";
-import { parseBamCore, readBamCore, serializeBamCore, readBmpCore, ieBytes } from "../src/ie-core.ts";
+import { expect, test, vi } from "vitest";
+import { defaultCore, type ImageMetadata } from "@bgforge/binary/core";
+import {
+    parseBamCore,
+    readBamCore,
+    serializeBamCore,
+    readBmpCore,
+    readBmpPaletteCore,
+    ieBytes,
+} from "../src/ie-core.ts";
 const root = path.resolve(import.meta.dirname, "../../crates/image-ie/tests/fixtures");
 const bytes = (file: string): Uint8Array =>
     new Uint8Array(Buffer.from(fs.readFileSync(path.join(root, file), "utf8").replaceAll(/\s/g, ""), "hex"));
+test("defers encoded BAM spans until access and owns them after source changes", () => {
+    const source = bytes("raw-rle.bam.hex");
+    const spy = vi.spyOn(defaultCore(), "imageData");
+    try {
+        const animation = parseBamCore(source);
+        expect(spy).toHaveBeenCalledTimes(0);
+        source.fill(0);
+        expect(animation.frames[1]!.rawEncoding).toEqual(new Uint8Array([7, 1, 1, 7, 255]));
+        defaultCore().imageDefaultPalette();
+        expect(animation.frames[0]!.rawEncoding).toEqual(new Uint8Array([1, 7, 1]));
+        expect(spy).toHaveBeenCalledTimes(1);
+    } finally {
+        spy.mockRestore();
+    }
+});
 test("owns selected BAM packets and encoded spans through later calls", () => {
     const source = bytes("raw-rle.bam.hex");
     const reader = readBamCore(source);
@@ -31,6 +53,15 @@ test("preserves source bytes and writes edited BAMC", () => {
     expect(reopened.frames[0]!.pixels[0]).toBe(9);
     expect(reopened.frames[1]!.rleEncoded).toBe(true);
 });
+test("keeps editable raw frames independent when their source spans overlap", () => {
+    const source = bytes("raw-rle.bam.hex");
+    const view = new DataView(source.buffer);
+    view.setUint32(44, view.getUint32(32, true), true);
+    const animation = parseBamCore(source);
+    animation.frames[0]!.pixels[0] = 9;
+    expect(animation.frames[1]!.pixels[0]).toBe(1);
+    expect(parseBamCore(serializeBamCore(animation)).frames[1]!.pixels[0]).toBe(1);
+});
 test("decodes BMP and owns one BAMC inflate across requests", () => {
     expect(readBmpCore(bytes("rgb24.bmp.hex"))).toEqual({
         width: 2,
@@ -46,6 +77,37 @@ test("decodes BMP and owns one BAMC inflate across requests", () => {
         reader.dispose();
     }
 });
+test("reads BMP palettes independently of pixel support", () => {
+    const source = bytes("indexed4.bmp.hex");
+    source.fill(0, 18, 26);
+    const palette = readBmpPaletteCore(source)!;
+    expect(palette.length).toBe(16);
+    expect(palette[1]).toEqual({ r: 4, g: 5, b: 6, a: 255 });
+    expect(readBmpPaletteCore(bytes("rgb24.bmp.hex"))).toBeUndefined();
+    expect(readBmpPaletteCore(new Uint8Array())).toBeUndefined();
+});
+test("compacts failed RLE spans before a readable raw frame in the same packet", () => {
+    const source = bytes("raw-rle.bam.hex");
+    new DataView(source.buffer).setUint32(44, source.length - 1, true);
+    const opened = defaultCore().imageOpen(source, "bam");
+    if (!opened.ok) throw new Error("Recognizable BAM refused");
+    try {
+        const packet = defaultCore().imageFrames(opened.value.handle, [1, 0]);
+        const view = new DataView(packet.buffer, packet.byteOffset, packet.byteLength);
+        expect(view.getUint32(60, true)).toBe(0);
+        expect(view.getUint32(68, true)).toBe(0);
+        expect(view.getUint32(100, true)).toBe(1);
+        const at = view.getUint32(104, true);
+        expect(packet.subarray(at)).toEqual(new Uint8Array([1, 7, 1]));
+        expect(
+            defaultCore()
+                .imageCall<ImageMetadata>(opened.value.handle, { op: "metadata" })
+                .diagnostics.map((d) => d.code),
+        ).toEqual(["frame-decode"]);
+    } finally {
+        defaultCore().imageFree(opened.value.handle);
+    }
+});
 
 test("owns compact BAM tables and defers frame object projection", () => {
     const reader = readBamCore(bytes("raw-rle.bam.hex"));
@@ -54,7 +116,9 @@ test("owns compact BAM tables and defers frame object projection", () => {
         expect(table).toBeInstanceOf(DataView);
         expect(table?.byteLength).toBe(56);
         expect(reader.tables.frameEntryOffset).toBe(24);
-        expect(typeof Object.getOwnPropertyDescriptor(reader.metadata, "frames")?.get).toBe("function");
+        expect(typeof Object.getOwnPropertyDescriptor(Object.getPrototypeOf(reader.metadata), "frames")?.get).toBe(
+            "function",
+        );
         defaultCore().imageDefaultPalette();
         expect(table?.getInt32(8, true)).toBe(-2);
         expect(table?.getUint32(28 + 24, true)).toBe(1);

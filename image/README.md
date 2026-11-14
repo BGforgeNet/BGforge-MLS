@@ -26,6 +26,9 @@ The image editor's BAM v1/BAMC path, BMP previews and replacement palettes, and 
 payload until disposal. The host reads geometry from an owned binary table packet and requests selected
 frames in one pixel packet. Full materialization is deferred until editing or interchange needs it.
 Pair composition and splitting also use the core; direction labels remain part of the shared image model.
+Node hosts inflate BAMC with native zlib and transfer the original and inflated bytes to the core for
+validation. Native callers retain Rust inflation. Full BAM reads return one owned packet with deferred
+encoded spans; frame pixels remain independently editable even when source payloads overlap.
 
 BMP decoding supports uncompressed 4/8/24/32-bit pixels and 32-bit bitfields. Unsupported pixel variants
 open with diagnostics; an accessible indexed palette remains available independently. The host selects

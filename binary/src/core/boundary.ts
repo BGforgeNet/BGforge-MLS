@@ -94,11 +94,15 @@ export interface CoreExports {
     out_len(): number;
     core_info(): Status;
     image_default_palette(): Status;
+    /** Consumes both inputs; returns IMG1 with original bytes, source span, BMT1 and metadata offset. */
+    image_bam_read(bytes: number, len: number, inner: number, innerLen: number): Status;
     /** Six little-endian u32 handles, with zero for an absent facing; returns FMT1. */
     image_combine(handles: number, len: number): Status;
     image_open(bytes: number, len: number, format: number): Status;
     /** Consumes alloc(len), even on refusal. FRM returns FMT1; selector 6 returns only its u32 source handle. */
     image_open_owned(bytes: number, len: number, format: number): Status;
+    /** Consumes both allocations and returns BMT1 with core validation over the inflated bytes. */
+    image_open_inflated(bytes: number, len: number, inner: number, innerLen: number): Status;
     image_free(handle: number): Status;
     image_frames(handle: number, indices: number, len: number, knownRevision: number): Status;
     image_call(handle: number, options: number, len: number): Status;

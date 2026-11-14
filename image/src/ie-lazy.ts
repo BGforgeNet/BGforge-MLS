@@ -3,6 +3,7 @@ import { defaultCore, type ImageMetadata } from "@bgforge/binary/core";
 import { modelInput, packetFrames, packetPalette } from "./core.ts";
 import { type Animation, type Frame, type IndexedAnimation, type Rgba, emptyPalette } from "./model/animation.ts";
 import { directionLayoutOf, interpretIeDirections } from "./model/ie-direction.ts";
+import { openBamMetadata } from "./ie-core.ts";
 
 interface Source {
     metadata: ImageMetadata;
@@ -16,9 +17,7 @@ interface Source {
 const sources = new WeakMap<Animation, Source>();
 const originals = new WeakMap<Animation, Uint8Array>();
 export function openBamLazy(bytes: Uint8Array): IndexedAnimation {
-    const opened = defaultCore().imageOpen(bytes, "bam");
-    if (!opened.ok) throw new Error(opened.diagnostics.map((d) => d.message).join("; "));
-    return bamAnimationFromMetadata(opened.value);
+    return bamAnimationFromMetadata(openBamMetadata(bytes));
 }
 export function bamAnimationFromMetadata(metadata: ImageMetadata): IndexedAnimation {
     const source: Source = { metadata, active: true, materialized: false, knownPalette: 0, frames: new Map() };

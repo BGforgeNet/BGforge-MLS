@@ -8,6 +8,7 @@
         "frames": "Seven words per frame: width, height, signed centre X, signed centre Y, readable flag, source data offset, RLE flag.",
         "tail": "One u32 length per cycle, followed by concatenated u32 frame references, then diagnostic JSON bytes. The host owns one packet and defers object projections over its typed views."
     },
+    "fullPacket": "A consuming full read returns IMG1 with one original byte region, followed by its u32 offset and length, BMT1 metadata with handle zero, and a final u32 metadata offset. Disjoint raw frame pixel spans may share the original region when they cannot overlap metadata or other frames; all other pixels decode directly into separate spans in the packet. Encoded spans are deferred and fetched in one batch when needed.",
     "header": "24 bytes: tag[8], frameCount:u16, cycleCount:u8, transparentIndex:u8, frameTable:u32, palette:u32, lookup:u32",
     "frame": "12 bytes: width:u16, height:u16, centerX:i16, centerY:i16, packedOffset:u32. Bit 31 means raw pixels; bits 0-30 locate the payload.",
     "cycles": "Four bytes per cycle directly after frame entries: count:u16, lookupStart:u16. Lookup entries are u16 frame indices. Empty cycles do not dereference their start. Preserve invalid references as data and diagnose them.",
