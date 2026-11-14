@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
 import { describe, expect, it } from "vitest";
+import { SPAWN_TIMEOUT_MS } from "@bgforge/shared/spawn-timeout.ts";
 import {
     exportPngDirectory,
     parseBamV1,
@@ -28,7 +29,7 @@ function compare(bytes: Uint8Array, animation: Animation, pages: ReadonlyMap<str
         fs.writeFileSync(input, bytes);
         for (const [name, content] of pages) fs.writeFileSync(path.join(scratch, name), content);
         const output = path.join(scratch, "directory");
-        execFileSync(binary, ["export", input, output, "--json"], { stdio: "pipe" });
+        execFileSync(binary, ["export", input, output, "--json"], { stdio: "pipe", timeout: SPAWN_TIMEOUT_MS });
         const expected = exportPngDirectory(animation);
         equalFiles(output, expected);
     } finally {
@@ -92,7 +93,10 @@ describe.skipIf(!fs.existsSync(binary))("fgimg editor interchange parity", () =>
             for (const suffix of ["G1", "G2", "G11", "G12", "G13", "G14", "G15", "G21", "G22", "G23", "G24", "G25"])
                 fs.writeFileSync(path.join(overrides, `TEST${suffix}.BAM`), bytes);
             const output = path.join(scratch, "export");
-            execFileSync(binary, ["export-set", scratch, "bgee", "F123", output, "--json"], { stdio: "pipe" });
+            execFileSync(binary, ["export-set", scratch, "bgee", "F123", output, "--json"], {
+                stdio: "pipe",
+                timeout: SPAWN_TIMEOUT_MS,
+            });
             const game = openGame(scratch);
             if (!game) throw new Error("Synthetic IE game did not open");
             const index = createAnimationIndexResolver({

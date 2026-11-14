@@ -45,13 +45,14 @@ The index of every document in the repo. Start here.
 
 ## Libraries and packages
 
-| Document                                         | Contents                                                                     |
-| ------------------------------------------------ | ---------------------------------------------------------------------------- |
-| [../server/README.md](../server/README.md)       | The server as a published npm package                                        |
-| [../binary/README.md](../binary/README.md)       | Binary library and the `fgbin` CLI (Fallout PRO/MAP, IE ITM/SPL/EFF/CRE/DLG) |
-| [../format/README.md](../format/README.md)       | Formatter library and the `fgfmt` CLI                                        |
-| [../image/README.md](../image/README.md)         | FRM/BAM codec library: conversions, PNG/APNG import/export                   |
-| [../animation/README.md](../animation/README.md) | IE animation sets: declarations, file layout, cycle bands, facets            |
+| Document                                                       | Contents                                                                     |
+| -------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| [../server/README.md](../server/README.md)                     | The server as a published npm package                                        |
+| [../binary/README.md](../binary/README.md)                     | Binary library and the `fgbin` CLI (Fallout PRO/MAP, IE ITM/SPL/EFF/CRE/DLG) |
+| [../crates/fgimg-cli/README.md](../crates/fgimg-cli/README.md) | Native image CLI and animation interchange commands                          |
+| [../format/README.md](../format/README.md)                     | Formatter library and the `fgfmt` CLI                                        |
+| [../image/README.md](../image/README.md)                       | FRM/BAM codec library: conversions, PNG/APNG import/export                   |
+| [../animation/README.md](../animation/README.md)               | IE animation sets: declarations, file layout, cycle bands, facets            |
 
 ## Test harnesses
 

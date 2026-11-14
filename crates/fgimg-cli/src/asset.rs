@@ -121,7 +121,7 @@ impl Asset {
         json!({"format": self.meta.source_format,
             "frames": self.animation.frames.iter().map(|f| json!({"width": f.width, "height": f.height, "offsetX": f.offset_x, "offsetY": f.offset_y})).collect::<Vec<_>>(),
             "cycles": self.animation.sequences,
-            "palette": self.animation.palette.map(|p| p.to_vec()),
+            "palette": self.animation.palette.filter(|_| self.animation.model == ColourModel::Indexed).map(|p| p.to_vec()),
             "meta": self.meta,
             "diagnostics": self.diagnostics.iter().map(|d| json!({"code": d.code, "frame": d.frame, "message": d.message})).collect::<Vec<_>>()})
     }

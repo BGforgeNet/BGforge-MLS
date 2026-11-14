@@ -195,6 +195,7 @@ fn split_and_compose_bam_pair_and_convert_with_loss_report() {
     );
     let info = success(&["inspect", text(&v2), "--json"]);
     assert_eq!(info["format"], "bamv2");
+    assert_eq!(info["palette"], Value::Null);
     assert_eq!(info["cycles"].as_array().unwrap().len(), 8);
 }
 
