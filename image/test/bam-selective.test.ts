@@ -56,6 +56,14 @@ describe("selective BAM v1 decode", () => {
         expect(decodeBamV1Frames(bytes, [0, 9999]).size).toBe(1);
     });
 
+    it("owns RLE spans after the snapshot helper releases its source", () => {
+        const animation = parseBamV1(bytes);
+        animation.frames[0]!.rleEncoded = true;
+        const frame = decodeBamV1Frames(serializeBamV1(animation), [0]).get(0)!;
+        expect([...frame.rawEncoding!]).toEqual([1, 2, 3, 0, 0]);
+        expect([...frame.pixels]).toEqual([1, 2, 3, 0]);
+    });
+
     // BAMC is ~99% of a classic install's BAMs and ~84% of an EE one's, and every fixture built with
     // serializeBamV1 is uncompressed - so without this case the whole selective path ships broken for
     // almost every real file and every test here stays green.

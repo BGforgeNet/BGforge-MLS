@@ -30,7 +30,10 @@ export function readBamV1Tables(bytes: Uint8Array): BamV1Tables {
 export function decodeBamV1Frames(bytes: Uint8Array, indices: readonly number[]): Map<number, Frame> {
     const reader = readBamCore(bytes);
     try {
-        return reader.decode(indices);
+        const frames = reader.decode(indices);
+        // Deferred encoded spans must become owned values before the source handle is released.
+        for (const frame of frames.values()) void frame.rawEncoding;
+        return frames;
     } finally {
         reader.dispose();
     }

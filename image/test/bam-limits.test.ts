@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import { parseBamV1 } from "../src/bam/parse.ts";
 import { MAX_ANIMATION_PIXELS } from "../src/limits.ts";
 import { readBamCore } from "../src/ie-core.ts";
 
@@ -48,7 +47,12 @@ describe("parseBamV1 aggregate bound", () => {
     it("does not fire on a real-sized animation", () => {
         // Declares little; still fails later on absent pixel data, which is the point - the aggregate
         // guard must not be what rejects it.
-        expect(() => parseBamV1(bamDeclaring(4, 64, 64))).not.toThrow(/whole animation may hold/);
+        const reader = readBamCore(bamDeclaring(4, 64, 64));
+        try {
+            expect(reader.metadata.diagnostics.map((d) => d.code)).not.toContain("animation-limit");
+        } finally {
+            reader.dispose();
+        }
         expect(4 * 64 * 64).toBeLessThan(MAX_ANIMATION_PIXELS);
     });
 });

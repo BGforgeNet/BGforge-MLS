@@ -99,7 +99,7 @@ describe("BAM v1 empty cycles", () => {
         expect(parsed.sequences[1]?.frameRefs.length).toBeGreaterThan(0);
     });
 
-    it("still refuses a NON-empty cycle whose lookup range runs past the file", () => {
+    it("keeps an empty projection for a non-empty cycle whose lookup range is truncated", () => {
         const bam = multiCycle(2, 2);
         const view = new DataView(bam.buffer, bam.byteOffset, bam.byteLength);
         const cycleAt = view.getUint32(0x0c, true) + view.getUint16(0x08, true) * 12;
