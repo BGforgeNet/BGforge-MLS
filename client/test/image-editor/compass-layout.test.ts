@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
-import { FRM_FACINGS, type Facing } from "@bgforge/image";
-import { type IeDirectionAnalysis, interpretIeDirections } from "@bgforge/image/ie-direction";
+import { FRM_FACINGS, type Facing } from "@bgforge/binary-editor/image";
+import { type IeDirectionAnalysis, interpretIeDirections } from "@bgforge/binary-editor/image/ie-direction";
 import {
     compassPosition,
     defaultLayoutMode,

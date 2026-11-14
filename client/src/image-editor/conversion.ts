@@ -21,8 +21,8 @@ import {
     readNeutralSet,
     targetForSection,
     unfillableSlots,
-} from "@bgforge/animation";
-import { type Facing, type UnevenRotations } from "@bgforge/image";
+} from "@bgforge/binary-editor/animation";
+import { type Facing, type UnevenRotations } from "@bgforge/binary-editor/image";
 
 /**
  * Whether a source holding `held` can be written under `section`.

@@ -19,7 +19,7 @@ import {
     readBamCore,
     readBamV2StructureCore as readBamV2Structure,
     interpretIeDirections,
-} from "@bgforge/image";
+} from "@bgforge/binary-editor/image";
 import { chooseActivePalette } from "../image-editor/sidecar";
 
 /**

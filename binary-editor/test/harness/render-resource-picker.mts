@@ -19,12 +19,12 @@ import { chromium, type Page } from "playwright";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-// By path, like the client imports below: `@bgforge/image` is not a dependency of THIS package, and the
+// By path, like the client imports below: `@bgforge/binary-editor/image` is not a dependency of THIS package, and the
 // harness reaches across the workspace rather than growing dependencies it only needs to build a fixture.
-import { serializeBamV1 } from "../../../image/src/bam/serialize";
-import { parseBamV1 } from "../../../image/src/bam/parse";
-import { encodeIndexedPng } from "../../../image/src/png/encode";
-import { transparentIndexOf, type Animation, type Rgba } from "../../../image/src/model/animation";
+import { serializeBamV1 } from "../../src/image/bam/serialize";
+import { parseBamV1 } from "../../src/image/bam/parse";
+import { encodeIndexedPng } from "../../src/image/png/encode";
+import { transparentIndexOf, type Animation, type Rgba } from "../../src/image/model/animation";
 import { dispatch } from "../../src/index";
 import type { HostToWebview, WebviewToHost } from "../../../client/src/binary-editor/webview/messages";
 import { withGameContext } from "../../../client/src/binary-editor/game-rows";
@@ -82,7 +82,7 @@ const ICON_BAM = iconBamBytes();
 
 /**
  * The same decode-and-re-encode the host does, rather than a call to `thumbnailDataUri` itself: that module
- * lives in `client/`, a CommonJS package, and the ESM-only `@bgforge/image` it imports cannot be required from
+ * lives in `client/`, a CommonJS package, and the ESM-only `@bgforge/binary-editor/image` it imports cannot be required from
  * one under tsx. So the FUNCTION is pinned by `client/test/ie-resources-thumbnails.test.ts`, where module
  * resolution works, and this pass pins what only a browser can answer - that the bytes reach an `<img>` past the
  * CSP, decode, and leave the row's height alone.

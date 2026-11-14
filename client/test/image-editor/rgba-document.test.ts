@@ -6,7 +6,7 @@ import {
     decodeBamV2,
     emptyPalette,
     serializeBamV2,
-} from "@bgforge/image";
+} from "@bgforge/binary-editor/image";
 import { ImageDocumentModel } from "../../src/image-editor/document-model";
 import { decodeBackup, encodeBackup } from "../../src/image-editor/backup";
 import { framePixels } from "../../src/image-editor/webview/messages";

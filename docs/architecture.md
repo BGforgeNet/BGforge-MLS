@@ -69,8 +69,8 @@ the package docs linked below - so this page names each piece and points there.
    files. They run inside tsserver, not the extension host.
 
 The extension host is not a thin client: it runs libraries and compilers in-process. The binary editor
-(`@bgforge/binary-editor`, `@bgforge/binary`), the animation editor and gallery (`@bgforge/image`,
-`@bgforge/animation`), the compiled-script views (`compilers/ssl` in `client/src/int-editor/`, `compilers/bcs` in
+(`@bgforge/binary-editor`, `@bgforge/binary`), the animation editor and gallery (`@bgforge/binary-editor/image`,
+`@bgforge/binary-editor/animation`), the compiled-script views (`compilers/ssl` in `client/src/int-editor/`, `compilers/bcs` in
 `client/src/bcs-editor/`, web-tree-sitter in `client/src/script-view/parser.ts`) and the `.dlg` dialog editor
 (`@bgforge/binary`) all do their work there, without the server.
 
@@ -117,8 +117,8 @@ modules.
 | `binary/`                            | `@bgforge/binary`: binary format parsers, the game archive layer, `fgbin` - see [binary/INTERNALS.md](../binary/INTERNALS.md)              |
 | `binary-editor/`                     | `@bgforge/binary-editor`: layout layer between parsed records and the editor webview - see [AGENTS.md](../binary-editor/AGENTS.md)         |
 | `format/`                            | `@bgforge/format`: formatters + `fgfmt` - see [format/README.md](../format/README.md)                                                      |
-| `image/`                             | `@bgforge/image`: Rust image adapters, image UI models and animation conversion - see [image/README.md](../image/README.md)                |
-| `animation/`                         | `@bgforge/animation`: IE animation-set resolution and conversion - see [animation/README.md](../animation/README.md)                       |
+| `image/`                             | `@bgforge/binary-editor/image`: Rust image adapters, image UI models and animation conversion - see [image/README.md](../image/README.md)                |
+| `animation/`                         | `@bgforge/binary-editor/animation`: IE animation-set resolution and conversion - see [animation/README.md](../animation/README.md)                       |
 | `compilers/`                         | `ssl`, `tssl`, `bcs` - see [compilers/README.md](../compilers/README.md)                                                                   |
 | `transpilers/`                       | `@bgforge/transpile` + `fgtp`, over the private `tbaf`, `td` and `common` packages - see [transpilers/README.md](../transpilers/README.md) |
 | `crates/`                            | Rust workspace (root `Cargo.toml`), one crate per directory; gated by `scripts/core-gate.sh`                                               |

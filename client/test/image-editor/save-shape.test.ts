@@ -7,8 +7,8 @@
  * lossy conversion but a file with declared facings and no art in them.
  */
 import { describe, expect, it } from "vitest";
-import { FRM_FACINGS, type Facing } from "@bgforge/image";
-import { ieFacingsForStride } from "@bgforge/image/ie-direction";
+import { FRM_FACINGS, type Facing } from "@bgforge/binary-editor/image";
+import { ieFacingsForStride } from "@bgforge/binary-editor/image/ie-direction";
 import { sectionIsReachable } from "../../src/image-editor/conversion";
 
 /** The western five of eight, which is what an eight-point base file stores. */

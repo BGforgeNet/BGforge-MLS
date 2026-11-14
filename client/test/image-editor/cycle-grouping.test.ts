@@ -58,7 +58,7 @@ describe("cycleGridHint", () => {
 
 // Detection itself (interpretIeDirections) is library code, tested in image/test/ie-direction.test.ts.
 
-// The block NAMES moved to @bgforge/animation with the set browser that also needs them; they are
+// The block NAMES moved to @bgforge/binary-editor/animation with the set browser that also needs them; they are
 // covered by animation/test/group-labels.test.ts.
 
 describe("ieGroupOptionText", () => {
@@ -82,7 +82,7 @@ describe("offeredGroups", () => {
     /**
      * A block the scheme addresses no sequence to is padding the format forces on the file. It still
      * holds a frame per facing, so nothing structural rules it out - only the declaration does, and the
-     * stance reader in `@bgforge/animation` drops it on exactly that. Offering it here handed the reader
+     * stance reader in `@bgforge/binary-editor/animation` drops it on exactly that. Offering it here handed the reader
      * a sequence nothing can play, which the burrowing family opens on.
      */
     test("leaves out a block the scheme addresses no sequence to", () => {

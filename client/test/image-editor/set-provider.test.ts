@@ -9,9 +9,9 @@
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type * as vscode from "vscode";
-import { type AnimationSet, type StanceIo } from "@bgforge/animation";
-import { parseBamV1 } from "@bgforge/image";
-import { bandedPair, unevenBand } from "../../../image/test/bam-fixtures.ts";
+import { type AnimationSet, type StanceIo } from "@bgforge/binary-editor/animation";
+import { parseBamV1 } from "@bgforge/binary-editor/image";
+import { bandedPair, unevenBand } from "../../../binary-editor/test/image/bam-fixtures.ts";
 import type { AnimationSetLookup, AnimationSetSource } from "../../src/image-editor/set-document";
 import type { AnimationChannel, AnimationSurface } from "../../src/image-editor/provider";
 import { type HostToWebview, type WebviewToHost, saveRequestKey } from "../../src/image-editor/webview/messages";

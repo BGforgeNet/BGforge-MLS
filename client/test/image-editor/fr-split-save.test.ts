@@ -13,7 +13,7 @@ import {
     serializeFrm,
     serializePal,
     type Rgba,
-} from "@bgforge/image";
+} from "@bgforge/binary-editor/image";
 import { makeMiniFrm } from "./fixtures";
 
 const DIR = "/art/critters";

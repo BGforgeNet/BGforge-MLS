@@ -1,5 +1,5 @@
 import * as path from "path";
-import { DEFAULT_FALLOUT_PALETTE, type Rgba, type SourceFormat } from "@bgforge/image";
+import { DEFAULT_FALLOUT_PALETTE, type Rgba, type SourceFormat } from "@bgforge/binary-editor/image";
 
 /** The `<basename>.pal` sibling path for an FRM/BAM/BAMC source file. */
 export function sidecarPalPath(fsPath: string): string {

@@ -11,7 +11,7 @@
  * costs cycle tables rather than pixels.
  */
 import { type Game } from "@bgforge/binary";
-import { type Facing, isBamc } from "@bgforge/image";
+import { type Facing, isBamc } from "@bgforge/binary-editor/image";
 import {
     type AnimationIndexResolver,
     type AnimationSet,
@@ -31,8 +31,14 @@ import {
     setStances,
     setTitle,
     stanceIo,
-} from "@bgforge/animation";
-import { type IeScheme, IE_STRIDE, IE_WEST_SLOTS, ieBlockSize, ieFacingsForStride } from "@bgforge/image/ie-direction";
+} from "@bgforge/binary-editor/animation";
+import {
+    type IeScheme,
+    IE_STRIDE,
+    IE_WEST_SLOTS,
+    ieBlockSize,
+    ieFacingsForStride,
+} from "@bgforge/binary-editor/image/ie-direction";
 import { type ImageDocumentModel } from "./document-model";
 import { type SetView } from "./webview/messages";
 import { stanceModel } from "./stance-model";

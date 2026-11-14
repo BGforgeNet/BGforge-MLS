@@ -1,14 +1,14 @@
-import type { SourceFormat } from "@bgforge/image";
-// Import the pure anchor helper from its dedicated subpath, NOT the "@bgforge/image" barrel: the barrel
+import type { SourceFormat } from "@bgforge/binary-editor/image";
+// Import the pure anchor helper from its dedicated subpath, NOT the "@bgforge/binary-editor/image" barrel: the barrel
 // re-exports the png/bamc codecs (Node Buffer/zlib) which crash a browser webview bundle on load.
-import { offsetToAnchor } from "@bgforge/image/frame-anchor";
+import { offsetToAnchor } from "@bgforge/binary-editor/image/frame-anchor";
 import type { AnimationView } from "../messages";
 import { TILE_BOX_PX } from "./tile";
 
 /**
  * Where a frame's top-left corner sits (unzoomed px) within its tile: topLeft = referencePoint - anchor,
  * where the anchor (which frame pixel lands on the reference) is computed per-format by `offsetToAnchor`
- * in @bgforge/image.
+ * in @bgforge/binary-editor/image.
  *
  * The reference point (where the anchor lands in the tile) is the tile's own `refX`/`refY`, plus a
  * per-format term so that a sprite keeps its on-tile spot when it is converted:

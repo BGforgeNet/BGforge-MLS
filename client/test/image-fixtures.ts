@@ -1,11 +1,11 @@
 /**
- * Real images, built through `@bgforge/image`'s own writers rather than typed by hand.
+ * Real images, built through `@bgforge/binary-editor/image`'s own writers rather than typed by hand.
  *
  * The decodes under test read what a game ships, so a hand-built header would only pin assumptions about the
  * format. Shared by the thumbnail tests and the gallery worker tests, which need the same inputs.
  */
 import { expect } from "vitest";
-import { greyPalette } from "../../image/test/bam-fixtures.ts";
+import { greyPalette } from "../../binary-editor/test/image/bam-fixtures.ts";
 import {
     decodeIndexedPng,
     decodeTruecolourPng,
@@ -14,10 +14,10 @@ import {
     serializeFrm,
     type IndexedAnimation,
     type RgbaAnimation,
-} from "@bgforge/image";
+} from "@bgforge/binary-editor/image";
 
 // Re-exported so the suites already naming it here keep their import; it is built beside the serializer.
-export { multiCycle } from "../../image/test/bam-fixtures.ts";
+export { multiCycle } from "../../binary-editor/test/image/bam-fixtures.ts";
 
 /** A single-cycle BAM v1 of `frames` identical square frames. */
 export function bam(edge: number, frames = 1): Uint8Array {

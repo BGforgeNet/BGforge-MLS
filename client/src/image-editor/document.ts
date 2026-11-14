@@ -13,7 +13,7 @@ import {
     freeBamPixels,
     openBamLazy,
     writeBamLazy,
-    decodeBamV2Core as decodeBamV2,
+    openBamV2Lazy as decodeBamV2,
     isBamV2,
     pvrzResourceName,
     readBamV2StructureCore as readBamV2Structure,
@@ -23,12 +23,12 @@ import {
     splitFrmDirections,
     splitBamBlocksCore as splitIeBamBlocks,
     splitBamPairCore as splitIeBamPair,
-} from "@bgforge/image";
+} from "@bgforge/binary-editor/image";
 import type { DocumentBackup } from "./backup";
 import { ImageDocumentModel } from "./document-model";
 import { type AnimationSetSource, AnimationSetState, type SetPick, isEastPair, setView } from "./set-document";
 import { GAME_RESOURCE_SCHEME, parseAnimationSetUri, parseResourceUri, resourceUri } from "../ie-resources/uri";
-import { type AnimationSet, animationIdHex, replacementPaletteNames, setTitle } from "@bgforge/animation";
+import { type AnimationSet, animationIdHex, replacementPaletteNames, setTitle } from "@bgforge/binary-editor/animation";
 import { FR_SPLIT_MEMBERS, frSplitCombinedPath, frSplitSiblingPaths, isFrSplitPath } from "./fr-split";
 import { baseCandidatePath, eastCompanionCandidates, isBamPath } from "./ie-pair";
 import { composePvrzResolver } from "./pvrz-resolver";

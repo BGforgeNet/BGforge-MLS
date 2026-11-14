@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { type IndexedAnimation, convertToFrm, emptyPalette } from "@bgforge/image";
+import { type IndexedAnimation, convertToFrm, emptyPalette } from "@bgforge/binary-editor/image";
 import {
     frameTopLeft,
     referenceMarkerPercent,

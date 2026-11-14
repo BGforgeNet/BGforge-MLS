@@ -16,6 +16,8 @@ use std::{collections::BTreeMap, path::Path, rc::Rc};
 
 pub(crate) fn run(args: &[&str]) -> Result<(Value, bool)> {
     let value = match args {
+        ["bench", samples, inputs @ ..] => crate::bench::run(samples, inputs)?,
+        ["probe", root, flavour, query, tokens @ ..] => crate::probe::run(Path::new(root), flavour, query, tokens)?,
         ["inspect", "--game", root] => {
             let root = Path::new(root);
             let entries = std::fs::read_dir(root)?.collect::<std::io::Result<Vec<_>>>()?;

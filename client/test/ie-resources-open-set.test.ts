@@ -4,7 +4,7 @@
  * in the path, and the id in the query, which is what actually decides which set opens.
  */
 import { describe, expect, it, vi } from "vitest";
-import type { AnimationSet } from "@bgforge/animation";
+import type { AnimationSet } from "@bgforge/binary-editor/animation";
 
 const { executeCommandMock } = vi.hoisted(() => ({ executeCommandMock: vi.fn() }));
 

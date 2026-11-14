@@ -5,19 +5,19 @@ import { createHash } from "node:crypto";
 import { isDeepStrictEqual } from "node:util";
 import { describe, expect, it } from "vitest";
 import { defaultCore } from "../../../binary/src/core/index";
-import { parseBamV1 } from "../../../image/src/bam/parse";
-import { decodeBamc, isBamc } from "../../../image/src/bam/bamc";
-import { readBmpRgba, readBmpPalette } from "../../../image/src/bmp/parse";
-import { parseGradientTable, applyCreatureColors, creatureColorsAt } from "../../../image/src/palette/creature-colors";
+import { parseBamV1 } from "../../../binary-editor/src/image/bam/parse";
+import { decodeBamc, isBamc } from "../../../binary-editor/src/image/bam/bamc";
+import { readBmpRgba, readBmpPalette } from "../../../binary-editor/src/image/bmp/parse";
+import { parseGradientTable, applyCreatureColors, creatureColorsAt } from "../../../binary-editor/src/image/palette/creature-colors";
 import {
     applyCreatureCore,
     parseGradientCore,
     parseBamCore,
     serializeBamCore,
     readBmpPaletteCore,
-} from "../../../image/src/ie-core";
-import { modelInput, packetFrames, packetPalette } from "../../../image/src/core";
-import type { IndexedAnimation, Rgba } from "../../../image/src/model/animation";
+} from "../../../binary-editor/src/image/ie-core";
+import { modelInput, packetFrames, packetPalette } from "../../../binary-editor/src/image/core";
+import type { IndexedAnimation, Rgba } from "../../../binary-editor/src/image/model/animation";
 import { openGame } from "../../../binary/src/archive/game";
 import { enumerate, type Exclusion, type Member } from "./ie-image-corpus";
 

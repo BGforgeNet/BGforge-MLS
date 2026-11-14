@@ -16,12 +16,12 @@ import {
     isRgbaAnimation,
     LossReport,
     type Rgba,
-} from "@bgforge/image";
+} from "@bgforge/binary-editor/image";
 import { sidecarPalPath } from "./sidecar";
 import { type SaveWrite } from "./save";
 
 /**
- * Maps the relative-path Map exported by @bgforge/image onto absolute writes under destDir. Both
+ * Maps the relative-path Map exported by @bgforge/binary-editor/image onto absolute writes under destDir. Both
  * targets take the animation in its own colour model - a true-colour document exports true-colour
  * PNGs rather than being quantized on the way out, since PNG holds everything BAM v2 does.
  */

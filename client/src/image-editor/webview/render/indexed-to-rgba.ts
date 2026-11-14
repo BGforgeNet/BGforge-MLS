@@ -1,4 +1,4 @@
-import type { Rgba } from "@bgforge/image";
+import type { Rgba } from "@bgforge/binary-editor/image";
 
 export type Background = "transparent" | "checkered" | "green";
 

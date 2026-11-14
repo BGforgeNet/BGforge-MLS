@@ -13,14 +13,14 @@ import {
     writePalCore,
     writeFrmCore,
     animationFromHandle,
-} from "../../../image/src/core";
-import { parseFrm } from "../../../image/test/oracles/parse";
-import { parsePal } from "../../../image/test/oracles/pal";
-import { serializeFrm } from "../../../image/test/oracles/serialize";
-import { splitFrmDirections } from "../../../image/test/oracles/split";
-import { combineFrmDirections } from "../../../image/test/oracles/combine";
-import { offsetToAnchor } from "../../../image/src/model/frame-anchor";
-import type { IndexedAnimation } from "../../../image/src/model/animation";
+} from "../../../binary-editor/src/image/core";
+import { parseFrm } from "../../../binary-editor/test/image/oracles/parse";
+import { parsePal } from "../../../binary-editor/test/image/oracles/pal";
+import { serializeFrm } from "../../../binary-editor/test/image/oracles/serialize";
+import { splitFrmDirections } from "../../../binary-editor/test/image/oracles/split";
+import { combineFrmDirections } from "../../../binary-editor/test/image/oracles/combine";
+import { offsetToAnchor } from "../../../binary-editor/src/image/model/frame-anchor";
+import type { IndexedAnimation } from "../../../binary-editor/src/image/model/animation";
 
 const root = process.env.BGFORGE_IMAGE_CORPUS;
 const report = process.env.BGFORGE_IMAGE_PARITY_REPORT;

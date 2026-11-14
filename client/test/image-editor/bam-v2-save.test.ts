@@ -5,7 +5,7 @@
  */
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import type * as vscode from "vscode";
-import { decodeBamV2, serializeBamV1, serializeBamV2, type RgbaAnimation } from "@bgforge/image";
+import { decodeBamV2, serializeBamV1, serializeBamV2, type RgbaAnimation } from "@bgforge/binary-editor/image";
 import { decodeBackup, encodeBackup } from "../../src/image-editor/backup";
 import { makeMiniBam } from "./fixtures";
 

@@ -4,13 +4,17 @@ use std::{
 };
 
 mod asset;
+mod bench;
 mod commands;
 mod fallout;
 mod files;
+mod probe;
 
 type Result<T> = std::result::Result<T, Box<dyn std::error::Error + Send + Sync>>;
 
 const HELP: &str = concat!(
+    "fgimg bench SAMPLES BAM... [--json]\n",
+    "fgimg probe GAME FLAVOUR set|members|cycles|ini|exists|files ARG... [--json]\n",
     "fgimg inspect|validate INPUT [--game GAME] [--json]\n",
     "fgimg inspect --game GAME [--json]\n",
     "fgimg export INPUT DIRECTORY [--game GAME] [--json]\n",

@@ -6,7 +6,7 @@
  */
 import { describe, expect, it, vi } from "vitest";
 import { type ResourceLocation } from "@bgforge/binary";
-import { createPvrzPageCache } from "@bgforge/image";
+import { createPvrzPageCache } from "@bgforge/binary-editor/image";
 import { type GalleryIo, type GalleryResponse, makePageCache, runJob } from "../src/gallery/worker-core";
 import { bam, bamV2WithPages, pngSize } from "./image-fixtures";
 

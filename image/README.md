@@ -1,4 +1,4 @@
-# @bgforge/image
+# @bgforge/binary-editor/image
 
 Library for lossless parsing and serialising of Fallout FRM and Infinity Engine BAM animation
 files - palette-indexed (FRM, BAM V1, BAMC) and true-colour (BAM V2) - with conversion between
@@ -56,8 +56,8 @@ page allocation; the core never guesses which page numbers are free. The host ow
 (lossy steps are collected in a `LossReport`), and the PNG-directory and APNG exports. `loadImage(bytes, name)` sniffs
 BAM/BAMC by signature and FRM by filename; it refuses BAM V2, whose frames it cannot fetch.
 
-Three Buffer-free subpaths are safe for browser bundles: `@bgforge/image/frame-anchor`,
-`@bgforge/image/ie-direction` and `@bgforge/image/compose-parts`. The `exports` field of `package.json` names their
+Three Buffer-free subpaths are safe for browser bundles: `@bgforge/binary-editor/image/frame-anchor`,
+`@bgforge/binary-editor/image/ie-direction` and `@bgforge/binary-editor/image/compose-parts`. The `exports` field of `package.json` names their
 files.
 
 ## Development

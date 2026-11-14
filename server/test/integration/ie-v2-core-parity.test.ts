@@ -6,18 +6,18 @@ import { createRequire } from "node:module";
 import { isDeepStrictEqual } from "node:util";
 import { describe, expect, it } from "vitest";
 import { openGame } from "../../../binary/src/archive/game";
-import type { BamV2Structure } from "../../../image/src/bam/v2-structure";
-import type { BamV2SaveOptions, BamV2SaveResult } from "../../../image/src/bam/v2-serialize";
-import type { PvrTexture } from "../../../image/src/pvrz/texture";
+import type { BamV2Structure } from "../../../binary-editor/src/image/bam/v2-structure";
+import type { BamV2SaveOptions, BamV2SaveResult } from "../../../binary-editor/src/image/bam/v2-serialize";
+import type { PvrTexture } from "../../../binary-editor/src/image/pvrz/texture";
 import {
     decodeBamV2Core,
     decodeBamV2FramesCore,
     decodePvrzCore,
     readBamV2StructureCore,
     serializeBamV2Core,
-} from "../../../image/src/ie-v2-core";
+} from "../../../binary-editor/src/image/ie-v2-core";
 import { enumerate, type Exclusion, type Member } from "./ie-image-corpus";
-import type { RgbaAnimation } from "../../../image/src/model/animation";
+import type { RgbaAnimation } from "../../../binary-editor/src/image/model/animation";
 
 const root = process.env.BGFORGE_IMAGE_CORPUS;
 const report = process.env.BGFORGE_IE_V2_REPORT;

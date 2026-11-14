@@ -5,7 +5,7 @@ import {
     type IndexedAnimation,
     type Frame,
     type Sequence,
-} from "@bgforge/image";
+} from "@bgforge/binary-editor/image";
 
 /** A minimal valid 6-facing FRM animation: one 1x1 frame per facing, still a real FRM construct. */
 export function makeMiniFrm(): IndexedAnimation {

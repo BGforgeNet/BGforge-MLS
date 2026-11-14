@@ -13,7 +13,7 @@
  * called a two-cycle spell graphic eight directions with its east mirrored, so an unconfirmed reading
  * says so here rather than being spelled as a fact.
  */
-import { IE_STRIDE, IE_WEST_SLOTS, ieBlockSize } from "@bgforge/image/ie-direction";
+import { IE_STRIDE, IE_WEST_SLOTS, ieBlockSize } from "@bgforge/binary-editor/image/ie-direction";
 import type { AnimationView } from "../messages";
 import type { DirectionBlocks } from "./compass-layout";
 

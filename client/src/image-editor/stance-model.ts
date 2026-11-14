@@ -5,8 +5,8 @@
  * rose draws a stance, and a set document opens one as the model it edits. Building it twice would give
  * the two views separate decode and compose paths for the same picture.
  */
-import { type StanceIo, composeSetMember } from "@bgforge/animation";
-import { isBamV2, decodeBamV2Core, isRgbaAnimation } from "@bgforge/image";
+import { type StanceIo, composeSetMember } from "@bgforge/binary-editor/animation";
+import { isBamV2, openBamV2Lazy, isRgbaAnimation } from "@bgforge/binary-editor/image";
 import { ImageDocumentModel } from "./document-model";
 
 /**
@@ -31,7 +31,7 @@ export function stanceModel(
             if (isBamV2(bytes))
                 return [
                     ImageDocumentModel.fromRgbaAnimation(
-                        decodeBamV2Core(bytes, (page) => io.readPage?.(page)),
+                        openBamV2Lazy(bytes, (page) => io.readPage?.(page)),
                         `${resref}.BAM`,
                     ),
                 ];
@@ -49,9 +49,12 @@ export function stanceModel(
     const composed = composeSetMember(parts.map((part) => part.animation));
     // Composition refuses parts whose cycles disagree. Falling back to the first part draws a corner,
     // which is wrong but visible - and better than a stance that silently draws nothing.
-    return composed === undefined
-        ? first
-        : isRgbaAnimation(composed)
-          ? ImageDocumentModel.fromRgbaAnimation(composed, `${stance.resref}.BAM`)
-          : ImageDocumentModel.fromAnimation(composed, `${stance.resref}.BAM`);
+    const model =
+        composed === undefined
+            ? first
+            : isRgbaAnimation(composed)
+              ? ImageDocumentModel.fromRgbaAnimation(composed, `${stance.resref}.BAM`)
+              : ImageDocumentModel.fromAnimation(composed, `${stance.resref}.BAM`);
+    for (const part of parts) if (part !== model) part.dispose();
+    return model;
 }

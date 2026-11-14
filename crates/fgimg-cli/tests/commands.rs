@@ -598,3 +598,26 @@ fn member_at(path: &Path) -> image_core::Animation {
         .animation()
         .unwrap()
 }
+
+#[test]
+fn animation_probe_lists_resources_and_checks_existence() {
+    let s = Scratch::new();
+    s.fixture("chitin.key", "tests/fixtures/empty.key.hex");
+    fs::create_dir(s.0.join("override")).unwrap();
+    let bam = s.fixture("source.bam", "../image-ie/tests/fixtures/raw-rle.bam.hex");
+    fs::copy(bam, s.0.join("override/TEST.BAM")).unwrap();
+    let files = success(&["probe", text(&s.0), "bgee", "files", "TE", "--json"]);
+    assert_eq!(files["files"], serde_json::json!(["TEST"]));
+    let exists = success(&["probe", text(&s.0), "bgee", "exists", "TEST", "MISSING", "--json"]);
+    assert_eq!(exists["TEST"], true);
+    assert_eq!(exists["MISSING"], false);
+}
+
+#[test]
+fn native_benchmark_reports_codec_ratios() {
+    let s = Scratch::new();
+    let input = s.fixture("source.bam", "../image-ie/tests/fixtures/raw-rle.bam.hex");
+    let result = success(&["bench", "3", text(&input), "--json"]);
+    assert!(result[0]["oneFrameRatio"].as_f64().unwrap() >= 0.0);
+    assert!(result[0]["tablesRatio"].as_f64().unwrap() >= 0.0);
+}

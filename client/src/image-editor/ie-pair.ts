@@ -5,7 +5,7 @@ import * as path from "path";
  * base file. Like the Fallout `.fr0`-`.fr5` split (fr-split.ts), opening either member loads the
  * pair combined; saving splits back into the two files. These pure helpers only derive candidate
  * sibling names - whether two files actually form a pair is decided by the shape validation in
- * `combineIeBamPair` (@bgforge/image), since any stem may happen to end in "e".
+ * `combineIeBamPair` (@bgforge/binary-editor/image), since any stem may happen to end in "e".
  *
  * They take and return a URI PATH (`vscode.Uri.path`), which is posix-separated whatever the host,
  * not a filesystem path. The caller rebuilds each sibling with `uri.with({ path })`, so the scheme

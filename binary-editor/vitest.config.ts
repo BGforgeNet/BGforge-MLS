@@ -14,6 +14,7 @@ export default defineConfig({
     test: {
         name: "binary-editor",
         include: [path.resolve(import.meta.dirname, "test/**/*.test.ts")],
+        exclude: ["**/test/image/**", "**/test/animation/**"],
         // Module registry shared across files in a worker rather than rebuilt per file: measured 19.6s ->
         // 14.3s, because this suite's per-file import cost dominates its actual test time (import 67.7s ->
         // 22.6s). Safe here because no file in it calls vi.mock/vi.spyOn/vi.stubGlobal - every case builds

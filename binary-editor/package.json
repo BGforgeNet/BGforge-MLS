@@ -6,7 +6,14 @@
     "main": "src/index.ts",
     "exports": {
         ".": "./src/index.ts",
-        "./detail-layout": "./src/detail-layout.ts"
+        "./detail-layout": "./src/detail-layout.ts",
+        "./image": "./src/image/index.ts",
+        "./image/internal": "./src/image/internal.ts",
+        "./image/frame-anchor": "./src/image/model/frame-anchor.ts",
+        "./image/ie-direction": "./src/image/model/ie-direction.ts",
+        "./image/compose-parts": "./src/image/model/compose-parts.ts",
+        "./animation": "./src/animation/index.ts",
+        "./animation/group-labels": "./src/animation/group-labels.ts"
     },
     "scripts": {
         "test:unit": "vitest run --config vitest.config.ts",

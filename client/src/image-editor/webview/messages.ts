@@ -1,5 +1,5 @@
-import type { AnimationMeta, Facing, Rgba, SourceFormat } from "@bgforge/image";
-import type { IeScheme } from "@bgforge/image/ie-direction";
+import type { AnimationMeta, Facing, Rgba, SourceFormat } from "@bgforge/binary-editor/image";
+import type { IeScheme } from "@bgforge/binary-editor/image/ie-direction";
 import { isRecord } from "../../is-record";
 
 /**

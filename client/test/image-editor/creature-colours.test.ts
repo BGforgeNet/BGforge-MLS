@@ -8,7 +8,7 @@
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type * as vscode from "vscode";
-import { type Rgba, parseBamV1, serializeBamV1 } from "@bgforge/image";
+import { type Rgba, parseBamV1, serializeBamV1 } from "@bgforge/binary-editor/image";
 import type { CreatureEntry } from "../../src/ie-resources/creature-index";
 import type { AnimationChannel, AnimationSurface, CreatureColorSource } from "../../src/image-editor/provider";
 import type { HostToWebview, WebviewToHost } from "../../src/image-editor/webview/messages";

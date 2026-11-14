@@ -25,7 +25,7 @@ import { resourceUri } from "../ie-resources/uri";
 import { animationSetAddress } from "../ie-resources/open-set";
 import { drawsAnimation } from "../image-editor/formats";
 import { type AnimationStageHost } from "./stage";
-import { type AnimationIndexResolver, setTiles, stanceIo } from "@bgforge/animation";
+import { type AnimationIndexResolver, setTiles, stanceIo } from "@bgforge/binary-editor/animation";
 import { type SetTile } from "./webview/messages";
 import { type Game } from "@bgforge/binary";
 

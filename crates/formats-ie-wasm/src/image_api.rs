@@ -406,6 +406,10 @@ impl Document {
 #[derive(Debug, Deserialize)]
 #[serde(tag = "op", rename_all = "kebab-case", deny_unknown_fields)]
 enum Op {
+    Compose {
+        handles: Vec<u32>,
+        transparent: u8,
+    },
     Bytes,
     Encode,
     Metadata,
@@ -545,12 +549,37 @@ impl Images {
     }
     pub(super) fn create(&mut self, bytes: &[u8], options: &[u8]) -> Result<Vec<u8>, Failure> {
         let mut options: Encode = parse(options)?;
+        if options.format == "bamv2-source" {
+            let (animation, diagnostics) = ie::source_animation(bytes)?;
+            let metadata = self.insert(Document::Edited(animation))?;
+            let mut metadata: Value = parse(&metadata)?;
+            metadata["diagnostics"] =
+                serde_json::to_value(diagnostics).map_err(|e| Failure::BadInput(e.to_string()))?;
+            return json_bytes(&metadata);
+        }
         let animation = model(bytes, &mut options)?;
         self.insert(Document::Edited(animation))
     }
     pub(super) fn call(&mut self, h: u32, options: &[u8]) -> Result<Vec<u8>, Failure> {
         self.frame_packets.remove(&h);
         let op: Op = parse(options)?;
+        if let Op::Compose { handles, transparent } = op {
+            let animations = handles
+                .iter()
+                .map(|handle| {
+                    self.documents
+                        .get(handle)
+                        .ok_or(Failure::BadHandle(*handle))?
+                        .animation()
+                        .map_err(failure)
+                })
+                .collect::<Result<Vec<_>, _>>()?;
+            let parts = animations.iter().collect::<Vec<_>>();
+            return match image_core::set_composition::compose(&parts, transparent).map_err(failure)? {
+                Some(animation) => self.insert(Document::Edited(animation)),
+                None => Ok(b"null".to_vec()),
+            };
+        }
         if let Op::BamCombine { east } = op {
             let Document::Bam(base) = self.documents.get(&h).ok_or(Failure::BadHandle(h))? else {
                 return Err(Failure::BadInput("BAM pair requires BAM sources".into()));
@@ -633,6 +662,7 @@ impl Images {
         }
         let d = self.documents.get_mut(&h).ok_or(Failure::BadHandle(h))?;
         match op {
+            Op::Compose { .. } => Err(Failure::BadInput("Composition requires source handles".into())),
             Op::Metadata => d.metadata(h),
             Op::RawFrames => {
                 let Document::Bam(b) = d else {

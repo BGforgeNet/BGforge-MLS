@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { serializeFrm, serializePal, type Rgba } from "@bgforge/image";
+import { serializeFrm, serializePal, type Rgba } from "@bgforge/binary-editor/image";
 import { ImageDocumentModel } from "../../src/image-editor/document-model";
 import { makeMiniFrm, asIndexedView } from "./fixtures";
 

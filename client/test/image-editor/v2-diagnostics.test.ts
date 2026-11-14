@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { decodeBamV2Core } from "../../../image/src/ie-v2-core";
+import { decodeBamV2Core } from "../../../binary-editor/src/image/ie-v2-core";
 import { ImageDocumentModel } from "../../src/image-editor/document-model";
 
 test("keeps an opened truncated BAM v2 and carries its source diagnostic to the view", () => {

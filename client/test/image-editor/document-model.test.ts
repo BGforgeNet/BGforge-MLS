@@ -7,7 +7,7 @@ import {
     serializeBamV1,
     serializeFrm,
     serializePal,
-} from "@bgforge/image";
+} from "@bgforge/binary-editor/image";
 import { ImageDocumentModel } from "../../src/image-editor/document-model";
 import { makeMiniBam, makeMiniFrm, asIndexedView } from "./fixtures";
 

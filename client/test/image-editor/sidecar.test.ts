@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { DEFAULT_FALLOUT_PALETTE } from "@bgforge/image";
+import { DEFAULT_FALLOUT_PALETTE } from "@bgforge/binary-editor/image";
 import { chooseActivePalette, sidecarPalPath } from "../../src/image-editor/sidecar";
 
 test("sidecarPalPath swaps the extension for .pal", () => {

@@ -1,5 +1,5 @@
 <script lang="ts">
-    import type { Facing } from "@bgforge/image";
+    import type { Facing } from "@bgforge/binary-editor/image";
     import type { AnimationView, FrameView, SequenceView } from "../messages";
     import { createFrameFallback } from "../render/frame-loading";
     import { cycleFrameIndex } from "../render/playback";

@@ -1,4 +1,4 @@
-import { type PvrzResolver, pvrzResourceName } from "@bgforge/image";
+import { type PvrzResolver, pvrzResourceName } from "@bgforge/binary-editor/image";
 
 /**
  * Where a BAM v2's PVRZ pages are looked up, in priority order. Both sources take the resource NAME

@@ -9,7 +9,7 @@
  * Decided here rather than in markup so both vocabularies are testable, and so the surfaces render a list
  * rather than making a choice of their own.
  */
-import type { SourceFormat } from "@bgforge/image";
+import type { SourceFormat } from "@bgforge/binary-editor/image";
 import type { SaveAsTarget } from "./messages";
 
 export interface SaveAsOption {

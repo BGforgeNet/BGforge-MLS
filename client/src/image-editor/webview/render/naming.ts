@@ -1,6 +1,6 @@
-import { decodeActionCode } from "@bgforge/animation/group-labels";
-import type { SourceFormat } from "@bgforge/image";
-import type { IeScheme } from "@bgforge/image/ie-direction";
+import { decodeActionCode } from "@bgforge/binary-editor/animation/group-labels";
+import type { SourceFormat } from "@bgforge/binary-editor/image";
+import type { IeScheme } from "@bgforge/binary-editor/image/ie-direction";
 import type { SequenceView } from "../messages";
 
 /**

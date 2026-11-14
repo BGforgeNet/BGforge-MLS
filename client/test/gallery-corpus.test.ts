@@ -8,7 +8,7 @@
 import * as fs from "fs";
 import * as path from "path";
 import { describe, expect, it } from "vitest";
-import { pvrzResourceName } from "@bgforge/image";
+import { pvrzResourceName } from "@bgforge/binary-editor/image";
 import { TILE_SIZES } from "../src/ie-resources/tile-sizes";
 import { canThumbnail, requiredPvrzPages, thumbnailDataUri } from "../src/ie-resources/thumbnails";
 import { REPO_ROOT } from "./repo-root";

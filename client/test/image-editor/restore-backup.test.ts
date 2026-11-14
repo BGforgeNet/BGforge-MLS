@@ -7,7 +7,7 @@
  */
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import type * as vscode from "vscode";
-import { combineIeBamPair, serializeBamV1, serializeFrm, serializePal, type Rgba } from "@bgforge/image";
+import { combineIeBamPair, serializeBamV1, serializeFrm, serializePal, type Rgba } from "@bgforge/binary-editor/image";
 import { encodeBackup } from "../../src/image-editor/backup";
 import { makeIeBamBase, makeIeBamEast, makeMiniFrm, asIndexedView } from "./fixtures";
 

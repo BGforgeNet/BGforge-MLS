@@ -1,5 +1,5 @@
 import path from "path";
-import { type BamV2PageWrite, pvrzResourceName } from "@bgforge/image";
+import { type BamV2PageWrite, pvrzResourceName } from "@bgforge/binary-editor/image";
 
 /** A single file write the vscode shell performs; this module only plans them. */
 export interface SaveWrite {

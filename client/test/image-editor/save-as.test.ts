@@ -1,6 +1,6 @@
 import path from "path";
 import { describe, expect, it } from "vitest";
-import { type IndexedAnimation, LossReport } from "@bgforge/image";
+import { type IndexedAnimation, LossReport } from "@bgforge/binary-editor/image";
 import {
     exportPaletteMode,
     ieGroupCount,

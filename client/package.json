@@ -15,11 +15,9 @@
         "test": "./scripts/test.sh"
     },
     "dependencies": {
-        "@bgforge/animation": "workspace:*",
         "@bgforge/bcs": "workspace:*",
         "@bgforge/binary": "workspace:*",
         "@bgforge/binary-editor": "workspace:*",
-        "@bgforge/image": "workspace:*",
         "@bgforge/ssl": "workspace:*",
         "@xyflow/svelte": "^1.7.0",
         "bits-ui": "2.19.5",

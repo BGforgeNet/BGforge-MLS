@@ -5,10 +5,10 @@ import { createRequire } from "node:module";
 import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import { openGame } from "../../../binary/src/archive/game";
-import { decodeBamV2Core, serializeBamV2Core } from "../../../image/src/ie-v2-core";
-import type { RgbaAnimation } from "../../../image/src/model/animation";
-import type { BamV2Structure } from "../../../image/src/bam/v2-structure";
-import type { BamV2SaveOptions, BamV2SaveResult } from "../../../image/src/bam/v2-serialize";
+import { decodeBamV2Core, serializeBamV2Core } from "../../../binary-editor/src/image/ie-v2-core";
+import type { RgbaAnimation } from "../../../binary-editor/src/image/model/animation";
+import type { BamV2Structure } from "../../../binary-editor/src/image/bam/v2-structure";
+import type { BamV2SaveOptions, BamV2SaveResult } from "../../../binary-editor/src/image/bam/v2-serialize";
 import { walk } from "./ie-image-corpus";
 
 interface Oracle {

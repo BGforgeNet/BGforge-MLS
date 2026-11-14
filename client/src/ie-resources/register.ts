@@ -37,7 +37,7 @@ import { pickStrref } from "./strref-picker";
 import { createCreatureIndexResolver, type CreatureIndexResolver } from "./creature-index";
 import { GAME_RESOURCE_SCHEME, parseResourceUri, resourceUri } from "./uri";
 import { resourceTypeCode, type Game } from "@bgforge/binary";
-import { type AnimationIndexResolver, createAnimationIndexResolver } from "@bgforge/animation";
+import { type AnimationIndexResolver, createAnimationIndexResolver } from "@bgforge/binary-editor/animation";
 import { DlgReferenceIndex, type DlgSource, type InboundRef } from "../dialog-editor/dlg-references";
 import { errorText } from "@bgforge/shared/error-text";
 

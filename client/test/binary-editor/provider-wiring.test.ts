@@ -12,7 +12,7 @@
  */
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import type * as vscode from "vscode";
-import { encodePvrzCore } from "../../../image/src/ie-v2-core";
+import { encodePvrzCore } from "../../../binary-editor/src/image/ie-v2-core";
 
 const DOC_URI = "bgforge-ie-resource:/sw1h01.itm?g=/games/tob";
 const BACKUP_URI = "file:///storage/backups/sw1h01.itm.bak";

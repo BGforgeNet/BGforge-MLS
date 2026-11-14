@@ -6,14 +6,14 @@
         "noEmit": true,
         "tsBuildInfoFile": "../tmp/animation-lib.tsbuildinfo",
         "paths": {
-            "@bgforge/animation": ["./src/index.ts"],
+            "@bgforge/binary-editor/animation": ["../binary-editor/src/animation/index.ts"],
             // Archive access is test-only; production IDS decoding uses the core subpath.
             "@bgforge/binary": ["../binary/src/index.ts"],
             "@bgforge/binary/core": ["../binary/src/core/index.ts"],
-            "@bgforge/image": ["../image/src/index.ts"],
-            "@bgforge/image/internal": ["../image/src/internal.ts"],
-            "@bgforge/image/frame-anchor": ["../image/src/model/frame-anchor.ts"],
-            "@bgforge/image/ie-direction": ["../image/src/model/ie-direction.ts"]
+            "@bgforge/binary-editor/image": ["../binary-editor/src/image/index.ts"],
+            "@bgforge/binary-editor/image/internal": ["../binary-editor/src/image/internal.ts"],
+            "@bgforge/binary-editor/image/frame-anchor": ["../binary-editor/src/image/model/frame-anchor.ts"],
+            "@bgforge/binary-editor/image/ie-direction": ["../binary-editor/src/image/model/ie-direction.ts"]
         }
     },
     "include": ["src", "test"]

@@ -20,8 +20,8 @@ import {
     LossReport,
     needsFreshPages,
     serializeBamV2Core as serializeBamV2,
-} from "@bgforge/image";
-import { ieSchemeOf } from "@bgforge/image/ie-direction";
+} from "@bgforge/binary-editor/image";
+import { ieSchemeOf } from "@bgforge/binary-editor/image/ie-direction";
 import {
     type ActionScheme,
     type AnimationSet,
@@ -29,8 +29,8 @@ import {
     FALLOUT_FRM,
     declarationFiles,
     setTitle,
-} from "@bgforge/animation";
-import { ieGroups } from "@bgforge/animation/group-labels";
+} from "@bgforge/binary-editor/animation";
+import { ieGroups } from "@bgforge/binary-editor/animation/group-labels";
 import { type ImageDocumentModel } from "./document-model";
 import type { ImageEditorDocument } from "./document";
 import { type AnimationSetSource, overridePathOf, setSaveSource } from "./set-document";

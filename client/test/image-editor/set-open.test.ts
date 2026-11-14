@@ -7,9 +7,9 @@
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type * as vscode from "vscode";
-import { type AnimationSet, type StanceIo } from "@bgforge/animation";
+import { type AnimationSet, type StanceIo } from "@bgforge/binary-editor/animation";
 import type { AnimationSetLookup, AnimationSetSource } from "../../src/image-editor/set-document";
-import { type Frame, type IndexedAnimation, type Rgba, parseBamV1, serializeBamV1 } from "@bgforge/image";
+import { type Frame, type IndexedAnimation, type Rgba, parseBamV1, serializeBamV1 } from "@bgforge/binary-editor/image";
 import type { AnimationView } from "../../src/image-editor/webview/messages";
 
 const GAME_SCHEME = "bgforge-ie-resource";

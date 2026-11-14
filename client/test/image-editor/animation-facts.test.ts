@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 import { animationFacts } from "../../src/image-editor/webview/render/animation-facts";
 import type { AnimationView, SetView } from "../../src/image-editor/webview/messages";
 import { type DirectionBlocks, directionBlocks } from "../../src/image-editor/webview/render/compass-layout";
-import { familyDescription, sectionLabel } from "@bgforge/animation";
-import { ieFacingsForStride } from "@bgforge/image/ie-direction";
+import { familyDescription, sectionLabel } from "@bgforge/binary-editor/animation";
+import { ieFacingsForStride } from "@bgforge/binary-editor/image/ie-direction";
 
 function view(overrides: Partial<AnimationView> = {}): AnimationView {
     return {

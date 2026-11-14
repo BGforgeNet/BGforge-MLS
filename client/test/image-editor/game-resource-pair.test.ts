@@ -9,7 +9,7 @@
  */
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import type * as vscode from "vscode";
-import { combineIeBamPair, serializeBamV1 } from "@bgforge/image";
+import { combineIeBamPair, serializeBamV1 } from "@bgforge/binary-editor/image";
 import { makeIeBamBase, makeIeBamEast } from "./fixtures";
 
 const GAME_SCHEME = "bgforge-ie-resource";

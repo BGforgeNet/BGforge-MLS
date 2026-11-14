@@ -29,6 +29,7 @@ export interface ImageMetadata {
     readonly manifest?: unknown;
 }
 export type ImageOperation =
+    | { readonly op: "compose"; readonly handles: readonly number[]; readonly transparent: number }
     | { readonly op: "metadata" | "encode" | "bytes" | "split" | "inner-bytes" | "raw-frames" }
     | { readonly op: "raw-frame"; readonly index: number }
     | { readonly op: "bam-combine"; readonly east: number }
@@ -57,6 +58,7 @@ export interface ImageEncode {
         | "pvrz"
         | "bamv2-tables"
         | "bamv2-frames"
+        | "bamv2-source"
         | "bamv2"
         | "bc1-read"
         | "bc3-read"

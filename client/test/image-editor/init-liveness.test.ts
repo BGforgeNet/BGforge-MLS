@@ -9,7 +9,7 @@
  */
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import type * as vscode from "vscode";
-import { serializeBamV1, serializeFrm } from "@bgforge/image";
+import { serializeBamV1, serializeFrm } from "@bgforge/binary-editor/image";
 import { makeMiniFrm, makeMultiFrameBam } from "./fixtures";
 import { framePixels, type AnimationView, type FrameView } from "../../src/image-editor/webview/messages";
 import { REPO_ROOT } from "../repo-root";

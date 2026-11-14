@@ -1,7 +1,7 @@
 import * as path from "node:path";
 import * as vscode from "vscode";
 import { getSnapshotPath } from "@bgforge/binary";
-import { pvrzResourceName } from "@bgforge/image";
+import { pvrzResourceName } from "@bgforge/binary-editor/image";
 import type { ChangeSet, StructureOpRequest } from "@bgforge/binary-editor";
 import { backupHandle } from "../hot-exit-backup";
 import { hasViewerFor } from "../ie-resources/editor-routing";

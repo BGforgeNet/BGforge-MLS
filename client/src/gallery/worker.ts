@@ -8,7 +8,7 @@
 import * as fs from "fs";
 import { parentPort } from "node:worker_threads";
 import { type BifArchive, type ResourceLocation, fileSource, openBif } from "@bgforge/binary";
-import { createPvrzCoreCache as createPvrzPageCache } from "@bgforge/image";
+import { createPvrzCoreCache as createPvrzPageCache } from "@bgforge/binary-editor/image";
 import { type GalleryIo, type GalleryRequest, makePageCache, runJob } from "./worker-core";
 
 /** Open archives, keyed by path. A classic install answers most of a grid from a handful of BIFs, and

@@ -1,4 +1,4 @@
-# @bgforge/animation
+# @bgforge/binary-editor/animation
 
 Library for resolving Infinity Engine animation sets: which animations a game declares, which files each
 one draws, how a file's cycles band into directions, and how a character set's facets (race, gender,
@@ -20,9 +20,9 @@ BAM v2 members resolve their PVRZ pages through `StanceIo.readPage`. Multipart p
 true-colour parts, including partial pictures when a part cannot be read. Source-owned set documents retain
 unchanged BAM and PVRZ bytes; changed v2 pixels require explicit page allocation.
 
-`@bgforge/animation/group-labels` is a Buffer/zlib-free subpath holding the naming vocabulary for the direction
+`@bgforge/binary-editor/animation/group-labels` is a Buffer/zlib-free subpath holding the naming vocabulary for the direction
 blocks a packed IE animation file holds; `src/group-labels.ts` is its export list. It is split from the main entry
-point because the animation editor's webview needs it too, and the barrel reaches `@bgforge/image`'s Node-only
+point because the animation editor's webview needs it too, and the barrel reaches `@bgforge/binary-editor/image`'s Node-only
 codecs through the stance reader, which fails to build - or fails at load - in a browser bundle.
 
 ## Development

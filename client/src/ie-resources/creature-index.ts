@@ -7,9 +7,9 @@
  * is a property of the install, not of the document, so the whole index is cached per game directory.
  */
 import type * as vscode from "vscode";
-import { type CreatureColors, CREATURE_RANGES, creatureColorsAt } from "@bgforge/image";
+import { type CreatureColors, CREATURE_RANGES, creatureColorsAt } from "@bgforge/binary-editor/image";
 import { gameDirOf, type GameDirFallback } from "./game-lookups";
-import { type GameHandle, type GameSource, readIdsCodes } from "@bgforge/animation";
+import { type GameHandle, type GameSource, readIdsCodes } from "@bgforge/binary-editor/animation";
 
 export interface CreatureEntry {
     readonly resref: string;

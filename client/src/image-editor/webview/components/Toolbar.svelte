@@ -1,7 +1,7 @@
 <script lang="ts">
     import type { Bridge } from "../state/bridge";
     import type { AnimationView } from "../messages";
-    import type { SourceFormat } from "@bgforge/image";
+    import type { SourceFormat } from "@bgforge/binary-editor/image";
     import { buildSaveAsOptions } from "../save-as-options";
     import Menu from "../../../webview-ui/Menu.svelte";
 

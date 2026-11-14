@@ -1,6 +1,11 @@
 import * as path from "path";
 import * as vscode from "vscode";
-import { type Rgba, applyCreatureCore as applyCreatureColors, isRgbaAnimation, prepareFrmPixels } from "@bgforge/image";
+import {
+    type Rgba,
+    applyCreatureCore as applyCreatureColors,
+    isRgbaAnimation,
+    prepareFrmPixels,
+} from "@bgforge/binary-editor/image";
 import type { CreatureEntry } from "../ie-resources/creature-index";
 import { backupHandle, warnBackupUnreadable } from "../hot-exit-backup";
 import { SHARED_TILES_CSS, buildSharedWebviewHtml, sharedWebviewRoots } from "../webview-html";
@@ -22,7 +27,7 @@ import {
     runSave,
 } from "./save-flow";
 import { sidecarPalPath } from "./sidecar";
-import { type AnimationSet, animationIdHex, setTitle } from "@bgforge/animation";
+import { type AnimationSet, animationIdHex, setTitle } from "@bgforge/binary-editor/animation";
 import { defaultPrefix, suggestTargetId } from "./conversion";
 import { parseAnimationSetUri, parseResourceUri } from "../ie-resources/uri";
 import { openAnimationSet } from "../ie-resources/open-set";
@@ -146,7 +151,7 @@ export function webviewChannel(webview: vscode.Webview, file: string): Animation
 
 /**
  * Custom editor for Fallout FRM / Infinity Engine BAM animations. Unlike the binary editor,
- * `@bgforge/image` is a pure, fast in-process library - no worker thread is needed, and the
+ * `@bgforge/binary-editor/image` is a pure, fast in-process library - no worker thread is needed, and the
  * provider calls it directly from the extension host.
  */
 export class ImageEditorProvider implements vscode.CustomEditorProvider<ImageEditorDocument> {

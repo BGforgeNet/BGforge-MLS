@@ -2,7 +2,7 @@ import { defineConfig } from "tsdown";
 
 export default defineConfig({
     // The barrel plus the two pure label tables as their own entries. Both webviews need the labels, and
-    // the barrel reaches @bgforge/image's Node-only codecs through the stance reader - so a browser bundle
+    // the barrel reaches @bgforge/binary-editor/image's Node-only codecs through the stance reader - so a browser bundle
     // importing the barrel for them fails to build on "zlib", or at load on "Buffer is not defined".
     entry: ["src/index.ts", "src/group-labels.ts"],
     format: ["esm"],

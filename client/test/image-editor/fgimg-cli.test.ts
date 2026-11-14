@@ -11,8 +11,8 @@ import {
     serializeBamV2,
     convertToRgba,
     type Animation,
-} from "@bgforge/image";
-import { createAnimationIndexResolver, drawnArmourLevels, setMembers } from "@bgforge/animation";
+} from "@bgforge/binary-editor/image";
+import { createAnimationIndexResolver, drawnArmourLevels, setMembers } from "@bgforge/binary-editor/animation";
 import { openGame } from "../../../binary/src/archive/game.ts";
 import { ImageDocumentModel } from "../../src/image-editor/document-model.ts";
 import { buildSetExport } from "../../src/image-editor/set-export.ts";

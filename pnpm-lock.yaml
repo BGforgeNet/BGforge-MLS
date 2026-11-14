@@ -441,9 +441,6 @@ importers:
 
   client:
     dependencies:
-      '@bgforge/animation':
-        specifier: workspace:*
-        version: link:../animation
       '@bgforge/bcs':
         specifier: workspace:*
         version: link:../compilers/bcs
@@ -453,9 +450,6 @@ importers:
       '@bgforge/binary-editor':
         specifier: workspace:*
         version: link:../binary-editor
-      '@bgforge/image':
-        specifier: workspace:*
-        version: link:../image
       '@bgforge/ssl':
         specifier: workspace:*
         version: link:../compilers/ssl

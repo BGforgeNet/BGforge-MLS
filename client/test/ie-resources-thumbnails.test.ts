@@ -4,7 +4,7 @@
  * bytes arrive from the second.
  */
 import { describe, expect, it } from "vitest";
-import { type IndexedAnimation, serializeBamV1 } from "@bgforge/image";
+import { type IndexedAnimation, serializeBamV1 } from "@bgforge/binary-editor/image";
 import { canThumbnail, composeCells, requiredPvrzPages, thumbnailDataUri } from "../src/ie-resources/thumbnails";
 import {
     bam,

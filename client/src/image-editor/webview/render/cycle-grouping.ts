@@ -5,12 +5,12 @@
  * this can only GUESS from the cycle structure; the true layout lives in external IE animation tables
  * (animate.ids / per-animation INIs), not in the file. Detection seeds defaults - the user confirms or
  * overrides via the layout (rose/grid) selector and the grid-columns control. The interpretation itself
- * lives in the library (@bgforge/image/ie-direction), where the BAM parser resolves meta.directionLayout
- * from it; the block NAMES live in @bgforge/animation/group-labels, which the set browser needs too. This
+ * lives in the library (@bgforge/binary-editor/image/ie-direction), where the BAM parser resolves meta.directionLayout
+ * from it; the block NAMES live in @bgforge/binary-editor/animation/group-labels, which the set browser needs too. This
  * module keeps the webview-only presentation heuristics (grid columns, option text).
  */
-import { ieBlockSize, type IeScheme } from "@bgforge/image/ie-direction";
-import { type IeGroup, blockLabel } from "@bgforge/animation/group-labels";
+import { ieBlockSize, type IeScheme } from "@bgforge/binary-editor/image/ie-direction";
+import { type IeGroup, blockLabel } from "@bgforge/binary-editor/animation/group-labels";
 
 export interface CycleGridAnalysis {
     /** More cycles than a single directional set can hold (>8) - so it is NOT one direction rose but
@@ -82,7 +82,7 @@ export function ieGroupOptionText(blocks: readonly IeGroup[] | undefined, index:
  *
  * A block the scheme addresses no sequence to is padding the format forces on the file: it still holds a
  * frame per facing, so nothing structural rules it out and only the declaration can. The stance reader in
- * `@bgforge/animation` drops one on exactly that, and both of this editor's block pickers share this so
+ * `@bgforge/binary-editor/animation` drops one on exactly that, and both of this editor's block pickers share this so
  * the three surfaces cannot disagree about what the file contains.
  *
  * Indices are the blocks' own, never their position in the result - the index is how a block is addressed

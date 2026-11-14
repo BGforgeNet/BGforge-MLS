@@ -6,7 +6,7 @@ import {
     loadImage,
     type IndexedAnimation,
     type RgbaAnimation,
-} from "@bgforge/image";
+} from "@bgforge/binary-editor/image";
 import { ImageDocumentModel } from "../../src/image-editor/document-model";
 import { adaptImportedColourModel, buildCrossFormatSave, buildExport } from "../../src/image-editor/export-actions";
 import { makeMiniFrm } from "./fixtures";

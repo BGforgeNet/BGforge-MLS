@@ -1,8 +1,8 @@
 <script lang="ts">
-    import type { IeScheme } from "@bgforge/image/ie-direction";
+    import type { IeScheme } from "@bgforge/binary-editor/image/ie-direction";
     import type { LayoutMode } from "../render/compass-layout";
     import { ieGroupOptionText, offeredGroups } from "../render/cycle-grouping";
-    import type { IeGroup } from "@bgforge/animation/group-labels";
+    import type { IeGroup } from "@bgforge/binary-editor/animation/group-labels";
 
     // Rose/grid layout selector, shown only when a rose is constructible for the current view. The
     // caller seeds `mode` from detection on open (an FRM's tagged facings, or the IE block-structure

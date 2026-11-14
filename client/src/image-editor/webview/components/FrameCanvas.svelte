@@ -1,5 +1,5 @@
 <script lang="ts">
-    import type { Rgba, SourceFormat } from "@bgforge/image";
+    import type { Rgba, SourceFormat } from "@bgforge/binary-editor/image";
     import type { FrameView } from "../messages";
     import { frameToRgba, paletteLut, rgbaFrameToRgba } from "../render/indexed-to-rgba";
     import { referenceMarkerPercent, spriteRect, type TileBox } from "../render/anchor";

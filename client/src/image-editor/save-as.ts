@@ -1,6 +1,6 @@
 import * as path from "path";
-import { type IndexedAnimation, type LossReport, convertToFrm, frmDirectionMode } from "@bgforge/image";
-import { ieBlockSize } from "@bgforge/image/ie-direction";
+import { type IndexedAnimation, type LossReport, convertToFrm, frmDirectionMode } from "@bgforge/binary-editor/image";
+import { ieBlockSize } from "@bgforge/binary-editor/image/ie-direction";
 import type { SaveAsTarget } from "./webview/messages";
 
 /** The user-facing summary behind the lossy-conversion confirmation modal: a headline for the

@@ -3,12 +3,12 @@
  *
  * Both surfaces that draw a set - the gallery's rose and the editor's set document - go through here, so an
  * unusable member has to degrade the same way for both: a missing row, not a dead page. The archive-side
- * half of that (a member the game cannot serve at all) is stanceIo's, and tested with it in @bgforge/animation.
+ * half of that (a member the game cannot serve at all) is stanceIo's, and tested with it in @bgforge/binary-editor/animation.
  */
 import { describe, expect, it } from "vitest";
 import type { Game } from "@bgforge/binary";
-import { type SetStance, stanceIo } from "@bgforge/animation";
-import { type Frame, type IndexedAnimation, type Rgba, serializeBamV1, serializeBamV2 } from "@bgforge/image";
+import { type SetStance, stanceIo } from "@bgforge/binary-editor/animation";
+import { type Frame, type IndexedAnimation, type Rgba, serializeBamV1, serializeBamV2 } from "@bgforge/binary-editor/image";
 import { stanceModel } from "../../src/image-editor/stance-model";
 
 function bam(): Uint8Array {

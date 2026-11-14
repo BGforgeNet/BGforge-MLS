@@ -6,7 +6,7 @@
  * do - an `<img src>` is what the view needs, and a transferred buffer would have to be re-encoded there.
  */
 
-import type { SetTile } from "@bgforge/animation";
+import type { SetTile } from "@bgforge/binary-editor/animation";
 import {
     type HostToWebview as AnimationHostToWebview,
     type WebviewToHost as AnimationWebviewToHost,
@@ -23,10 +23,10 @@ export interface GalleryTile {
 /**
  * One animation set, as a tile.
  *
- * Declared beside the code that builds it (`@bgforge/animation`'s `setTile`) rather than here, so the
+ * Declared beside the code that builds it (`@bgforge/binary-editor/animation`'s `setTile`) rather than here, so the
  * shape has one home; it crosses this channel unchanged, being plain fields only.
  */
-export type { SetTile } from "@bgforge/animation";
+export type { SetTile } from "@bgforge/binary-editor/animation";
 
 export type HostToWebview =
     /**

@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import type { Rgba } from "@bgforge/image";
+import type { Rgba } from "@bgforge/binary-editor/image";
 import { frameToRgba, paletteLut, rgbaFrameToRgba } from "../../src/image-editor/webview/render/indexed-to-rgba";
 
 test("frameToRgba maps indices to palette RGBA and makes the transparent index alpha 0", () => {

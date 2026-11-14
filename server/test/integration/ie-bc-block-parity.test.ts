@@ -5,8 +5,8 @@ import { inflateSync } from "node:zlib";
 import { createHash } from "node:crypto";
 import { createRequire } from "node:module";
 import { describe, expect, it } from "vitest";
-import { decodeBcCore } from "../../../image/src/ie-v2-core";
-import { MAX_INFLATED_BYTES } from "../../../image/src/limits";
+import { decodeBcCore } from "../../../binary-editor/src/image/ie-v2-core";
+import { MAX_INFLATED_BYTES } from "../../../binary-editor/src/image/limits";
 import { enumerate, type Exclusion } from "./ie-image-corpus";
 
 interface Oracle {

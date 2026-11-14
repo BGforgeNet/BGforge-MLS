@@ -31,29 +31,29 @@ export default defineConfig({
         // without requiring a build step. The built out/ does not exist until
         // pnpm --filter @bgforge/binary build runs, but tests run from source.
         alias: {
-            // Subpath before the barrel, for the reason spelled out for @bgforge/image below.
-            "@bgforge/animation/group-labels": path.resolve(import.meta.dirname, "../animation/src/group-labels.ts"),
-            "@bgforge/animation": path.resolve(import.meta.dirname, "../animation/src/index.ts"),
+            // Subpath before the barrel, for the reason spelled out for @bgforge/binary-editor/image below.
+            "@bgforge/binary-editor/animation/group-labels": path.resolve(import.meta.dirname, "../binary-editor/src/animation/group-labels.ts"),
+            "@bgforge/binary-editor/animation": path.resolve(import.meta.dirname, "../binary-editor/src/animation/index.ts"),
             "@bgforge/bcs": path.resolve(import.meta.dirname, "../compilers/bcs/src/index.ts"),
-            // Subpath before the barrel, for the reason spelled out for @bgforge/image below.
+            // Subpath before the barrel, for the reason spelled out for @bgforge/binary-editor/image below.
             "@bgforge/binary/core": path.resolve(import.meta.dirname, "../binary/src/core/index.ts"),
             "@bgforge/binary": path.resolve(import.meta.dirname, "../binary/src/index.ts"),
-            // The webview's browser-safe subpath before the barrel, for the reason spelled out for @bgforge/image
+            // The webview's browser-safe subpath before the barrel, for the reason spelled out for @bgforge/binary-editor/image
             // below.
             "@bgforge/binary-editor/detail-layout": path.resolve(
                 import.meta.dirname,
                 "../binary-editor/src/detail-layout.ts",
             ),
-            "@bgforge/binary-editor": path.resolve(import.meta.dirname, "../binary-editor/src/index.ts"),
             // The pure subpaths must precede the barrel alias: vite matches an alias when the id starts
-            // with `key + "/"`, so "@bgforge/image" would otherwise capture them and rewrite to a bad
+            // with `key + "/"`, so "@bgforge/binary-editor/image" would otherwise capture them and rewrite to a bad
             // path. The webview renderer imports these subpaths to avoid pulling the barrel's Node-only
             // codecs into a browser bundle.
-            "@bgforge/image/frame-anchor": path.resolve(import.meta.dirname, "../image/src/model/frame-anchor.ts"),
-            "@bgforge/image/ie-direction": path.resolve(import.meta.dirname, "../image/src/model/ie-direction.ts"),
-            "@bgforge/image/compose-parts": path.resolve(import.meta.dirname, "../image/src/model/compose-parts.ts"),
-            "@bgforge/image/internal": path.resolve(import.meta.dirname, "../image/src/internal.ts"),
-            "@bgforge/image": path.resolve(import.meta.dirname, "../image/src/index.ts"),
+            "@bgforge/binary-editor/image/frame-anchor": path.resolve(import.meta.dirname, "../binary-editor/src/image/model/frame-anchor.ts"),
+            "@bgforge/binary-editor/image/ie-direction": path.resolve(import.meta.dirname, "../binary-editor/src/image/model/ie-direction.ts"),
+            "@bgforge/binary-editor/image/compose-parts": path.resolve(import.meta.dirname, "../binary-editor/src/image/model/compose-parts.ts"),
+            "@bgforge/binary-editor/image/internal": path.resolve(import.meta.dirname, "../binary-editor/src/image/internal.ts"),
+            "@bgforge/binary-editor/image": path.resolve(import.meta.dirname, "../binary-editor/src/image/index.ts"),
+            "@bgforge/binary-editor": path.resolve(import.meta.dirname, "../binary-editor/src/index.ts"),
             "@bgforge/ssl": path.resolve(import.meta.dirname, "../compilers/ssl/src/index.ts"),
             // The dialog editor's layout module imports elkjs's worker source under a virtual specifier
             // that only the webview build resolves (scripts/esbuild-elk-worker.mjs). vitest runs no

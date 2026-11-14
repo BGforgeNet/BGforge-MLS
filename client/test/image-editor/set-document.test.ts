@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { type AnimationSet, type StanceIo, sectionOptions } from "@bgforge/animation";
-import { type Frame, type IndexedAnimation, type Rgba, encodeBamc, serializeBamV1 } from "@bgforge/image";
+import { type AnimationSet, type StanceIo, sectionOptions } from "@bgforge/binary-editor/animation";
+import { type Frame, type IndexedAnimation, type Rgba, encodeBamc, serializeBamV1 } from "@bgforge/binary-editor/image";
 import { AnimationSetState, createAnimationSetSource, setView, stanceKey } from "../../src/image-editor/set-document";
 import { IE_NAMINGS, NAMING_LABELS, sectionIsReachable } from "../../src/image-editor/conversion";
-import { ieFacingsForStride } from "@bgforge/image/ie-direction";
+import { ieFacingsForStride } from "@bgforge/binary-editor/image/ie-direction";
 import type { Game } from "@bgforge/binary";
 
 function palette(): Rgba[] {

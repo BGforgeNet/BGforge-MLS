@@ -8,7 +8,7 @@
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type * as vscode from "vscode";
-import { type AnimationSet, type StanceIo } from "@bgforge/animation";
+import { type AnimationSet, type StanceIo } from "@bgforge/binary-editor/animation";
 import {
     DEFAULT_FALLOUT_PALETTE,
     type Rgba,
@@ -18,8 +18,8 @@ import {
     parseFrm,
     serializeBamV1,
     serializeFrm,
-} from "@bgforge/image";
-import { bandedPair } from "../../../image/test/bam-fixtures.ts";
+} from "@bgforge/binary-editor/image";
+import { bandedPair } from "../../../binary-editor/test/image/bam-fixtures.ts";
 import type { AnimationSetLookup, AnimationSetSource } from "../../src/image-editor/set-document";
 import type { ActiveCreature, SaveContext } from "../../src/image-editor/save-flow";
 import { makeIeBamBase, makeMiniBam, makeMiniFrm, makeMultiFrameBam } from "./fixtures";

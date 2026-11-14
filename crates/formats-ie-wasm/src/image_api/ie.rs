@@ -10,6 +10,86 @@ use image_ie::{
 use serde_json::json;
 use std::collections::BTreeMap;
 
+/// Decode directly into a retained core document. No frame pixels cross the host boundary on open.
+pub(super) fn source_animation(bytes: &[u8]) -> Result<(image_core::Animation, Vec<Diagnostic>), Failure> {
+    let mut files = interchange::unpack_files(bytes).map_err(failure)?;
+    let source = files
+        .remove("source.bam")
+        .ok_or_else(|| Failure::BadInput("BAM v2 artifact has no source.bam".into()))?;
+    let mut document = BamV2::open(source).map_err(failure)?;
+    let mut pages = BTreeMap::new();
+    let mut total = 0_usize;
+    for page in document.required_pages(None) {
+        let Some(bytes) = files.remove(&format!("page-{page}.pvrz")) else {
+            continue;
+        };
+        let texture = match Pvrz::open(bytes).and_then(|p| p.decode()) {
+            Ok(texture) => texture,
+            Err(error) => {
+                document
+                    .diagnostics
+                    .push(Diagnostic::new("page-data", None, error.to_string()));
+                continue;
+            }
+        };
+        let area = image_core::pixel_count(texture.width, texture.height).map_err(failure)?;
+        let Some(next) = total
+            .checked_add(area)
+            .filter(|&n| n <= image_core::MAX_ANIMATION_PIXELS)
+        else {
+            document.diagnostics.push(Diagnostic::new(
+                "page-limit",
+                None,
+                "BAM v2 pages exceed the animation limit",
+            ));
+            break;
+        };
+        total = next;
+        pages.insert(page, texture);
+    }
+    let mut frames = Vec::new();
+    for index in 0..document.frames.len() {
+        let entry = &document.frames[index];
+        let fallback = image_core::Frame {
+            width: u32::from(entry.width),
+            height: u32::from(entry.height),
+            offset_x: i32::from(entry.center_x),
+            offset_y: i32::from(entry.center_y),
+            pixels: Vec::new(),
+        };
+        frames.push(document.decode(index, &pages).unwrap_or(fallback));
+    }
+    let mut references = 0_usize;
+    let sequences = document
+        .cycles
+        .iter()
+        .map(|cycle| {
+            references = references.saturating_add(usize::from(cycle.frame_count));
+            if references > image_core::MAX_INFLATED_BYTES / std::mem::size_of::<usize>() {
+                return Vec::new();
+            }
+            (usize::from(cycle.frame_start)..usize::from(cycle.frame_start) + usize::from(cycle.frame_count)).collect()
+        })
+        .collect();
+    if references > image_core::MAX_INFLATED_BYTES / std::mem::size_of::<usize>() {
+        document.diagnostics.push(Diagnostic::new(
+            "cycle-limit",
+            None,
+            "BAM v2 cycle references exceed the projection limit",
+        ));
+    }
+    Ok((
+        image_core::Animation {
+            model: ColourModel::Rgba,
+            frames,
+            sequences,
+            fps: 15,
+            ..image_core::Animation::default()
+        },
+        document.diagnostics,
+    ))
+}
+
 pub(super) fn special(bytes: &[u8], extra: &mut Encode) -> Option<Result<Vec<u8>, Failure>> {
     Some(match extra.format.as_str() {
         "pvrz-read" => read_pvrz(bytes),

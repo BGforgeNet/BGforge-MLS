@@ -32,7 +32,7 @@
         type RoseTile,
     } from "../render/compass-layout";
     import { analyzeCycleGrid } from "../render/cycle-grouping";
-    import { ieGroups } from "@bgforge/animation/group-labels";
+    import { ieGroups } from "@bgforge/binary-editor/animation/group-labels";
     import { describeAnimationName } from "../render/naming";
     import { animationFacts } from "../render/animation-facts";
     import { DEFAULT_TILE_BOX, spriteFillRatio, tileBoxPx } from "../render/anchor";

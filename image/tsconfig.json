@@ -5,7 +5,7 @@
         "allowImportingTsExtensions": true,
         "noEmit": true,
         "tsBuildInfoFile": "../tmp/image-lib.tsbuildinfo",
-        "paths": { "@bgforge/image": ["./src/index.ts"], "@bgforge/binary/core": ["../binary/src/core/index.ts"] }
+        "paths": { "@bgforge/binary-editor/image": ["../binary-editor/src/image/index.ts"], "@bgforge/binary/core": ["../binary/src/core/index.ts"] }
     },
     "include": ["src", "test"]
 }

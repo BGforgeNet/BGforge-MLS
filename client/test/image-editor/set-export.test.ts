@@ -8,8 +8,8 @@ import {
     isRgbaAnimation,
     loadImage,
     serializeBamV1,
-} from "@bgforge/image";
-import { readSetManifest } from "@bgforge/animation";
+} from "@bgforge/binary-editor/image";
+import { readSetManifest } from "@bgforge/binary-editor/animation";
 import { ImageDocumentModel } from "../../src/image-editor/document-model";
 import {
     buildSetExport,

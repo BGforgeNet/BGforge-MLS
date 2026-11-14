@@ -5,7 +5,7 @@
  * budget on frames nobody is looking at.
  */
 import { describe, expect, it } from "vitest";
-import { serializeFrm } from "@bgforge/image";
+import { serializeFrm } from "@bgforge/binary-editor/image";
 import { ImageDocumentModel } from "../../src/image-editor/document-model";
 import { framePixels } from "../../src/image-editor/webview/messages";
 import { makeMiniFrm } from "./fixtures";
@@ -29,7 +29,7 @@ describe("a view built for a subset of frames", () => {
             document.dispose();
         }
     });
-    it("retains painted pixels for edits and preserves unchanged source bytes", () => {
+    it("owns editable pixels separately from display and preserves unchanged source bytes", () => {
         const bytes = serializeFrm(makeMiniFrm());
         const document = ImageDocumentModel.fromBytes(bytes, "hero.frm");
         try {
@@ -37,7 +37,8 @@ describe("a view built for a subset of frames", () => {
             const frame = document.animation.frames[0];
             const painted = view.frames[0];
             if (!frame || !painted) throw new Error("fixture frame missing");
-            expect(frame.pixels.buffer).toBe(view.pixels);
+            expect(frame.pixels).toEqual(framePixels(view.pixels, painted));
+            expect(frame.pixels.buffer).not.toBe(view.pixels);
             expect(document.getBytes()).toEqual(bytes);
             frame.pixels[0] = 42;
             const saved = ImageDocumentModel.fromBytes(document.getBytes(), "hero.frm");

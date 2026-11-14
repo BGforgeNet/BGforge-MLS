@@ -1,5 +1,5 @@
 import * as vscode from "vscode";
-import { type AnimationIndexResolver, setTitle } from "@bgforge/animation";
+import { type AnimationIndexResolver, setTitle } from "@bgforge/binary-editor/animation";
 import { animationSetUri } from "./uri";
 
 /**

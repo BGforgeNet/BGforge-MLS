@@ -1,14 +1,14 @@
-import type { Facing } from "@bgforge/image";
-// The pure subpath, not the "@bgforge/image" barrel: the barrel's png/bamc codecs need Buffer/zlib and
+import type { Facing } from "@bgforge/binary-editor/image";
+// The pure subpath, not the "@bgforge/binary-editor/image" barrel: the barrel's png/bamc codecs need Buffer/zlib and
 // crash a browser webview bundle on load (see render/anchor.ts).
-import { cycleDrawsArt } from "@bgforge/image/compose-parts";
+import { cycleDrawsArt } from "@bgforge/binary-editor/image/compose-parts";
 import {
     type IeDirectionSlot,
     type IeScheme,
     ieBandsOfStride,
     interpretIeDirections,
-} from "@bgforge/image/ie-direction";
-import type { IeGroup } from "@bgforge/animation/group-labels";
+} from "@bgforge/binary-editor/image/ie-direction";
+import type { IeGroup } from "@bgforge/binary-editor/animation/group-labels";
 import type { AnimationView, SequenceView } from "../messages";
 
 /**
@@ -289,7 +289,7 @@ export function firstDrawnBlock(
 }
 
 /**
- * Rose tiles for one direction block of an IE-interpreted untagged BAM (@bgforge/image/ie-direction).
+ * Rose tiles for one direction block of an IE-interpreted untagged BAM (@bgforge/binary-editor/image/ie-direction).
  *
  * One tile per FACING, not per slot: a band whose animation declares no smooth path stores each picture in
  * a pair of neighbouring slots, and a rose is a picture per compass point - two tiles of one facing would

@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { serializeFrm } from "@bgforge/image";
+import { serializeFrm } from "@bgforge/binary-editor/image";
 import { ImageDocumentModel } from "../../src/image-editor/document-model";
 import { framePixels } from "../../src/image-editor/webview/messages";
 import { makeMiniFrm, asIndexedView } from "./fixtures";

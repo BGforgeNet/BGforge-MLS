@@ -7,9 +7,9 @@
  * own contract: which targets are offered, what a refusal says, and what a run would write.
  */
 import { describe, expect, it } from "vitest";
-import { type AnimationSet, type StanceIo } from "@bgforge/animation";
-import { type Frame, type IndexedAnimation, type Rgba, parseBamV1, parseFrm, serializeBamV1 } from "@bgforge/image";
-import { bandedPair, packedBands, unevenBand } from "../../../image/test/bam-fixtures.ts";
+import { type AnimationSet, type StanceIo } from "@bgforge/binary-editor/animation";
+import { type Frame, type IndexedAnimation, type Rgba, parseBamV1, parseFrm, serializeBamV1 } from "@bgforge/binary-editor/image";
+import { bandedPair, packedBands, unevenBand } from "../../../binary-editor/test/image/bam-fixtures.ts";
 import { convertOpenSet, defaultPrefix, suggestTargetId } from "../../src/image-editor/conversion";
 
 function palette(): Rgba[] {

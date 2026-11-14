@@ -23,8 +23,8 @@ import {
     isRgbaAnimation,
     serializeBamV2,
     splitIeBamBlocks,
-} from "@bgforge/image";
-import { type SetManifestSource, readSetManifest, writeSetManifest } from "@bgforge/animation";
+} from "@bgforge/binary-editor/image";
+import { type SetManifestSource, readSetManifest, writeSetManifest } from "@bgforge/binary-editor/animation";
 import { buildCrossFormatSave, buildExport } from "./export-actions";
 import { type SaveWrite, pvrzPageWrites } from "./save";
 import { saveAsTargetPath } from "./save-as";

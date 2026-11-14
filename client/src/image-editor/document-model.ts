@@ -8,7 +8,7 @@ import {
     DEFAULT_FALLOUT_PALETTE,
     LossReport,
     convertToIndexed,
-    decodeBamV2Core as decodeBamV2,
+    openBamV2Lazy as decodeBamV2,
     loadImage,
     isBamV2,
     isRgbaAnimation,
@@ -31,7 +31,7 @@ import {
     bamPacketView,
     writeBamLazy,
     serializeBamCore,
-} from "@bgforge/image";
+} from "@bgforge/binary-editor/image";
 import type { DocumentBackup } from "./backup";
 import { chooseActivePalette } from "./sidecar";
 import { packFramePixels, type ModelAnimationView, type MetaPatch, type SequenceView } from "./webview/messages";
@@ -398,8 +398,7 @@ export class ImageDocumentModel {
     }
 
     private snapshot(): DocumentSnapshot {
-        prepareFrmPixels(this.animationValue);
-        const animation = cloneBamAnimation(this.animationValue) ?? cloneImageAnimation(this.animationValue);
+        const animation = cloneImageAnimation(this.animationValue);
         this.retainedAnimations.add(animation);
         return {
             animation,

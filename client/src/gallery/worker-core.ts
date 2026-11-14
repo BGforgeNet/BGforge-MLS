@@ -9,7 +9,7 @@
  * bytes and no live handles ever cross either.
  */
 import { type ResourceLocation } from "@bgforge/binary";
-import { pvrzResourceName, type PvrzPageCache, type PvrzResolver } from "@bgforge/image";
+import { pvrzResourceName, type PvrzPageCache, type PvrzResolver } from "@bgforge/binary-editor/image";
 import { requiredPvrzPages, type Thumbnail, thumbnailOf } from "../ie-resources/thumbnails";
 import { errorText } from "@bgforge/shared/error-text";
 
