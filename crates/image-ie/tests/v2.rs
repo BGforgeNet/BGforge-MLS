@@ -97,7 +97,7 @@ fn discovers_selected_pages_and_composes_only_selected_frame() -> Result<(), Box
     assert_eq!((f.offset_x, f.offset_y), (-2, 3));
     assert_eq!(f.pixels, [255, 0, 0, 255].repeat(16));
     assert!(d.diagnostics.is_empty());
-    assert_eq!(d.decode(1, &pages)?.pixels, vec![0; 64]);
+    assert!(d.decode(1, &pages).is_err());
     assert!(d.diagnostics.iter().any(|d| d.code == "missing-page"));
     Ok(())
 }

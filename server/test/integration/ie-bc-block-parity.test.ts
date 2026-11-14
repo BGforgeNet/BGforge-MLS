@@ -42,9 +42,9 @@ describe.skipIf(!root || !oracle)("stored BC block parity", () => {
                     try {
                         const raw = inflateSync(member.bytes.subarray(4), { maxOutputLength: MAX_INFLATED_BYTES });
                         const view = new DataView(raw.buffer, raw.byteOffset, raw.byteLength);
-                        const width = view.getUint32(28, true),
-                            height = view.getUint32(24, true),
-                            code = view.getUint32(8, true);
+                        const width = view.getUint32(28, true);
+                        const height = view.getUint32(24, true);
+                        const code = view.getUint32(8, true);
                         if (code !== 7 && code !== 11) throw new Error(`Unsupported BC format ${code}`);
                         const format = code === 7 ? "bc1" : "bc3",
                             stride = code === 7 ? 8 : 16;

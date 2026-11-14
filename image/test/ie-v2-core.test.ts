@@ -75,6 +75,18 @@ test("carries page diagnostics, retains unused page bytes and selects only neede
         original,
     ]);
 });
+test("refuses to serialize unreadable source pixels after an edit", () => {
+    const bytes = pageFixture();
+    const animation = decodeBamV2Core(bytes, () => undefined);
+    expect(animation.diagnostics.some((d) => d.code === "missing-page")).toBe(true);
+    expect(serializeBamV2Core(animation).bam).toEqual(bytes);
+    const edited = {
+        ...animation,
+        sourceBytes: undefined,
+        frames: animation.frames.map((f) => ({ ...f, sourceBlocks: undefined })),
+    };
+    expect(() => serializeBamV2Core(edited, { basePage: 700 })).toThrow(/payload|unreadable/);
+});
 
 test("compares independent PVRZ codec pixels and edited block policy", () => {
     const rgba = Uint8Array.from({ length: 7 * 5 * 4 }, (_, i) => (i * 43) % 256);

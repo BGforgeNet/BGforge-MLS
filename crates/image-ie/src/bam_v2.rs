@@ -198,6 +198,7 @@ impl BamV2 {
             pixels: vec![0; usize::from(f.width) * usize::from(f.height) * 4],
         };
         let blocks = self.frame_blocks(f).to_vec();
+        let mut unreadable = false;
         for b in blocks {
             let Some(page) = pages.get(&b.page) else {
                 self.issue(
@@ -205,6 +206,7 @@ impl BamV2 {
                     Some(index),
                     format!("PVRZ page {} is unavailable", b.page),
                 );
+                unreadable = true;
                 continue;
             };
             if b.source_x.checked_add(b.width).is_none_or(|n| n > page.width)
@@ -215,6 +217,7 @@ impl BamV2 {
                     Some(index),
                     format!("BAM v2 block exceeds PVRZ page {}", b.page),
                 );
+                unreadable = true;
                 continue;
             }
             let width = b.width.min(out.width.saturating_sub(b.target_x)) as usize;
@@ -227,6 +230,9 @@ impl BamV2 {
                 let to = ((b.target_y as usize + y) * out.width as usize + b.target_x as usize) * 4;
                 out.pixels[to..to + width * 4].copy_from_slice(&page.rgba[from..from + width * 4]);
             }
+        }
+        if unreadable {
+            return Err(Error::Unreadable("BAM v2 source pixels are unreadable".into()));
         }
         Ok(out)
     }
