@@ -1797,3 +1797,21 @@ describe("openGame (real filesystem)", () => {
         expect(() => openGame(dir)).toThrow(/chitin\.key not found/);
     });
 });
+
+describe("physical BIF file entries", () => {
+    it("keeps duplicate locators separate from the lookup map", () => {
+        const bytes = buildBif([
+            { fileIndex: 0, type: 0x03e8, data: new Uint8Array([1]) },
+            { fileIndex: 0, type: 0x03e8, data: new Uint8Array([2]) },
+        ]);
+        const archive = openBif(bufferSource(bytes));
+        try {
+            expect(archive.files.size).toBe(1);
+            expect(arr(archive.readFile(0))).toEqual([2]);
+            expect(archive.fileEntries.map((entry) => entry.fileIndex)).toEqual([0, 0]);
+            expect(archive.fileEntries.map((entry) => arr(archive.readFileEntry(entry)))).toEqual([[1], [2]]);
+        } finally {
+            archive.close();
+        }
+    });
+});

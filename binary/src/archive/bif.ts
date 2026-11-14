@@ -70,9 +70,13 @@ export interface BifTilesetEntry {
 export interface BifArchive {
     readonly compressed: boolean;
     readonly files: ReadonlyMap<number, BifFileEntry>;
+    /** Every stored record in table order, including duplicate locators. */
+    readonly fileEntries: readonly BifFileEntry[];
     readonly tilesets: ReadonlyMap<number, BifTilesetEntry>;
     /** Bytes of the non-tileset resource at `fileIndex`. Positioned read; the archive is not bulk-loaded. */
     readFile(fileIndex: number): Uint8Array;
+    /** Read one physical record rather than resolving its locator through the map. */
+    readFileEntry(entry: BifFileEntry): Uint8Array;
     /** Bytes of the tileset resource at `tilesetIndex` (`tileCount * tileSize`). */
     readTileset(tilesetIndex: number): Uint8Array;
     close(): void;
@@ -109,7 +113,12 @@ export function parseBif(bytes: Uint8Array): BifArchive {
 }
 
 function openInflatedBif(inner: Uint8Array): BifArchive {
-    return { ...openPlainBif(bufferSource(inner)), compressed: true };
+    return Object.assign(openPlainBif(bufferSource(inner)), { compressed: true });
+}
+
+function readBifFileEntry(reader: BufferReader): BifFileEntry {
+    const e = bifFileEntryCodec.read(reader);
+    return { fileIndex: (e.locator >>> 0) & 0x3fff, offset: e.dataOffset, size: e.size, type: e.type };
 }
 
 function openPlainBif(source: ByteSource): BifArchive {
@@ -126,9 +135,8 @@ function openPlainBif(source: ByteSource): BifArchive {
 
     const files = new Map<number, BifFileEntry>();
     for (let i = 0; i < header.fileCount; i++) {
-        const e = bifFileEntryCodec.read(tableReader);
-        const fileIndex = (e.locator >>> 0) & 0x3fff;
-        files.set(fileIndex, { fileIndex, offset: e.dataOffset, size: e.size, type: e.type });
+        const entry = readBifFileEntry(tableReader);
+        files.set(entry.fileIndex, entry);
     }
 
     const tilesets = new Map<number, BifTilesetEntry>();
@@ -147,6 +155,15 @@ function openPlainBif(source: ByteSource): BifArchive {
     return {
         compressed: false,
         files,
+        get fileEntries() {
+            const reader = new BufferReader(table.buffer, { byteOffset: table.byteOffset });
+            const entries = Array.from({ length: header.fileCount }, () => readBifFileEntry(reader));
+            Object.defineProperty(this, "fileEntries", { value: entries, enumerable: true });
+            return entries;
+        },
+        readFileEntry(entry) {
+            return source.read(entry.offset, entry.size);
+        },
         tilesets,
         readFile(fileIndex) {
             const e = files.get(fileIndex);
