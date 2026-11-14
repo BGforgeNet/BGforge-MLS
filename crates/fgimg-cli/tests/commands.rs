@@ -85,6 +85,9 @@ fn inspect_validate_export_import_frm() {
         );
     }
     success(&["validate", text(&dir), "--json"]);
+    let bank = s.0.join("bank");
+    let report = success(&["import", text(&dir), "fr0-fr5", text(&bank), "--json"]);
+    assert_eq!(report["files"].as_array().unwrap().len(), 6);
 }
 
 #[test]
@@ -221,12 +224,47 @@ fn refuses_overwrite_and_path_traversal() {
     assert_eq!(out.status.code(), Some(1));
     assert_eq!(fs::read(dir.join("manifest.json")).unwrap(), before);
     let mut manifest: Value = serde_json::from_slice(&before).unwrap();
-    manifest["sequences"][0]["id"] = "../../escape".into();
+    let outside = s.0.join("outside");
+    fs::create_dir(&outside).unwrap();
+    for entry in fs::read_dir(dir.join("NE")).unwrap() {
+        let entry = entry.unwrap();
+        fs::copy(entry.path(), outside.join(entry.file_name())).unwrap();
+    }
+    manifest["sequences"][0]["id"] = "../outside".into();
     fs::write(dir.join("manifest.json"), serde_json::to_vec(&manifest).unwrap()).unwrap();
     let output = s.0.join("out.frm");
     let out = cli(&["import", text(&dir), "frm", text(&output), "--json"]);
     assert_eq!(out.status.code(), Some(1));
+    assert!(String::from_utf8_lossy(&out.stderr).contains("missing referenced PNG"));
     assert!(!output.exists());
+}
+
+#[test]
+fn shared_set_members_write_once_and_conflicting_variants_fail() {
+    let s = Scratch::new();
+    let input = s.fixture("test.frm", "../image-fallout/tests/fixtures/aliased-tail.frm.hex");
+    let set = s.0.join("set");
+    fs::create_dir(&set).unwrap();
+    let member = set.join("member");
+    success(&["export", text(&input), text(&member), "--json"]);
+    let mut manifest = serde_json::json!({"manifestVersion":1,"kind":"bgforge-animation-set","source":{"id":1,"title":"sprite"},"members":[{"resref":"SPRITE","armour":1,"directory":"member"},{"resref":"SPRITE","armour":2,"directory":"member"}]});
+    fs::write(set.join("set.json"), serde_json::to_vec(&manifest).unwrap()).unwrap();
+    let output = s.0.join("merged");
+    let info = success(&["import", text(&set), "bam", text(&output), "--json"]);
+    assert_eq!(info["files"].as_array().unwrap().len(), 1);
+    let other = set.join("other");
+    success(&["export", text(&input), text(&other), "--json"]);
+    let mut changed: Value = serde_json::from_slice(&fs::read(other.join("manifest.json")).unwrap()).unwrap();
+    let x = changed["sequences"][0]["offsets"][0][0].as_i64().unwrap();
+    changed["sequences"][0]["offsets"][0][0] = x.checked_add(1).unwrap().into();
+    fs::write(other.join("manifest.json"), serde_json::to_vec(&changed).unwrap()).unwrap();
+    manifest["members"][1]["directory"] = "other".into();
+    fs::write(set.join("set.json"), serde_json::to_vec(&manifest).unwrap()).unwrap();
+    let refused = s.0.join("refused");
+    let out = cli(&["import", text(&set), "bam", text(&refused), "--json"]);
+    assert_eq!(out.status.code(), Some(1));
+    assert!(String::from_utf8_lossy(&out.stderr).contains("conflicting set members: SPRITE.bam"));
+    assert!(!refused.exists());
 }
 
 #[test]
@@ -254,11 +292,145 @@ fn exports_declared_set_from_override_and_imports_members() {
     let manifest: Value = serde_json::from_slice(&fs::read(output.join("set.json")).unwrap()).unwrap();
     assert_eq!(manifest["kind"], "bgforge-animation-set");
     assert_eq!(manifest["source"]["id"].as_f64(), Some(61731.0));
+    let inspected = success(&["validate", text(&output), "--json"]);
+    assert_eq!(inspected["format"], "set");
     let restored = s.0.join("restored");
     let info = success(&["import", text(&output), "bam", text(&restored), "--json"]);
     assert_eq!(
         info["files"].as_array().unwrap().len(),
         manifest["members"].as_array().unwrap().len()
+    );
+}
+
+#[test]
+fn closed_output_pipes_preserve_exit_status_and_exports() {
+    let s = Scratch::new();
+    let input = s.fixture("test.frm", "../image-fallout/tests/fixtures/aliased-tail.frm.hex");
+    let output = s.0.join("export");
+    let (reader, writer) = std::io::pipe().unwrap();
+    drop(reader);
+    let status = Command::new(env!("CARGO_BIN_EXE_fgimg"))
+        .args(["export", text(&input), text(&output), "--json"])
+        .stdout(writer)
+        .status()
+        .unwrap();
+    assert!(status.success());
+    assert!(output.join("manifest.json").is_file());
+    let (reader, writer) = std::io::pipe().unwrap();
+    drop(reader);
+    let status = Command::new(env!("CARGO_BIN_EXE_fgimg"))
+        .arg("unknown")
+        .stderr(writer)
+        .status()
+        .unwrap();
+    assert_eq!(status.code(), Some(1));
+}
+
+#[test]
+fn validation_reports_diagnostics_as_json_and_fails() {
+    let s = Scratch::new();
+    let input = s.0.join("short.pal");
+    fs::write(&input, [0]).unwrap();
+    let out = cli(&["validate", text(&input), "--json"]);
+    assert_eq!(out.status.code(), Some(1));
+    let info: Value = serde_json::from_slice(&out.stdout).unwrap();
+    assert_eq!(info["diagnostics"][0]["code"], "truncated-palette");
+    assert_eq!(String::from_utf8(out.stderr).unwrap(), "fgimg: validation failed\n");
+}
+
+#[test]
+fn conversion_refuses_a_texture_page_as_the_bam_output_name() {
+    let s = Scratch::new();
+    let input = s.fixture("test.bam", "../image-ie/tests/fixtures/raw-rle.bam.hex");
+    let output = s.0.join("MOS0000.PVRZ");
+    let out = cli(&["convert", text(&input), "bamv2", text(&output), "--json"]);
+    assert_eq!(out.status.code(), Some(1));
+    assert!(String::from_utf8_lossy(&out.stderr).contains("conflicts with texture page"));
+    assert!(!output.exists());
+}
+
+#[test]
+fn conversion_refuses_nonzero_transparency_for_frm() {
+    let s = Scratch::new();
+    let input = s.fixture("test.bam", "../image-ie/tests/fixtures/raw-rle.bam.hex");
+    let mut animation = image_ie::bam::Bam::open(fs::read(&input).unwrap())
+        .unwrap()
+        .animation()
+        .unwrap();
+    animation.palette = image_fallout::pal::Pal::open(image_fallout::pal::DEFAULT_BYTES.to_vec(), false)
+        .unwrap()
+        .palette()
+        .copied();
+    animation.sequences = vec![vec![0]];
+    animation.frames[0].pixels.fill(7);
+    fs::write(
+        &input,
+        image_ie::bam::encode(&animation, 7, &vec![false; animation.frames.len()]).unwrap(),
+    )
+    .unwrap();
+    let output = s.0.join("output.frm");
+    let out = cli(&["convert", text(&input), "frm", text(&output), "--json"]);
+    assert_eq!(out.status.code(), Some(1));
+    assert!(String::from_utf8_lossy(&out.stderr).contains("transparency at index zero"));
+    assert!(!output.exists());
+}
+
+#[test]
+fn fallout_install_loose_frm_interchange_roundtrip() {
+    let Some(game) = std::env::var_os("BGFORGE_FALLOUT_GAME") else {
+        eprintln!(
+            "SKIP Fallout loose-file round trips: BGFORGE_FALLOUT_GAME is unset; DAT access needs a native archive API"
+        );
+        return;
+    };
+    fn collect(dir: &Path, files: &mut Vec<PathBuf>) {
+        for entry in fs::read_dir(dir).unwrap() {
+            let entry = entry.unwrap();
+            if entry.file_type().unwrap().is_dir() {
+                collect(&entry.path(), files);
+            } else if entry.path().extension().is_some_and(|e| {
+                matches!(
+                    e.to_string_lossy().to_ascii_lowercase().as_str(),
+                    "frm" | "fr0" | "fr1" | "fr2" | "fr3" | "fr4" | "fr5"
+                )
+            }) {
+                files.push(entry.path());
+            }
+        }
+    }
+    let s = Scratch::new();
+    let mut inputs = Vec::new();
+    collect(&PathBuf::from(game).join("data"), &mut inputs);
+    assert!(!inputs.is_empty());
+    for (index, input) in inputs.iter().enumerate() {
+        let directory = s.0.join(format!("export-{index}"));
+        success(&["export", text(input), text(&directory), "--json"]);
+        let output = s.0.join(format!("output-{index}.frm"));
+        success(&["import", text(&directory), "frm", text(&output), "--json"]);
+        let a = image_fallout::frm::Frm::open(fs::read(input).unwrap())
+            .unwrap()
+            .animation()
+            .unwrap();
+        let b = image_fallout::frm::Frm::open(fs::read(&output).unwrap())
+            .unwrap()
+            .animation()
+            .unwrap();
+        let content = |a: &image_core::Animation| {
+            a.sequences
+                .iter()
+                .map(|refs| refs.iter().map(|&i| a.frames[i].clone()).collect::<Vec<_>>())
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(content(&a), content(&b), "{}", input.display());
+        assert_eq!(
+            (a.fps, a.action_frame, a.direction_x, a.direction_y),
+            (b.fps, b.action_frame, b.direction_x, b.direction_y)
+        );
+    }
+    eprintln!(
+        "Fallout loose FRM round trips: {}/{}; DAT resources were not enumerated",
+        inputs.len(),
+        inputs.len()
     );
 }
 
@@ -274,7 +446,15 @@ fn ie_install_every_bam_interchange_roundtrip() {
     assert!(!names.is_empty());
     let mut passed = 0;
     let mut failures = Vec::new();
-    for name in &names {
+    eprintln!("IE BAM inventory: {} resources", names.len());
+    for (index, name) in names.iter().enumerate() {
+        if index.is_multiple_of(100) {
+            eprintln!(
+                "IE BAM progress: {index}/{}; passed={passed}; failures={}",
+                names.len(),
+                failures.len()
+            );
+        }
         let bytes = session.read(name, "bam").unwrap();
         let input = s.0.join("input.bam");
         fs::write(&input, &bytes).unwrap();
@@ -293,6 +473,9 @@ fn ie_install_every_bam_interchange_roundtrip() {
         let out = cli(&["export", text(&input), text(&directory), "--json"]);
         if !out.status.success() {
             failures.push(format!("{name}: export: {}", String::from_utf8_lossy(&out.stderr)));
+            if directory.exists() {
+                fs::remove_dir_all(&directory).unwrap();
+            }
             continue;
         }
         let output = s.0.join("output.bam");

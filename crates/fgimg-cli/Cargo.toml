@@ -14,6 +14,7 @@ image-core = { path = "../image-core" }
 image-fallout = { path = "../image-fallout" }
 image-ie = { path = "../image-ie" }
 session-ie = { path = "../session-ie" }
+serde = { version = "=1.0.229", features = ["derive"] }
 serde_json = "=1.0.154"
 
 [lints]

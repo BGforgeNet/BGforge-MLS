@@ -603,6 +603,7 @@ dependencies = [
  "image-core",
  "image-fallout",
  "image-ie",
+ "serde",
  "serde_json",
  "session-ie",
 ]

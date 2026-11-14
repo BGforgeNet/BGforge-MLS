@@ -38,10 +38,16 @@ at page zero; a set allocates disjoint pages to its members. Existing destinatio
 are refused. Parent directories must exist. A failed multi-file write can leave
 partial output; remove those files before retrying.
 
-FRM output requires six equal-length indexed cycles. BAM v1/BAMC requires indexed
+FRM output requires six equal-length indexed cycles and transparency at index zero.
+FRM stores PNG indices; its colours come from the game's palette. BAM v1/BAMC requires indexed
 pixels. BAM v2 accepts indexed or RGBA pixels and uses lossy BC3 compression.
 Interchange retains sequence content, offsets and playback metadata; it does not
 retain container padding, unused frames, aliases or compression choices.
+The current shared interchange codec normalizes palette alpha to one transparent
+index. Empty animations carry no PNG palette. Out-of-range frame references and
+zero-sized frames cannot be exported as PNG sequences. An exhaustive install test
+reports these refusals and any content changes; BAM v2 recompression is not an
+exact-pixel round trip.
 
 `convert` uses the neutral conversion planner and returns a loss report. Declared
 FRM directions and a detected single IE8 block are interpreted; other inputs keep
@@ -54,4 +60,5 @@ use eight-direction blocks with five base slots and three eastern slots.
 
 Run `cargo test -p fgimg-cli`. Set `BGFORGE_IMAGE_TEST_OUTPUT` to an absolute
 scratch directory to select the output root. Install tests additionally require
-`BGFORGE_IE_GAME`; they only read the game install.
+`BGFORGE_IE_GAME`; they only read the game install. `BGFORGE_FALLOUT_GAME` enables
+the loose-file Fallout checks. DAT resources are not enumerated by that check.

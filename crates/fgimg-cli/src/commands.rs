@@ -4,9 +4,7 @@ use crate::{
     files,
 };
 use image_core::{
-    animation_set::{
-        self, Action, ActionId, ActionRef, ActionScheme, Cycles, Direction, Facing, Identity, Set, Variant,
-    },
+    animation_set::{Action, ActionId, ActionRef, ActionScheme, Cycles, Direction, Facing, Identity, Set, Variant},
     interchange::Meta,
     set_conversion::{self, Naming, Target},
     set_manifest,
@@ -91,9 +89,12 @@ pub(crate) fn run(args: &[&str]) -> Result<(Value, bool)> {
 }
 
 fn import(directory: &Path, format: &str, output: &Path) -> Result<Value> {
+    if !matches!(format, "frm" | "fr0-fr5" | "bam" | "bamc" | "bamv2") {
+        return Err(format!("unknown target format: {format}").into());
+    }
     if directory.join("set.json").exists() {
         let manifest = set_manifest::read(&serde_json::from_slice(&files::read(&directory.join("set.json"))?)?)?;
-        let mut prepared = Vec::new();
+        let mut prepared = BTreeMap::<String, Asset>::new();
         for member in manifest.members {
             files::safe(&member.directory)?;
             files::safe(&member.resref)?;
@@ -103,12 +104,23 @@ fn import(directory: &Path, format: &str, output: &Path) -> Result<Value> {
             } else {
                 "frm"
             };
-            prepared.push((asset, format!("{}.{}", member.resref, ext)));
+            let name = if format == "fr0-fr5" {
+                member.resref
+            } else {
+                format!("{}.{}", member.resref, ext)
+            };
+            if let Some(previous) = prepared.get(&name) {
+                if previous.animation != asset.animation || previous.meta != asset.meta {
+                    return Err(format!("conflicting set members: {name}").into());
+                }
+            } else {
+                prepared.insert(name, asset);
+            }
         }
         std::fs::create_dir(output)?;
         let mut written = Vec::new();
         let mut base_page = 0_u32;
-        for (asset, name) in prepared {
+        for (name, asset) in prepared {
             let artifacts = asset::encode_at(&asset, format, &output.join(name), base_page)?;
             let pages = artifacts.iter().filter(|p| p.ends_with(".PVRZ")).count();
             base_page = base_page
@@ -160,7 +172,7 @@ fn convert(input: &Path, format: &str, output: &Path) -> Result<Value> {
         label: "animation".into(),
         action: ActionRef {
             scheme: ActionScheme::ActionCodes,
-            id: ActionId::Stand,
+            id: ActionId::Unpinned,
             code: "AN".into(),
             detail: None,
         },
@@ -199,11 +211,7 @@ fn convert(input: &Path, format: &str, output: &Path) -> Result<Value> {
     };
     let naming = Naming {
         scheme: ActionScheme::ActionCodes,
-        entries: &[animation_set::ActionEntry {
-            code: "AN",
-            id: ActionId::Stand,
-            detail: None,
-        }],
+        entries: &[],
         prefix: "OUTPUT",
         armour: false,
         one_file_per_action: true,
@@ -238,13 +246,13 @@ fn convert(input: &Path, format: &str, output: &Path) -> Result<Value> {
 fn export_set(game: &Path, flavour: &str, id: &str, output: &Path) -> Result<Value> {
     let session = session_ie::Session::open(game)?;
     let id = i64::from_str_radix(id.trim_start_matches("0x"), 16)?;
-    let codes = if session.exists("ANIMATE", "ids")? {
-        session.read("ANIMATE", "ids")?
+    let codes = if session.exists("ANISND", "ids")? {
+        session.read("ANISND", "ids")?
     } else {
         Vec::new()
     };
-    let names = if session.exists("ANISND", "ids")? {
-        session.read("ANISND", "ids")?
+    let names = if session.exists("ANIMATE", "ids")? {
+        session.read("ANIMATE", "ids")?
     } else {
         Vec::new()
     };
@@ -291,14 +299,20 @@ fn export_set(game: &Path, flavour: &str, id: &str, output: &Path) -> Result<Val
         for (name, document) in variant.files {
             files::safe(&name)?;
             let armour = variant.armour.unwrap_or(1);
-            let directory = format!("{armour}/{name}");
+            let directory = name.clone();
             let source = Asset::from_bytes(document.unchanged_bytes().to_vec(), &resources)?;
             for (path, bytes) in source.export()? {
-                artifacts.insert(format!("{directory}/{path}"), bytes);
+                let key = format!("{directory}/{path}");
+                if let Some(previous) = artifacts.get(&key)
+                    && previous != &bytes
+                {
+                    return Err(format!("conflicting set artifact: {key}").into());
+                }
+                artifacts.insert(key, bytes);
             }
-            members.push(set_manifest::Member {
+            members.push(ExportMember {
                 resref: name,
-                armour: armour as f64,
+                armour,
                 directory,
             });
         }
@@ -307,15 +321,40 @@ fn export_set(game: &Path, flavour: &str, id: &str, output: &Path) -> Result<Val
         return Err("animation set has no readable members".into());
     }
     let count = members.len();
-    let manifest = set_manifest::write(
-        set_manifest::Source {
-            id: id as f64,
+    let manifest = ExportSet {
+        manifest_version: 1,
+        kind: "bgforge-animation-set",
+        source: ExportSource {
+            id,
             title: declaration.name.clone(),
-            flavour: Some(flavour.into()),
+            flavour: flavour.into(),
         },
         members,
-    );
+    };
+    set_manifest::read(&serde_json::to_value(&manifest)?)?;
     artifacts.insert("set.json".into(), serde_json::to_vec_pretty(&manifest)?);
     files::save(output, &artifacts)?;
     Ok(json!({"directory":output,"members":count,"files":artifacts.len()}))
+}
+
+// Game ids and armour levels are integers. Keep their JSON spelling identical to the directory writer.
+#[derive(serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+struct ExportSet {
+    manifest_version: u32,
+    kind: &'static str,
+    source: ExportSource,
+    members: Vec<ExportMember>,
+}
+#[derive(serde::Serialize)]
+struct ExportSource {
+    id: i64,
+    title: String,
+    flavour: String,
+}
+#[derive(serde::Serialize)]
+struct ExportMember {
+    resref: String,
+    armour: i64,
+    directory: String,
 }

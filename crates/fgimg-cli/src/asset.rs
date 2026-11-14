@@ -128,6 +128,20 @@ impl Asset {
 }
 
 pub(crate) fn inspect(path: &Path) -> Result<Value> {
+    if path.is_dir() && path.join("set.json").is_file() {
+        let manifest = image_core::set_manifest::read(&serde_json::from_slice(&files::read(&path.join("set.json"))?)?)?;
+        let mut members = Vec::new();
+        let mut diagnostics = Vec::new();
+        for member in manifest.members {
+            files::safe(&member.directory)?;
+            let source = Asset::open(&path.join(&member.directory))?;
+            for diagnostic in &source.diagnostics {
+                diagnostics.push(json!({"member":member.resref,"code":diagnostic.code,"frame":diagnostic.frame,"message":diagnostic.message}));
+            }
+            members.push(json!({"resref":member.resref,"armour":member.armour,"animation":source.info()}));
+        }
+        return Ok(json!({"format":"set","members":members,"diagnostics":diagnostics}));
+    }
     let bytes = if path.is_file() { files::read(path)? } else { Vec::new() };
     if bytes.starts_with(b"BM") {
         let source = bmp::Bmp::open(bytes)?;
@@ -184,6 +198,11 @@ pub(crate) fn encode_at(asset: &Asset, format: &str, output: &Path, base_page: u
         .ok_or("output needs a file name")?
         .to_str()
         .ok_or("output name must be UTF-8")?;
+    if matches!(format, "frm" | "fr0-fr5") && asset.meta.transparent_index.unwrap_or(0) != 0 {
+        return Err(
+            "FRM requires transparency at index zero; palette remapping is unavailable in the native core".into(),
+        );
+    }
     match format {
         "frm" => {
             artifacts.insert(name.to_owned(), frm::encode(a)?);
@@ -222,7 +241,11 @@ pub(crate) fn encode_at(asset: &Asset, format: &str, output: &Path, base_page: u
             )?;
             artifacts.insert(name.to_owned(), result.bam);
             for (page, bytes) in result.pages {
-                artifacts.insert(format!("MOS{page:04}.PVRZ"), bytes);
+                let page_name = format!("MOS{page:04}.PVRZ");
+                if page_name.eq_ignore_ascii_case(name) {
+                    return Err("BAM output name conflicts with texture page name".into());
+                }
+                artifacts.insert(page_name, bytes);
             }
         }
         _ => return Err(format!("unknown target format: {format}").into()),
@@ -256,9 +279,11 @@ pub(crate) fn rgba(asset: &Asset) -> Result<Animation> {
                 .pixels
                 .iter()
                 .flat_map(|&i| {
-                    let mut c = palette[usize::from(i)];
-                    c[3] = if i == transparent { 0 } else { 255 };
-                    c
+                    if i == transparent {
+                        [0; 4]
+                    } else {
+                        palette[usize::from(i)]
+                    }
                 })
                 .collect();
         }
@@ -266,4 +291,38 @@ pub(crate) fn rgba(asset: &Asset) -> Result<Animation> {
         a.palette = None;
     }
     Ok(a)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn rgba_keeps_palette_alpha_and_clears_the_transparent_slot() -> Result<()> {
+        let mut palette = [[0, 0, 0, 255]; 256];
+        palette[1] = [10, 20, 30, 128];
+        palette[7] = [0, 255, 0, 255];
+        let source = Asset {
+            animation: Animation {
+                palette: Some(palette),
+                frames: vec![Frame {
+                    width: 2,
+                    height: 1,
+                    offset_x: 0,
+                    offset_y: 0,
+                    pixels: vec![1, 7],
+                }],
+                sequences: vec![vec![0]],
+                ..Animation::default()
+            },
+            meta: Meta {
+                transparent_index: Some(7),
+                ..Meta::default()
+            },
+            diagnostics: Vec::new(),
+            facings: Vec::new(),
+        };
+        let converted = rgba(&source)?;
+        assert_eq!(converted.frames[0].pixels, [10, 20, 30, 128, 0, 0, 0, 0]);
+        Ok(())
+    }
 }
