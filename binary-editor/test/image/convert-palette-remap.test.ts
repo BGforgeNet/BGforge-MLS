@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_FALLOUT_PALETTE, emptyPalette, type IndexedAnimation, type Frame, type Rgba } from "@bgforge/binary-editor/image";
+import {
+    DEFAULT_FALLOUT_PALETTE,
+    emptyPalette,
+    type IndexedAnimation,
+    type Frame,
+    type Rgba,
+} from "@bgforge/binary-editor/image";
 import { normalizeTransparentToZero, remapToDefault, remapToNearest } from "../../src/image/convert/palette-remap.ts";
 
 function frame(pixels: number[]): Frame {

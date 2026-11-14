@@ -8,7 +8,13 @@
 import { describe, expect, it } from "vitest";
 import type { Game } from "@bgforge/binary";
 import { type SetStance, stanceIo } from "@bgforge/binary-editor/animation";
-import { type Frame, type IndexedAnimation, type Rgba, serializeBamV1, serializeBamV2 } from "@bgforge/binary-editor/image";
+import {
+    type Frame,
+    type IndexedAnimation,
+    type Rgba,
+    serializeBamV1,
+    serializeBamV2,
+} from "@bgforge/binary-editor/image";
 import { stanceModel } from "../../src/image-editor/stance-model";
 
 function bam(): Uint8Array {

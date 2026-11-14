@@ -8,7 +8,11 @@ import { defaultCore } from "../../../binary/src/core/index";
 import { parseBamV1 } from "../../../binary-editor/src/image/bam/parse";
 import { decodeBamc, isBamc } from "../../../binary-editor/src/image/bam/bamc";
 import { readBmpRgba, readBmpPalette } from "../../../binary-editor/src/image/bmp/parse";
-import { parseGradientTable, applyCreatureColors, creatureColorsAt } from "../../../binary-editor/src/image/palette/creature-colors";
+import {
+    parseGradientTable,
+    applyCreatureColors,
+    creatureColorsAt,
+} from "../../../binary-editor/src/image/palette/creature-colors";
 import {
     applyCreatureCore,
     parseGradientCore,

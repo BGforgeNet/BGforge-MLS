@@ -2,7 +2,11 @@ import { openGame } from "@bgforge/binary";
 import { defaultCore } from "@bgforge/binary/core";
 import { describe, expect, it } from "vitest";
 import { armourLevels, buildAnimationIndex } from "../../src/animation/animation-index";
-import { ACTION_SCHEME_CODES, decodeActionCode, type ActionScheme } from "../../src/animation/animation-schemes/actions";
+import {
+    ACTION_SCHEME_CODES,
+    decodeActionCode,
+    type ActionScheme,
+} from "../../src/animation/animation-schemes/actions";
 import { tableForFlavour } from "../../src/animation/animation-tables/index";
 import { readSetManifest, writeSetManifest } from "../../src/animation/io/set-manifest";
 

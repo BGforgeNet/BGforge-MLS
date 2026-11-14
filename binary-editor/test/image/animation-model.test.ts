@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { type IndexedAnimation, type RgbaAnimation, emptyPalette, isRgbaAnimation } from "../../src/image/model/animation.ts";
+import {
+    type IndexedAnimation,
+    type RgbaAnimation,
+    emptyPalette,
+    isRgbaAnimation,
+} from "../../src/image/model/animation.ts";
 
 const indexed: IndexedAnimation = {
     palette: emptyPalette(),

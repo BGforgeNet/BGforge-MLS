@@ -8,7 +8,14 @@
  */
 import { describe, expect, it } from "vitest";
 import { type AnimationSet, type StanceIo } from "@bgforge/binary-editor/animation";
-import { type Frame, type IndexedAnimation, type Rgba, parseBamV1, parseFrm, serializeBamV1 } from "@bgforge/binary-editor/image";
+import {
+    type Frame,
+    type IndexedAnimation,
+    type Rgba,
+    parseBamV1,
+    parseFrm,
+    serializeBamV1,
+} from "@bgforge/binary-editor/image";
 import { bandedPair, packedBands, unevenBand } from "../../../binary-editor/test/image/bam-fixtures.ts";
 import { convertOpenSet, defaultPrefix, suggestTargetId } from "../../src/image-editor/conversion";
 

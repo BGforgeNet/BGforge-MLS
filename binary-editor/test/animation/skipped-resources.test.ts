@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { type AnimationSet, buildAnimationIndex, createAnimationIndexResolver } from "../../src/animation/animation-index";
+import {
+    type AnimationSet,
+    buildAnimationIndex,
+    createAnimationIndexResolver,
+} from "../../src/animation/animation-index";
 import type { GameHandle } from "../../src/animation/game-handle";
 import { readNeutralSet } from "../../src/animation/neutral/read";
 import { type SkippedResource, isMalformedResource } from "../../src/animation/skipped";

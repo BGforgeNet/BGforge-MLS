@@ -8,7 +8,12 @@
 import { describe, expect, it } from "vitest";
 import { declaredFamily, parseAnimationIni } from "../../src/animation/animation-ini";
 import { declarationFiles, type DeclarationInput } from "../../src/animation/convert/declaration-files";
-import { FALLOUT_FRM, IE_16_POINT_FULL, IE_8_POINT_MIRRORED, IE_8_POINT_PAIRED } from "../../src/animation/convert/target";
+import {
+    FALLOUT_FRM,
+    IE_16_POINT_FULL,
+    IE_8_POINT_MIRRORED,
+    IE_8_POINT_PAIRED,
+} from "../../src/animation/convert/target";
 
 function input(over: Partial<DeclarationInput> = {}): DeclarationInput {
     return {
