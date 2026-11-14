@@ -21,7 +21,6 @@ import {
     packArtifacts,
     unpackArtifacts,
     retainBamSource,
-    composeRetained,
 } from "../image/internal.ts";
 import type { ConversionOptions, ConversionResult } from "./convert/convert";
 import type { ConversionTarget } from "./convert/target";
@@ -38,8 +37,6 @@ export function composeSetMember(parts: readonly Animation[]): Animation | undef
     const first = parts[0];
     if (!first) return undefined;
     if (parts.length === 1) return first;
-    const retained = composeRetained(parts);
-    if (retained) return retained.animation;
     const artifacts = new Map<string, Uint8Array>();
     const files = parts.map((animation, index) => {
         const input = modelInput(animation, "bam");

@@ -7,6 +7,7 @@
  */
 import { type StanceIo, composeSetMember } from "@bgforge/binary-editor/animation";
 import { isBamV2, openBamV2Lazy, isRgbaAnimation } from "@bgforge/binary-editor/image";
+import { composeRetained } from "@bgforge/binary-editor/image/internal";
 import { ImageDocumentModel } from "./document-model";
 
 /**
@@ -46,7 +47,10 @@ export function stanceModel(
     if (first === undefined) return undefined;
     if (parts.length === 1) return first;
 
-    const composed = composeSetMember(parts.map((part) => part.animation));
+    // These models were just opened from immutable resources. General model composition also accepts edits.
+    const animations = parts.map((part) => part.animation);
+    const retained = composeRetained(animations);
+    const composed = retained ? retained.animation : composeSetMember(animations);
     // Composition refuses parts whose cycles disagree. Falling back to the first part draws a corner,
     // which is wrong but visible - and better than a stance that silently draws nothing.
     const model =

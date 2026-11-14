@@ -2,7 +2,7 @@
  * Pins the public surface of @bgforge/binary-editor/image against the symbols its actual consumers import: the VS Code
  * image editor and its webview (`client/src/image-editor`), the IE resource viewer's thumbnails and creature
  * index (`client/src/ie-resources`), the gallery worker (`client/src/gallery/worker-core.ts`), the animation
- * library (`animation/src`), and `scripts/bench-thumbnails.mts`. The three Buffer-free subpaths
+ * library (`binary-editor/src/animation`), and `scripts/bench-images.mts`. The three Buffer-free subpaths
  * (`./frame-anchor`, `./ie-direction`, `./compose-parts`) are a separate surface and are not pinned here.
  * Adding a new public symbol requires extending this list; removing one fails this test before downstream
  * callers see the break.

@@ -13,7 +13,7 @@
             "@bgforge/binary/core": ["../../../binary/src/core/index.ts"],
             "@bgforge/binary-editor": ["../../../binary-editor/src/index.ts"],
             // Source mappings (mirroring client/tsconfig.json) so the image-editor harness typechecks
-            // before image/out exists - node_modules resolution needs the built d.ts.
+            // without a separate adapter build.
             "@bgforge/binary-editor/image": ["../../src/image/index.ts"],
             "@bgforge/binary-editor/image/frame-anchor": ["../../src/image/model/frame-anchor.ts"],
             "@bgforge/binary-editor/image/ie-direction": ["../../src/image/model/ie-direction.ts"]

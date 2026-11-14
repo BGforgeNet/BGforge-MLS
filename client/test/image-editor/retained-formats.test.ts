@@ -41,3 +41,23 @@ it("BAM v2 display and undo snapshots keep pixels in the core", async () => {
         document.dispose();
     }
 });
+
+it("generic composition uses edited geometry from retained models", async () => {
+    const { composeSetMember } = await import("@bgforge/binary-editor/animation");
+    const input = makeMiniFrm();
+    for (const frame of input.frames) {
+        frame.width = 2;
+        frame.pixels = new Uint8Array([1, 2]);
+    }
+    const bytes = serializeFrm(input);
+    const first = ImageDocumentModel.fromBytes(bytes, "first.frm");
+    const second = ImageDocumentModel.fromBytes(bytes, "second.frm");
+    try {
+        first.animation.frames[0]!.offsetX = 4;
+        const result = composeSetMember([first.animation, second.animation]);
+        expect(result?.frames[0]?.width).toBe(6);
+    } finally {
+        first.dispose();
+        second.dispose();
+    }
+});

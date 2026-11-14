@@ -1,4 +1,4 @@
-# @bgforge/binary-editor/image
+# Image core and host adapters
 
 Library for lossless parsing and serialising of Fallout FRM and Infinity Engine BAM animation
 files - palette-indexed (FRM, BAM V1, BAMC) and true-colour (BAM V2) - with conversion between
@@ -7,7 +7,8 @@ them, PNG import/export and APNG export. Backs the image editor in `client/src/i
 An `Animation` is a union of `IndexedAnimation` and `RgbaAnimation`; narrow with `isRgbaAnimation`,
 or take `IndexedAnimation` to state that a consumer cannot handle true colour.
 
-Internal workspace package - not currently published to npm.
+The Rust crates own the image formats. Host adapters and browser helpers live in
+`binary-editor/src/image/` and are exposed through `@bgforge/binary-editor/image`.
 
 FRM, FR0-FR5, PAL, APNG output and PNG-directory interchange use the Rust image core through
 `@bgforge/binary/core`. `crates/image-core` owns the shared model, PNG bytes and owned frame packets;
@@ -15,7 +16,8 @@ FRM, FR0-FR5, PAL, APNG output and PNG-directory interchange use the Rust image 
 identity, damaged-input diagnostics and write constraints. Unchanged document output preserves opaque
 trailing bytes and inconsistent FRM area-size fields. Edited writes validate representable geometry.
 
-The editor opens FRM and split-set tables before requesting selected frame batches. Each output packet owns its bytes;
+The editor opens FRM and split-set tables before requesting selected frame batches.
+FRM geometry and undo snapshots share reference-counted immutable sources; display messages never become editable pixels. Each output packet owns its bytes;
 indexed samples remain indexed and palette bytes are sent once per revision. No shared memory is used.
 PNG supports non-interlaced 8-bit indexed and RGBA images. Other depths, colour types and Adam7 remain
 unsupported pixel projections. APNG is export-only. The v1 manifest keys and frame filenames are unchanged.
@@ -44,22 +46,25 @@ delegate to the core for animation conversion and other existing callers.
 PVRZ BC1/BC3 pixels and BAM v2 tables, composition and writes also use `image-ie`. Page discovery is
 separate from decode. The host resolves page resources and retains its page caches; thumbnails request
 only the representative frame and its pages. Owned ART1 bundles carry page bytes and IMG1 frame packets.
+BAM v2 editor documents retain decoded frames in the core. A composed image retains one immutable source packet;
+display copies only requested spans under a checked lease. Multipart composition takes native source handles.
 Source diagnostics stay beside an opened document, including missing pages and unreadable frames.
 Unchanged BAM and page bytes are retained verbatim. Pixel edits repack BC3 pages with an explicit base
 page allocation; the core never guesses which page numbers are free. The host owns backups and writes.
 
 ## Entry points
 
-`src/index.ts` is the export list and the source of truth. It holds the parsers and serialisers per format
+`binary-editor/src/image/index.ts` is the host export list and the source of truth. It holds the parsers and serialisers per format
 (FRM, BAM V1, BAMC, and BAM V2 in two phases: the structure names the PVRZ pages, the caller fetches them, and a
 `PvrzResolver` hands them back), the PNG codec, palette handling, the conversions between formats and colour models
 (lossy steps are collected in a `LossReport`), and the PNG-directory and APNG exports. `loadImage(bytes, name)` sniffs
 BAM/BAMC by signature and FRM by filename; it refuses BAM V2, whose frames it cannot fetch.
 
 Three Buffer-free subpaths are safe for browser bundles: `@bgforge/binary-editor/image/frame-anchor`,
-`@bgforge/binary-editor/image/ie-direction` and `@bgforge/binary-editor/image/compose-parts`. The `exports` field of `package.json` names their
+`@bgforge/binary-editor/image/ie-direction` and `@bgforge/binary-editor/image/compose-parts`. The `exports` field of `binary-editor/package.json` names their
 files.
 
 ## Development
 
-Tests (vitest, coverage-gated): `pnpm test` from this directory.
+Rust tests: `cargo test -p image-core -p image-fallout -p image-ie`.
+Host behaviour tests: `pnpm test:project binary-editor-image` from the repository root.

@@ -2,7 +2,7 @@
  * Baldur's Gate II animations - the table a classic Shadows of Amn, Throne of Bhaal or BGT install needs.
  *
  * The rows below the marker are derived from the declarations an Enhanced Edition install of this family
- * ships, by `animation/test/tools/generate-animation-tables.ts`. Every character row was then resolved
+ * ships, by `binary-editor/test/animation/tools/generate-animation-tables.ts`. Every character row was then resolved
  * against a classic archive through the panel's own resolver, ARMOUR LEVEL BY ARMOUR LEVEL; the levels it
  * contradicts are covered by the two hand-authored blocks above.
  *
@@ -18,7 +18,7 @@
  * not are ids no install's own `ANIMATE.IDS` or `ANISND.IDS` names, which is why nothing lists them.
  *
  * Regenerate with:
- *   pnpm exec tsx animation/test/tools/generate-animation-tables.ts --table bg2 --ee <dir> --classic <dir>
+ *   pnpm exec tsx binary-editor/test/animation/tools/generate-animation-tables.ts --table bg2 --ee <dir> --classic <dir>
  */
 
 import { EFFECT_ROWS } from "./effects";

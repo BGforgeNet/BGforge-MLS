@@ -25,13 +25,18 @@ diagnostic. Interchange directories are also accepted. `--help` and `--version`
 write to stdout. Results use JSON, indented unless `--json` is given. Errors go
 to stderr; failures exit with status 1. Commands never prompt or emit colour.
 
-`export` writes the [animation interchange format](../../image/src/io/manifest.ts):
+`export` writes the [animation interchange format](../../binary-editor/src/image/io/manifest.ts):
 `manifest.json` v1 and indexed or RGBA PNGs in sequence directories. The shared
 exporter is also used by the editor. `export-set` reads an IE install through the
 shared session and archive layer. Supply the game flavour (for example `bgee` or
-`tob`) and hexadecimal animation id. It writes [set.json v1](../../animation/src/io/set-manifest.ts)
+`tob`) and hexadecimal animation id. It writes [set.json v1](../../binary-editor/src/animation/io/set-manifest.ts)
 and one interchange directory per member and armour variant. Missing members
 cause failure.
+
+`probe GAME FLAVOUR QUERY ARG...` reports set declarations, members, cycle tables and stances, INI data,
+resource existence or matching BAM names. QUERY is `set`, `members`, `cycles`, `ini`, `exists` or `files`.
+Set queries accept hexadecimal IDs or name fragments. `bench SAMPLES BAM...` reports native table,
+one-frame and four-frame decode ratios against a full decode. Both commands read their inputs without writing them.
 
 `--game` reads an animation from its install namespace: a BAM resource name for IE
 or a relative archive path for Fallout. `inspect --game GAME` lists animation resource

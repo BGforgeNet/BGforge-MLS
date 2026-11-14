@@ -62,8 +62,6 @@ parallel \
     "Typecheck binary-editor" "(cd binary-editor && tsc --noEmit)" \
     "Typecheck binary-editor harness" "tsc --project binary-editor/test/harness/tsconfig.json" \
     "Typecheck format" "(cd format && tsc --noEmit)" \
-    "Typecheck image" "(cd image && tsc --noEmit)" \
-    "Typecheck animation" "(cd animation && tsc --noEmit)" \
     "Typecheck transpilers" "(cd transpilers && tsc --noEmit)" \
     "Typecheck bcs" "(cd compilers/bcs && tsc --noEmit)" \
     "Typecheck ssl" "(cd compilers/ssl && tsc --noEmit)" \
@@ -115,8 +113,8 @@ if [[ "${TEST_COVERAGE:-}" == "1" ]]; then
         "Coverage format" "vitest run --config format/vitest.config.ts --coverage --maxWorkers=13%" \
         "Coverage binary" "vitest run --config binary/vitest.config.ts --coverage --maxWorkers=38%" \
         "Coverage binary-editor" "vitest run --config binary-editor/vitest.config.ts --coverage --maxWorkers=25%" \
-        "Coverage image" "vitest run --config image/vitest.config.ts --coverage --maxWorkers=25%" \
-        "Coverage animation" "vitest run --config animation/vitest.config.ts --coverage --maxWorkers=25%" \
+        "Coverage image" "vitest run --config binary-editor/vitest.image.config.ts --coverage --maxWorkers=25%" \
+        "Coverage animation" "vitest run --config binary-editor/vitest.animation.config.ts --coverage --maxWorkers=25%" \
         "Coverage bcs" "vitest run --config compilers/bcs/vitest.config.ts --coverage --maxWorkers=13%" \
         "Coverage ssl" "vitest run --config compilers/ssl/vitest.config.ts --coverage --maxWorkers=13%" \
         "Coverage tssl" "vitest run --config compilers/tssl/vitest.config.ts --coverage --maxWorkers=13%" \
@@ -139,8 +137,8 @@ else
         "Unit format" "vitest run --config format/vitest.config.ts --maxWorkers=13%" \
         "Unit binary" "vitest run --config binary/vitest.config.ts --maxWorkers=38%" \
         "Unit binary-editor" "vitest run --config binary-editor/vitest.config.ts --maxWorkers=25%" \
-        "Unit image" "vitest run --config image/vitest.config.ts --maxWorkers=25%" \
-        "Unit animation" "vitest run --config animation/vitest.config.ts --maxWorkers=25%" \
+        "Unit image" "vitest run --config binary-editor/vitest.image.config.ts --maxWorkers=25%" \
+        "Unit animation" "vitest run --config binary-editor/vitest.animation.config.ts --maxWorkers=25%" \
         "Unit bcs" "vitest run --config compilers/bcs/vitest.config.ts --maxWorkers=13%" \
         "Unit ssl" "vitest run --config compilers/ssl/vitest.config.ts --maxWorkers=13%" \
         "Unit tssl" "vitest run --config compilers/tssl/vitest.config.ts --maxWorkers=13%" \

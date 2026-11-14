@@ -16,6 +16,9 @@
 
 ### Binary editor
 
+- Animation editors retain FRM, BAM and BAM v2 frames in the shared image core. Playback copies only the requested
+  frames; undo snapshots share their immutable image sources.
+
 - Creature files open and edit through the Rust core. Damaged spell ranges show findings and safe repair controls;
   unreadable sections stay read-only and prevent saving. Creatures with stale offsets for empty sections now open
   with a warning.

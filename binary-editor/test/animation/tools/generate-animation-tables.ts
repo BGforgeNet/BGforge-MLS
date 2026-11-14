@@ -14,7 +14,7 @@
  * `--check` exits 1 on drift. Rows the classic archive contradicts are reported, never silently emitted: a
  * classic delta belongs in the target file's hand-authored block, with the evidence that put it there.
  *
- * Lives under `animation/test/` rather than `scripts/` because it reads an archive through `@bgforge/binary`,
+ * Lives under `binary-editor/test/animation/` rather than `scripts/` because it reads an archive through `@bgforge/binary`,
  * which the client's config already resolves to source; the scripts config is NodeNext and cannot compile
  * that package's sources.
  */

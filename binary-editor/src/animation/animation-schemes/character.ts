@@ -7,7 +7,7 @@
  * keeps its own.
  *
  * Deliberately no cycle here. Which stored cycle is which facing is a property of the frames, not of the
- * name - `image/src/model/ie-direction.ts` detects it from the parsed animation, and a table here would be a
+ * name - `binary-editor/src/image/model/ie-direction.ts` detects it from the parsed animation, and a table here would be a
  * second derivation of a fact that module already owns.
  */
 import { type IeGroup, ieBlocks } from "../group-labels";

@@ -3,7 +3,7 @@
  *
  * The bytes are real - a BAM the direction interpreter reads as one eight-slot block - because the whole
  * question here is what the conversion DOES with a file, and a hand-built stand-in would be answering
- * about itself. What each layer below decides has its own tests in `animation/`; this pins the editor's
+ * about itself. What each layer below decides has its own tests in `binary-editor/test/animation/`; this pins the editor's
  * own contract: which targets are offered, what a refusal says, and what a run would write.
  */
 import { describe, expect, it } from "vitest";

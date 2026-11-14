@@ -32,8 +32,14 @@ export default defineConfig({
         // pnpm --filter @bgforge/binary build runs, but tests run from source.
         alias: {
             // Subpath before the barrel, for the reason spelled out for @bgforge/binary-editor/image below.
-            "@bgforge/binary-editor/animation/group-labels": path.resolve(import.meta.dirname, "../binary-editor/src/animation/group-labels.ts"),
-            "@bgforge/binary-editor/animation": path.resolve(import.meta.dirname, "../binary-editor/src/animation/index.ts"),
+            "@bgforge/binary-editor/animation/group-labels": path.resolve(
+                import.meta.dirname,
+                "../binary-editor/src/animation/group-labels.ts",
+            ),
+            "@bgforge/binary-editor/animation": path.resolve(
+                import.meta.dirname,
+                "../binary-editor/src/animation/index.ts",
+            ),
             "@bgforge/bcs": path.resolve(import.meta.dirname, "../compilers/bcs/src/index.ts"),
             // Subpath before the barrel, for the reason spelled out for @bgforge/binary-editor/image below.
             "@bgforge/binary/core": path.resolve(import.meta.dirname, "../binary/src/core/index.ts"),
@@ -48,10 +54,22 @@ export default defineConfig({
             // with `key + "/"`, so "@bgforge/binary-editor/image" would otherwise capture them and rewrite to a bad
             // path. The webview renderer imports these subpaths to avoid pulling the barrel's Node-only
             // codecs into a browser bundle.
-            "@bgforge/binary-editor/image/frame-anchor": path.resolve(import.meta.dirname, "../binary-editor/src/image/model/frame-anchor.ts"),
-            "@bgforge/binary-editor/image/ie-direction": path.resolve(import.meta.dirname, "../binary-editor/src/image/model/ie-direction.ts"),
-            "@bgforge/binary-editor/image/compose-parts": path.resolve(import.meta.dirname, "../binary-editor/src/image/model/compose-parts.ts"),
-            "@bgforge/binary-editor/image/internal": path.resolve(import.meta.dirname, "../binary-editor/src/image/internal.ts"),
+            "@bgforge/binary-editor/image/frame-anchor": path.resolve(
+                import.meta.dirname,
+                "../binary-editor/src/image/model/frame-anchor.ts",
+            ),
+            "@bgforge/binary-editor/image/ie-direction": path.resolve(
+                import.meta.dirname,
+                "../binary-editor/src/image/model/ie-direction.ts",
+            ),
+            "@bgforge/binary-editor/image/compose-parts": path.resolve(
+                import.meta.dirname,
+                "../binary-editor/src/image/model/compose-parts.ts",
+            ),
+            "@bgforge/binary-editor/image/internal": path.resolve(
+                import.meta.dirname,
+                "../binary-editor/src/image/internal.ts",
+            ),
             "@bgforge/binary-editor/image": path.resolve(import.meta.dirname, "../binary-editor/src/image/index.ts"),
             "@bgforge/binary-editor": path.resolve(import.meta.dirname, "../binary-editor/src/index.ts"),
             "@bgforge/ssl": path.resolve(import.meta.dirname, "../compilers/ssl/src/index.ts"),

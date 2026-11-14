@@ -49,11 +49,19 @@ failure - the same phase CI's test step opens with.
 | `pnpm lsp-probe <request> <file> <line> <col>` | Ask the built server one LSP request                                         |
 | `pnpm ssl-diff <file.ssl>`                     | Compare one SSL construct against the reference compiler                     |
 | `pnpm anim-probe <gameDir> <query> <arg>...`   | Ask an Infinity Engine install about an animation                            |
+| `pnpm bench:images <samples> <bam>...`         | Measure native BAM table and selected-frame decode ratios                    |
 | `pnpm dev:web`                                 | Run the whole extension in code-server ([dev-web.md](../scripts/dev-web.md)) |
 | `pnpm test:harness`                            | Mount the real webview bundles in headless Chromium                          |
 | `pnpm test:e2e`                                | E2E tests in a real VS Code, after `pnpm build`                              |
 
 When to reach for each probe, and its flags: the "Reach for the right probe" section of [AGENTS.md](../AGENTS.md).
+
+The animation probe and image benchmark use `fgimg`. Build it with
+`cargo build --release -p fgimg-cli` before running them. The probe emits native set, member and cycle metadata as JSON.
+Image codecs and animation-set semantics live in [image-core](../crates/image-core/README.md),
+`image-fallout` and [image-ie](../crates/image-ie/README.md). Their host adapters, browser geometry and behaviour tests
+live in `binary-editor/`; run `pnpm test:project binary-editor-image` and
+`pnpm test:project binary-editor-animation`. The binary-editor typecheck covers both adapters.
 The build and test scripts behind these commands: [scripts/README.md](../scripts/README.md).
 
 ## Verification tiers

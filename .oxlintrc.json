@@ -508,9 +508,9 @@
         {
             // `x | 0` (32-bit truncation) and `x >>> 0` (unsigned 32-bit coercion) are
             // deliberate binary-codec idioms; `Math.trunc` is not equivalent at the bytecode
-            // level. Applies inside `binary/` and `image/` (the FRM/BAM parsers and the
+            // level. Applies inside `binary/` and `binary-editor/src/image/` (the FRM/BAM parsers and the
             // hand-rolled PNG codec).
-            "files": ["binary/**", "image/**"],
+            "files": ["binary/**", "binary-editor/src/image/**"],
             "rules": {
                 "unicorn/prefer-math-trunc": "off"
             }

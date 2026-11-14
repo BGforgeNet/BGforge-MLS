@@ -6,7 +6,7 @@
  * That is what makes any later claim about conversion quality checkable: a converter's losses are the ones
  * it reports, because the model itself has none. The bytes are not always identical (a re-emitted file is
  * laid out canonically where the shipped one shared data blocks between frames), which is why the gate in
- * `animation/test/neutral-round-trip.test.ts` requires content equality and only reports byte equality.
+ * `binary-editor/test/animation/neutral-round-trip.test.ts` requires content equality and only reports byte equality.
  *
  * Two decisions carry that:
  *

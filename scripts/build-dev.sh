@@ -7,6 +7,6 @@ set -eu -o pipefail
 # and test bundles.
 
 # @bgforge/binary-editor/image is source-consumed by the client (tsconfig + vitest aliases
-# resolve it to image/src), like @bgforge/binary - no separate build step here.
+# resolve it to binary-editor/src/image), like @bgforge/binary - no separate build step here.
 pnpm build:client
 pnpm build:base:server --sourcemap

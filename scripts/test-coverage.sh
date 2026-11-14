@@ -7,7 +7,7 @@
 # package's own vitest config carries its thresholds, so running it here enforces exactly
 # what the gate will enforce.
 #
-# Usage: pnpm test:cov animation client        # named packages
+# Usage: pnpm test:cov binary-editor-animation client        # named packages
 #        pnpm test:cov                         # every package that has a config
 set -euo pipefail
 
@@ -15,6 +15,10 @@ cd "$(dirname "$0")/.."
 
 # The config extension differs per package (.ts vs .mts), so resolve rather than assume.
 config_for() {
+    case "$1" in
+        binary-editor-image) printf '%s\n' binary-editor/vitest.image.config.ts; return 0 ;;
+        binary-editor-animation) printf '%s\n' binary-editor/vitest.animation.config.ts; return 0 ;;
+    esac
     for ext in ts mts; do
         if [ -f "$1/vitest.config.$ext" ]; then
             printf '%s/vitest.config.%s\n' "$1" "$ext"
@@ -27,7 +31,7 @@ config_for() {
 if [ "$#" -gt 0 ]; then
     packages=("$@")
 else
-    packages=()
+    packages=(binary-editor-image binary-editor-animation)
     for config in */vitest.config.ts */vitest.config.mts; do
         [ -e "$config" ] || continue
         packages+=("$(dirname "$config")")

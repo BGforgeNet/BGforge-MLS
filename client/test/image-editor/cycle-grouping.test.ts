@@ -56,10 +56,10 @@ describe("cycleGridHint", () => {
     });
 });
 
-// Detection itself (interpretIeDirections) is library code, tested in image/test/ie-direction.test.ts.
+// Detection itself (interpretIeDirections) is library code, tested in binary-editor/test/image/ie-direction.test.ts.
 
 // The block NAMES moved to @bgforge/binary-editor/animation with the set browser that also needs them; they are
-// covered by animation/test/group-labels.test.ts.
+// covered by binary-editor/test/animation/group-labels.test.ts.
 
 describe("ieGroupOptionText", () => {
     test("combines the scheme name with the group's cycle range", () => {

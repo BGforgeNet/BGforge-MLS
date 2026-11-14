@@ -72,14 +72,14 @@ declare -A suite_label=(
 )
 declare -A suite_check=(
     [server]="server/vitest.config.mts"
-    [animation]="animation/vitest.config.ts"
+    [animation]="binary-editor/vitest.animation.config.ts"
     [binary]="binary/vitest.config.ts"
     ["binary-editor"]="binary-editor/vitest.config.ts"
     [bcs]="compilers/bcs/vitest.config.ts"
     [client]="client/scripts/test.sh"
     ["client-unit"]="client/vitest.config.mts"
     [format]="format/vitest.config.ts"
-    [image]="image/vitest.config.ts"
+    [image]="binary-editor/vitest.image.config.ts"
     [shared]="shared/vitest.config.ts"
     [ssl]="compilers/ssl/vitest.config.ts"
     [tssl]="compilers/tssl/vitest.config.ts"
@@ -90,14 +90,14 @@ declare -A suite_check=(
 )
 declare -A suite_cmd=(
     [server]="pnpm exec vitest run --config server/vitest.config.mts"
-    [animation]="pnpm exec vitest run --config animation/vitest.config.ts"
+    [animation]="pnpm exec vitest run --config binary-editor/vitest.animation.config.ts"
     [binary]="pnpm exec vitest run --config binary/vitest.config.ts"
     ["binary-editor"]="pnpm exec vitest run --config binary-editor/vitest.config.ts"
     [bcs]="pnpm exec vitest run --config compilers/bcs/vitest.config.ts"
     [client]="cd client && pnpm test"
     ["client-unit"]="pnpm exec vitest run --config client/vitest.config.mts"
     [format]="pnpm exec vitest run --config format/vitest.config.ts"
-    [image]="pnpm exec vitest run --config image/vitest.config.ts"
+    [image]="pnpm exec vitest run --config binary-editor/vitest.image.config.ts"
     [shared]="pnpm exec vitest run --config shared/vitest.config.ts"
     # The only suite that runs two configs: the compiler's unit tests never touch a real script, so an
     # ssl change gets the corpus canary too - the same probe `pnpm test` runs one tier up.
@@ -111,17 +111,17 @@ declare -A suite_cmd=(
 # A suite's prefixes cover every tree its tests import (scripts/utils/test/test-scoped-reach.test.ts checks it):
 # the server's tests drive the formatters, transpilers and compilers it serves, so a change there reaches it.
 declare -A suite_prefixes=(
-    [server]="server/ shared/ format/ transpilers/ compilers/bcs/ compilers/ssl/ binary/ image/ client/src/dialog-editor/ scripts/utils/"
+    [server]="server/ shared/ format/ transpilers/ compilers/bcs/ compilers/ssl/ binary/ binary-editor/ client/src/dialog-editor/ scripts/utils/"
     # The set model is built on the image library's own animation model, so a change to either reaches it.
-    [animation]="animation/ image/ binary/ shared/"
+    [animation]="binary-editor/ binary/ shared/"
     [binary]="binary/ shared/ scripts/utils/"
     ["binary-editor"]="binary-editor/ binary/ shared/"
     # The client's script view decompiles through this codec, so a change to either side reaches it.
     [bcs]="compilers/bcs/ client/src/bcs-editor/ shared/ scripts/utils/"
-    [client]="client/ server/ shared/ binary-editor/ binary/ image/ animation/ compilers/bcs/ compilers/ssl/ package.json scripts/esbuild-"
-    ["client-unit"]="client/ server/ shared/ binary-editor/ binary/ image/ animation/ compilers/bcs/ compilers/ssl/ package.json scripts/esbuild-"
+    [client]="client/ server/ shared/ binary-editor/ binary/ compilers/bcs/ compilers/ssl/ package.json scripts/esbuild-"
+    ["client-unit"]="client/ server/ shared/ binary-editor/ binary/ compilers/bcs/ compilers/ssl/ package.json scripts/esbuild-"
     [format]="format/ shared/ binary/"
-    [image]="image/ binary/src/core/ binary/wasm/"
+    [image]="binary-editor/ binary/src/core/ binary/wasm/"
     [shared]="shared/"
     [ssl]="compilers/ssl/ shared/"
     # The front end builds the IR the ssl back end emits, and both routes share `desugar.ts`, so a

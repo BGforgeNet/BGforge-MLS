@@ -40,6 +40,7 @@ export default defineConfig({
         coverage: coverageConfig({
             reportsDirectory: "coverage/binary-editor",
             include: ["binary-editor/src/**/*.ts"],
+            exclude: ["binary-editor/src/image/**", "binary-editor/src/animation/**"],
             thresholds: {
                 lines: 91,
                 functions: 87,

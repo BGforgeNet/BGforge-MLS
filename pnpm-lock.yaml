@@ -361,28 +361,6 @@ importers:
         specifier: 'catalog:'
         version: 2.9.1
 
-  animation:
-    dependencies:
-      '@bgforge/binary':
-        specifier: workspace:*
-        version: link:../binary
-      '@bgforge/image':
-        specifier: workspace:*
-        version: link:../image
-    devDependencies:
-      '@bgforge/shared':
-        specifier: workspace:*
-        version: link:../shared
-      '@types/node':
-        specifier: 'catalog:'
-        version: 24.19.2
-      tsdown:
-        specifier: 'catalog:'
-        version: 0.23.1(@arethetypeswrong/core@0.18.5)(oxc-resolver@11.24.2)(publint@0.3.25)(tsx@4.23.15)(typescript@6.0.3)
-      vitest:
-        specifier: 'catalog:'
-        version: 4.1.12(@types/node@24.19.2)(@vitest/coverage-v8@4.1.12)(vite@8.3.5(@types/node@24.19.2)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))
-
   binary:
     dependencies:
       cac:
@@ -630,22 +608,6 @@ importers:
         version: 0.21.0
 
   grammars/weidu-tra: {}
-
-  image:
-    dependencies:
-      '@bgforge/binary':
-        specifier: workspace:*
-        version: link:../binary
-    devDependencies:
-      '@types/node':
-        specifier: 'catalog:'
-        version: 24.19.2
-      tsdown:
-        specifier: 'catalog:'
-        version: 0.23.1(@arethetypeswrong/core@0.18.5)(oxc-resolver@11.24.2)(publint@0.3.25)(tsx@4.23.15)(typescript@6.0.3)
-      vitest:
-        specifier: 'catalog:'
-        version: 4.1.12(@types/node@24.19.2)(@vitest/coverage-v8@4.1.12)(vite@8.3.5(@types/node@24.19.2)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))
 
   plugins/td-plugin:
     devDependencies:
