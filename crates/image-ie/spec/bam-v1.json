@@ -2,6 +2,12 @@
     "format": "BAM v1",
     "identity": "The exact eight bytes BAM V1  identify the format, including a truncated header after the tag. Other tags and versions are not this format.",
     "byteOrder": "little-endian",
+    "tablePacket": {
+        "identity": "Owned opens return BMT1 version 1. JSON metadata remains available through the metadata operation.",
+        "header": "44 bytes: magic, version, handle, frame count, cycle count, transparent index, compressed flag, palette revision, diagnostic JSON byte count, frame stride 28, source frame-table offset. All fields after magic are u32 little-endian.",
+        "frames": "Seven words per frame: width, height, signed centre X, signed centre Y, readable flag, source data offset, RLE flag.",
+        "tail": "One u32 length per cycle, followed by concatenated u32 frame references, then diagnostic JSON bytes. The host owns one packet and defers object projections over its typed views."
+    },
     "header": "24 bytes: tag[8], frameCount:u16, cycleCount:u8, transparentIndex:u8, frameTable:u32, palette:u32, lookup:u32",
     "frame": "12 bytes: width:u16, height:u16, centerX:i16, centerY:i16, packedOffset:u32. Bit 31 means raw pixels; bits 0-30 locate the payload.",
     "cycles": "Four bytes per cycle directly after frame entries: count:u16, lookupStart:u16. Lookup entries are u16 frame indices. Empty cycles do not dereference their start. Preserve invalid references as data and diagnose them.",
