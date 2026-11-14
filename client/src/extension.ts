@@ -22,6 +22,7 @@ import { registerDialogEditor } from "./dialog-editor/panel";
 import { registerDlgDialogEditor } from "./dialog-editor/dlg-panel";
 import { registerImageEditor } from "./image-editor/register";
 import { createAnimationSetSource } from "./image-editor/set-document";
+import { warmImageCore } from "@bgforge/image";
 import { routeCompile } from "./script-view/compile-command";
 import { registerScriptViews } from "./script-view/register";
 import { LSP_DOCUMENT_SELECTOR } from "./document-selector";
@@ -75,6 +76,15 @@ export async function activate(context: ExtensionContext) {
         imageEditor.registration,
         registerScriptViews(context, gameLookups.bcsSymbols, gameLookups.onDidChangeGame),
     );
+    // The image editor shares one core per extension host. Instantiate it off the activation path, so the first
+    // image open does not pay for it; a failure here recurs, with its message, on that open.
+    setTimeout(() => {
+        try {
+            warmImageCore();
+        } catch (error) {
+            conlog(`image core warm-up failed: ${error instanceof Error ? error.message : String(error)}`, "error");
+        }
+    }, 0);
 
     // The image gallery. After the resource viewer, whose game session and reveal it borrows, and after the
     // animation editor, which it draws inside itself rather than handing animations over to.

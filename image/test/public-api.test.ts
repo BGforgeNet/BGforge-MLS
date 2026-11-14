@@ -54,6 +54,7 @@ const REQUIRED_VALUE_EXPORTS = [
     "frmPacketView",
     "firstFrmFrame",
     "indexedPngCore",
+    "warmImageCore",
     "serializeFrm",
     "combineFrmDirections",
     "splitFrmDirections",

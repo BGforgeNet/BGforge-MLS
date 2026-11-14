@@ -85,6 +85,10 @@ export function readFrmCore(bytes: Uint8Array): IndexedAnimation {
         defaultCore().imageFree(meta.handle);
     }
 }
+/** Instantiates the shared core and its warm image paths, so a later first open does not pay for them. */
+export function warmImageCore(): void {
+    defaultCore();
+}
 export function readPalCore(bytes: Uint8Array): Rgba[] {
     const meta = openImage(bytes, "pal");
     try {
