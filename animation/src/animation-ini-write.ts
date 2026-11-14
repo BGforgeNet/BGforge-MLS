@@ -53,34 +53,6 @@ export interface AnimationIniDeclaration {
     newPalette?: string;
 }
 
-function line(key: string, value: string | number | boolean | undefined): string[] {
-    if (value === undefined) return [];
-    // Booleans as the 0/1 the engine and this project's own parser read; anything else verbatim.
-    return [`${key}=${typeof value === "boolean" ? (value ? "1" : "0") : value}`];
-}
-
-export function writeAnimationIniTs(declaration: AnimationIniDeclaration): string {
-    return [
-        "[general]",
-        // Hex, and not always digits: a large minority of an install's animations declare `a000` through
-        // `e000`, so a decimal reading of the type is NaN. Written the way it is read.
-        ...line("animation_type", declaration.animationType?.toString(16)),
-        ...line("new_palette", declaration.newPalette),
-        "",
-        `[${declaration.section}]`,
-        ...line("resref", declaration.resref),
-        ...line("resref_paperdoll", declaration.resrefPaperdoll),
-        ...line("armor_max_code", declaration.armorMax),
-        ...line("resref_armor_base", declaration.armorBase),
-        ...line("resref_armor_specific", declaration.armorSpecific),
-        ...line("split_bams", declaration.splitBams),
-        ...line("mirror", declaration.mirror),
-        ...line("false_color", declaration.falseColor),
-        ...line("quadrants", declaration.quadrants),
-        "",
-    ].join("\n");
-}
-
 export function writeAnimationIni(declaration: AnimationIniDeclaration): string {
     return defaultCore().animationCall(new Uint8Array(), { op: "ini-write", declaration });
 }

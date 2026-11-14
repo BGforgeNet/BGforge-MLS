@@ -9,11 +9,16 @@ Internal workspace package - not currently published to npm.
 
 ## Entry points
 
-The barrel exports only what a consumer outside this package reaches; the `.ini` reader, the vendored
-fallback tables, the scheme and band inference, the conversion planner and the facet decomposition are
-module-local. `src/index.ts` is the export list and the source of truth, and `test/public-api.test.ts` pins it.
+The barrel exports only what a consumer outside this package reaches. Declarations, fallback tables, member
+resolution, stance interpretation, neutral set documents and model conversion run in the Rust image core.
+TypeScript owns resource I/O, caches, byte adapters and editor presentation. `src/index.ts` is the export list,
+and `test/public-api.test.ts` pins it.
 It covers the game's animation index, reading one set's members, stances and neutral model out of an install, and
 converting a set into a target's profile.
+
+BAM v2 members resolve their PVRZ pages through `StanceIo.readPage`. Multipart pictures support indexed and
+true-colour parts, including partial pictures when a part cannot be read. Source-owned set documents retain
+unchanged BAM and PVRZ bytes; changed v2 pixels require explicit page allocation.
 
 `@bgforge/animation/group-labels` is a Buffer/zlib-free subpath holding the naming vocabulary for the direction
 blocks a packed IE animation file holds; `src/group-labels.ts` is its export list. It is split from the main entry
@@ -22,4 +27,11 @@ codecs through the stance reader, which fails to build - or fails at load - in a
 
 ## Development
 
-Tests (vitest, coverage-gated): `pnpm test` from this directory.
+Tests: `pnpm test:project animation-lib` from the repository root.
+
+Install checks use `BGFORGE_IE_GAME` and `BGFORGE_IE_GAME_CLASSIC`. Independent parity checks also use
+`BGFORGE_ANIMATION_REFERENCE`, a separately built reference bundle exposing the original public surface plus
+`buildAnimationIndex`, `tableForFlavour`, `parseAnimationIni` and `writeNeutralSet`. Those parity checks skip when
+the reference bundle is absent; public API and native boundary checks still run. Fallout archive checks use
+`BGFORGE_FALLOUT_GAME` and `BGFORGE_DAT_MODULE` for the generated archive binding. Corpus runs use
+`BGFORGE_EXTERNAL_READONLY=1`.

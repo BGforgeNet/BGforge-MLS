@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import { openGame } from "@bgforge/binary";
 import { buildAnimationIndex } from "../src/animation-index";
 import { tableForFlavour } from "../src/animation-tables";
-import { characterDrawsBody } from "../src/animation-schemes/character";
 import { replacementPaletteNames } from "../src/set-palette";
 import { drawnArmourLevels, setMembers } from "../src/set-stances";
 import { setTile } from "../src/set-tiles";
@@ -36,7 +35,7 @@ describe.skipIf(table === undefined)("a vendored table against the install it is
         const exists = (resref: string): boolean => game!.canRead(resref, "bam");
         const sets = buildAnimationIndex(game!, table);
         const character = sets.filter((set) => set.scheme.kind === "character" && !declaresOwn(set.id));
-        const dead = character.filter((set) => !characterDrawsBody(set, exists));
+        const dead = character.filter((set) => drawnArmourLevels(set, exists).length === 0);
 
         // An Enhanced Edition declares every avatar itself and reaches this table only for the effect rows
         // below, so nothing here is its to answer for - a property of the install, not a failure.

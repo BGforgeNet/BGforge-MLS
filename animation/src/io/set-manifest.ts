@@ -38,60 +38,6 @@ export interface SetManifestV1 {
     members: SetManifestMember[];
 }
 
-// Local because this package depends only on the image package, and a three-line guard does not earn another.
-function isRecord(v: unknown): v is Record<string, unknown> {
-    return typeof v === "object" && v !== null;
-}
-
-function isMember(v: unknown): v is SetManifestMember {
-    return (
-        isRecord(v) && typeof v.resref === "string" && typeof v.armour === "number" && typeof v.directory === "string"
-    );
-}
-
-function isSource(v: unknown): v is SetManifestSource {
-    return (
-        isRecord(v) &&
-        typeof v.id === "number" &&
-        typeof v.title === "string" &&
-        (v.flavour === undefined || typeof v.flavour === "string")
-    );
-}
-
-export function writeSetManifestTs(input: { source: SetManifestSource; members: SetManifestMember[] }): SetManifestV1 {
-    return {
-        manifestVersion: 1,
-        kind: "bgforge-animation-set",
-        // Rebuilt field by field rather than spread: the wire format is frozen, so a field added to the
-        // caller's own shape must be mapped here deliberately instead of leaking into the file.
-        source: {
-            id: input.source.id,
-            title: input.source.title,
-            ...(input.source.flavour === undefined ? {} : { flavour: input.source.flavour }),
-        },
-        members: input.members.map((member) => ({
-            resref: member.resref,
-            armour: member.armour,
-            directory: member.directory,
-        })),
-    };
-}
-
-export function readSetManifestTs(value: unknown): SetManifestV1 {
-    if (!isRecord(value)) throw new Error("readSetManifest: not an exported animation set (manifest is not an object)");
-    if (value.kind !== "bgforge-animation-set") {
-        throw new Error(`readSetManifest: not an exported animation set (kind "${String(value.kind)}")`);
-    }
-    if (value.manifestVersion !== 1) {
-        throw new Error(`readSetManifest: unsupported manifest version ${String(value.manifestVersion)}`);
-    }
-    if (!isSource(value.source)) throw new Error("readSetManifest: the source names no id and title");
-    if (!Array.isArray(value.members) || !value.members.every(isMember)) {
-        throw new Error("readSetManifest: every member needs a resref, an armour level and a directory");
-    }
-    return writeSetManifestTs({ source: value.source, members: value.members });
-}
-
 import { defaultCore } from "@bgforge/binary/core";
 
 export function readSetManifest(value: unknown): SetManifestV1 {

@@ -1,38 +1,22 @@
 /**
  * One animation set's stance list, resolved against the archive.
  *
- * The two halves this joins are deliberately separate: `members.ts` and `character.ts` decide WHICH files
- * a set draws, `bands.ts` decides how a file's cycles divide into stances and what to call them. This is
- * the only place that reads bytes, so both stay unit-testable without a game.
+ * Resource lookup stays in the host; native operations resolve member and stance semantics. The overlay
+ * geometry helpers also serve the editor's document model.
  */
-import { readBamV1Tables, isBamV2, readBamV2Structure } from "@bgforge/image";
 import { defaultCore } from "@bgforge/binary/core";
-import { registerInventory, resolveMembers, wireSet } from "./core-members";
+import { isBamV2, readBamV1Tables, readBamV2Structure } from "@bgforge/image";
 import {
-    ieBandsOfStride,
-    interpretIeDirections,
     type IeDirectionSlot,
     type IeScheme,
+    ieBandsOfStride,
+    interpretIeDirections,
 } from "@bgforge/image/ie-direction";
-import { type MergedTables, type PartTables, mergeParts } from "./animation-schemes/part-tables";
 import { type AnimationSet, armourLevels } from "./animation-index";
-import {
-    characterActionCode,
-    characterActions,
-    characterMember,
-    characterOwnBand,
-} from "./animation-schemes/character";
-import { decodeActionCode } from "./animation-schemes/actions";
-import {
-    type FileBands,
-    type SetStance,
-    bandsOverlaying,
-    schemeForStride,
-    stancesOfMembers,
-} from "./animation-schemes/bands";
-import { layerLabel } from "./animation-schemes/layers";
-import { type SchemeMember, schemeMembers } from "./animation-schemes/members";
-import { actionLabel } from "./facet-labels";
+import { type FileBands, type SetStance, bandsOverlaying, schemeForStride } from "./animation-schemes/bands";
+import { type SchemeMember } from "./animation-schemes/members";
+import { type MergedTables, type PartTables, mergeParts } from "./animation-schemes/part-tables";
+import { registerInventory, resolveMembers, wireSet } from "./core-members";
 import type { GameHandle } from "./game-handle";
 import { type SkippedResource, noteSkipped, resourceName } from "./skipped";
 
@@ -83,68 +67,6 @@ export function stanceIo(
 }
 
 /**
- * The files this set draws at one armour level, the inventory paperdoll among them.
- *
- * Exported because a member is the unit an ACTION picker offers, where a stance is the unit a rose draws:
- * one file packs several direction bands, so the stances below are many-to-one on these. The paperdoll is
- * one of those units - it is a member of the set, and a conversion that dropped it would leave the reader
- * to notice the missing inventory image themselves. What it is NOT is a stance, which `setStances` says.
- */
-export function setMembersTs(set: AnimationSet, armour: number, exists: (resref: string) => boolean): SchemeMember[] {
-    if (set.scheme.kind === "character") {
-        const actions = characterActions(set, armour, exists);
-        // A set draws the misc skeleton one of two ways: packed into a single file holding every band, or
-        // split across one file per band with each carrying its neighbours' bands as copies. Only the split
-        // one shares, and the archive is what says which - a lone misc file holds the whole skeleton and
-        // has to offer all of it, where a file with siblings offers the band it is named for.
-        const split = actions.filter((action) => action.kind === "misc").length > 1;
-        return actions.flatMap((action) => {
-            const resref = characterMember(set, armour, action, exists);
-            if (resref === undefined) return [];
-            // A character action is one file. The older layout ships a second one holding the facings
-            // the engine mirrors for everyone else, so where it exists it is a PART of this member -
-            // its armour levels remain separate members, as they are for every character set.
-            const mirrored = `${resref}E`;
-            const parts = exists(mirrored) ? [resref, mirrored] : [resref];
-            // Name and label alike: this scheme's own action names ARE the stance ("Cast", "Shoot (bow)"),
-            // and a misc file takes the name of the one band it draws, so neither form carries a code.
-            const label = actionLabel(action);
-            const code = characterActionCode(action);
-            return [
-                {
-                    label,
-                    name: label,
-                    action: decodeActionCode("character", code),
-                    resref,
-                    parts,
-                    ...(split && characterOwnBand(code) !== undefined ? { ownBand: characterOwnBand(code) } : {}),
-                },
-            ];
-        });
-    }
-    const layout = set.layout;
-    if (layout === undefined) return [];
-    const label = layerLabel(set.section);
-    const base = schemeMembers(layout, set.prefixByArmour.get(armour), exists);
-    // Which base member each overlay is drawn over, keyed on the cycle code both were built from rather
-    // than on the label - the layer's label has the family's name appended, and pairing on it would be
-    // reading a relation back out of display text.
-    const baseByCode = new Map(base.map((member) => [member.action.code, member.resref]));
-    return [
-        ...base,
-        // After the base members, not interleaved: a layer numbers its cycles exactly as the base does, so
-        // a reader scanning the picker sees each family's own run rather than alternating pairs. Order is
-        // also what lets the band reader have the base's answer in hand before it reaches the overlay.
-        ...(set.layerPrefixes ?? []).flatMap((prefix) =>
-            schemeMembers(layout, prefix, exists, label).map((member) => {
-                const over = baseByCode.get(member.action.code);
-                return over === undefined ? member : { ...member, overlays: over };
-            }),
-        ),
-    ];
-}
-
-/**
  * A file whose cycles fit no direction scheme, as ONE band holding all of them.
  *
  * Every stance is a band, so a member no scheme reads contributes no row and its art is unreachable - and a
@@ -180,7 +102,7 @@ function bandsOf(
         const bytes = io.read(resref);
         if (bytes === undefined) continue;
         try {
-            tables.push(readBamV1Tables(bytes));
+            tables.push(memberTables(bytes));
         } catch (error) {
             // One unreadable part is a lost piece, not a dead row - the posture the index takes too.
             noteSkipped(io.skipped, resourceName(resref, "bam"), error);
@@ -240,22 +162,6 @@ export function isPaperdoll(member: SchemeMember): boolean {
  */
 export function drawnArmourLevels(set: AnimationSet, exists: (resref: string) => boolean): number[] {
     return armourLevels(set).filter((level) => setMembers(set, level, exists).some((member) => !isPaperdoll(member)));
-}
-
-/**
- * Every stance this set offers at one armour level, in the order a viewer should list them.
- *
- * The paperdoll is dropped here rather than by `setMembers`: it is a single inventory image and, measured
- * across both installs, always exactly one cycle - so a rose drawn from it would announce a direction the
- * file does not have. It stays a member, which is what carries it through a conversion.
- */
-export function setStancesTs(set: AnimationSet, armour: number, io: StanceIo): SetStance[] {
-    const members = setMembers(set, armour, io.exists).filter((member) => !isPaperdoll(member));
-    return stancesOfMembers(
-        members,
-        (member, overlaying) => bandsOf(member.parts, io, set.bandStride, set.coarseBands === true, overlaying),
-        set.section,
-    );
 }
 
 export function setMembers(set: AnimationSet, armour: number, exists: (resref: string) => boolean): SchemeMember[] {

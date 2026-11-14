@@ -1,15 +1,15 @@
-import { describe, expect, it } from "vitest";
+import { FRM_FACINGS, parseFrm } from "@bgforge/image";
 import { createHash } from "node:crypto";
 import { readFileSync, readdirSync } from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
 import { setImmediate as yieldToTimers } from "node:timers/promises";
-import { FRM_FACINGS, parseFrm } from "@bgforge/image";
-import { convertSet } from "../src/convert/convert";
+import { describe, expect, it } from "vitest";
+import { decodeActionCode } from "../src/animation-schemes/actions";
 import { FALLOUT_FRM } from "../src/convert/target";
 import { convertSetCore } from "../src/core-set";
-import { decodeActionCode } from "../src/animation-schemes/actions";
 import type { NeutralSet } from "../src/neutral/model";
+import { hasReference, reference } from "./animation-reference";
 
 interface DatArchive {
     entries(): { name: string }[];
@@ -23,7 +23,7 @@ const directory = process.env.BGFORGE_FALLOUT_GAME;
 const modulePath = process.env.BGFORGE_DAT_MODULE;
 const digest = (bytes: Uint8Array): string => createHash("sha256").update(bytes).digest("hex");
 
-describe.skipIf(directory === undefined || modulePath === undefined)(
+describe.skipIf(directory === undefined || modulePath === undefined || !hasReference)(
     "neutral conversion over the installed Fallout archives",
     () => {
         it("keeps every FRM and split-member conversion equal to the reference", async () => {
@@ -79,7 +79,7 @@ describe.skipIf(directory === undefined || modulePath === undefined)(
                             targetId: 0,
                             notes: false,
                         } as const;
-                        const expected = convertSet(set, FALLOUT_FRM, options);
+                        const expected = reference().convertSet(set, FALLOUT_FRM, options);
                         const actual = convertSetCore(set, FALLOUT_FRM, options);
                         expect(actual.outcome, `${archiveName}:${entry.name}`).toBe(expected.outcome);
                         expect(actual.outcome, `${archiveName}:${entry.name}`).not.toBe("refused");

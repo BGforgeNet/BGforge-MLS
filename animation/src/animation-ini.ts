@@ -70,9 +70,6 @@ export interface AnimationIni {
     weaponOverlays: readonly string[];
 }
 
-/** Sections that describe the animation but not how it draws. */
-const NON_DRAWING = new Set(["general", "sounds"]);
-
 /**
  * The declared type whose family the section header cannot name on its own.
  *
@@ -109,67 +106,4 @@ export function declaredFamily(ini: AnimationIni): string | undefined {
 export function declarationFor(family: string): { section: string; animationType?: number } {
     if (family === "monster_layered_spell") return { section: "monster_layered", animationType: LAYERED_SPELL_TYPE };
     return { section: family };
-}
-
-function hex(value: string | undefined): number | undefined {
-    if (value === undefined) return undefined;
-    const parsed = Number.parseInt(value, 16);
-    return Number.isFinite(parsed) ? parsed : undefined;
-}
-
-function decimal(value: string | undefined): number | undefined {
-    if (value === undefined) return undefined;
-    const parsed = Number.parseInt(value, 10);
-    return Number.isFinite(parsed) ? parsed : undefined;
-}
-
-function flag(value: string | undefined): boolean | undefined {
-    return value === undefined ? undefined : value !== "0";
-}
-
-export function parseAnimationIniTs(bytes: Uint8Array): AnimationIni {
-    const values = new Map<string, string>();
-    let section: string | undefined;
-    let current = "";
-    for (const raw of new TextDecoder("latin1").decode(bytes).split(/\r?\n/)) {
-        const line = raw.trim();
-        if (line === "" || line.startsWith("//")) continue;
-        const header = /^\[(.+)\]$/.exec(line);
-        if (header) {
-            current = header[1]!.toLowerCase();
-            if (section === undefined && !NON_DRAWING.has(current)) section = current;
-            continue;
-        }
-        const split = line.indexOf("=");
-        if (split === -1) continue;
-        // Keys are namespaced by section: `false_color` appears under several, and an unqualified map would
-        // let whichever section came last answer for all of them.
-        values.set(`${current}.${line.slice(0, split).trim().toLowerCase()}`, line.slice(split + 1).trim());
-    }
-
-    const drawing = (key: string): string | undefined =>
-        section === undefined ? undefined : (values.get(`${section}.${key}`) ?? undefined);
-    const upper = (key: string): string | undefined => drawing(key)?.toUpperCase() || undefined;
-
-    return {
-        animationType: hex(values.get("general.animation_type")),
-        section,
-        resref: upper("resref"),
-        resrefPaperdoll: upper("resref_paperdoll"),
-        armorBase: upper("resref_armor_base"),
-        armorSpecific: upper("resref_armor_specific"),
-        armorMax: decimal(drawing("armor_max_code")),
-        splitBams: flag(drawing("split_bams")),
-        falseColor: flag(drawing("false_color")),
-        quadrants: decimal(drawing("quadrants")),
-        // `[general]`, not the drawing section - the one drawing-relevant key the install puts there.
-        newPalette: values.get("general.new_palette")?.toUpperCase() || undefined,
-        pathSmooth: flag(drawing("path_smooth")),
-        // Only the first character names the files; the rest of the code says which weapons the overlay
-        // covers, which is a property of the creature's inventory rather than of the animation.
-        weaponOverlays: ["resref_weapon1", "resref_weapon2"].flatMap((key) => {
-            const letter = upper(key)?.slice(0, 1);
-            return letter === undefined ? [] : [letter];
-        }),
-    };
 }

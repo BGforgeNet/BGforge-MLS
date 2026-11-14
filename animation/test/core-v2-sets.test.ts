@@ -4,7 +4,7 @@ import { readNeutralSetCore, convertSetCore } from "../src/core-set";
 import { writeNeutralSet } from "../src/neutral/write";
 import { IE_8_POINT_MIRRORED } from "../src/convert/target";
 import type { AnimationSet } from "../src/animation-index";
-import { readNeutralSet, setStances } from "../src/index";
+import { readNeutralSet, setMembers, setStances, overlaidStride } from "../src/index";
 
 function fixture() {
     const animation: RgbaAnimation = {
@@ -46,6 +46,19 @@ it("opens RGBA members and direction rows through the public set facades", () =>
     const set = readNeutralSet(declaration, io, { flavour: "bg2ee" });
     expect(set.variants[0]?.files.get("TESTWK")?.colorModel).toBe("rgba");
     expect(setStances(declaration, 1, io).map((row) => row.resref)).toEqual(["TESTWK"]);
+});
+
+it("reads an RGBA overlay at its base member's band width", () => {
+    const { declaration, io } = fixture();
+    const layered: AnimationSet = { ...declaration, section: "monster_layered_spell", layerPrefixes: ["OVER"] };
+    const layeredIo = {
+        ...io,
+        exists: (name: string) => name === "TESTWK" || name === "OVERWK",
+        read: () => io.read("TESTWK"),
+    };
+    const overlay = setMembers(layered, 1, layeredIo.exists).find((member) => member.resref === "OVERWK");
+    expect(overlay?.overlays).toBe("TESTWK");
+    expect(overlaidStride(layered, 1, layeredIo, overlay!)?.stride).toBe(8);
 });
 
 it("keeps readable members when another v2 member has a truncated table", () => {

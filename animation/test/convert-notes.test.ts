@@ -1,17 +1,17 @@
+import { type Facing, LossReport } from "@bgforge/image";
 import { describe, expect, it } from "vitest";
-import { type Facing } from "@bgforge/image";
-import { type NeutralSet } from "../src/neutral/model";
-import { FALLOUT_FRM, IE_8_POINT_MIRRORED } from "../src/convert/target";
-import { type ConversionPlan, planConversion } from "../src/convert/plan";
 import { conversionNotes } from "../src/convert/notes";
+import { type ConversionPlan } from "../src/convert/plan";
+import { FALLOUT_FRM, IE_8_POINT_MIRRORED } from "../src/convert/target";
+import { type NeutralSet } from "../src/neutral/model";
 import { directional, setWithActions } from "./ie-game-fixtures";
-
-/** A plan that went ahead, failing loudly rather than writing notes about a refusal. */
-function planned(set: NeutralSet, target: Parameters<typeof planConversion>[1]) {
-    const plan: ConversionPlan = planConversion(set, target);
-    if (plan.outcome === "refused") throw new Error(`expected a plan, got a refusal: ${plan.reason}`);
-    return plan;
-}
+const losslessPlan: ConversionPlan = { outcome: "lossless", report: new LossReport() };
+const falloutReport = new LossReport();
+falloutReport.add("palette-remapped-to-default", "the target holds its own palette and remaps what it is given");
+const falloutPlan: ConversionPlan = { outcome: "lossless", report: falloutReport };
+const mirroredReport = new LossReport();
+mirroredReport.add("drawn-facings-mirrored", "NE, E, SE are drawn and the target mirrors them: WK - walk");
+const mirroredPlan: ConversionPlan = { outcome: "lossy", report: mirroredReport };
 
 const WEST_ARC_8: Facing[] = ["S", "SW", "W", "NW", "N"];
 const ALL_8: Facing[] = ["S", "SW", "W", "NW", "N", "NE", "E", "SE"];
@@ -25,7 +25,7 @@ describe("the companion notes file", () => {
      * archived one wholesale and collides with the next mod that edits it.
      */
     it("gives the two IDS rows to add by hand, under the id it assumed", () => {
-        const notes = conversionNotes(walk, IE_8_POINT_MIRRORED, planned(walk, IE_8_POINT_MIRRORED), {
+        const notes = conversionNotes(walk, IE_8_POINT_MIRRORED, losslessPlan, {
             targetId: 0x6100,
         });
 
@@ -35,7 +35,7 @@ describe("the companion notes file", () => {
 
     /** Enough to trace the output back to what it came from without opening either install. */
     it("records where the set came from - game, id, section and the files read", () => {
-        const notes = conversionNotes(walk, IE_8_POINT_MIRRORED, planned(walk, IE_8_POINT_MIRRORED), {
+        const notes = conversionNotes(walk, IE_8_POINT_MIRRORED, losslessPlan, {
             targetId: 0x6100,
         });
 
@@ -57,7 +57,7 @@ describe("the companion notes file", () => {
             directional("Attack 5 again", WEST_ARC_8, "A5"),
         ]);
 
-        const notes = conversionNotes(set, IE_8_POINT_MIRRORED, planned(set, IE_8_POINT_MIRRORED), {
+        const notes = conversionNotes(set, IE_8_POINT_MIRRORED, losslessPlan, {
             targetId: 0x6100,
         });
 
@@ -66,7 +66,7 @@ describe("the companion notes file", () => {
     });
 
     it("says so in one line when nothing was lost", () => {
-        const notes = conversionNotes(walk, IE_8_POINT_MIRRORED, planned(walk, IE_8_POINT_MIRRORED), {
+        const notes = conversionNotes(walk, IE_8_POINT_MIRRORED, losslessPlan, {
             targetId: 0x6100,
         });
 
@@ -77,7 +77,7 @@ describe("the companion notes file", () => {
     it("lists every named loss when the conversion degrades something", () => {
         const drawn = setWithActions([directional("WK - walk", ALL_8)]);
 
-        const notes = conversionNotes(drawn, IE_8_POINT_MIRRORED, planned(drawn, IE_8_POINT_MIRRORED), {
+        const notes = conversionNotes(drawn, IE_8_POINT_MIRRORED, mirroredPlan, {
             targetId: 0x6100,
         });
 
@@ -96,13 +96,13 @@ describe("the companion notes file", () => {
     it("says so where a target's declaration step is not modelled", () => {
         const unmodelled = { ...FALLOUT_FRM, declaration: "unmodelled" as const };
 
-        const notes = conversionNotes(walk, unmodelled, planned(walk, unmodelled), { targetId: 0x6100 });
+        const notes = conversionNotes(walk, unmodelled, falloutPlan, { targetId: 0x6100 });
 
         expect(notes).toContain("is not modelled here");
     });
 
     it("does not hand a non-Infinity target the Infinity declaration rows", () => {
-        const notes = conversionNotes(walk, FALLOUT_FRM, planned(walk, FALLOUT_FRM), { targetId: 0x6100 });
+        const notes = conversionNotes(walk, FALLOUT_FRM, falloutPlan, { targetId: 0x6100 });
 
         expect(notes).not.toContain("ANIMATE.IDS");
         expect(notes).not.toContain("ANISND.IDS");
@@ -114,7 +114,7 @@ describe("the companion notes file", () => {
      * naming it is the difference between a folder of files and an animation the game can play.
      */
     it("tells a Fallout conversion which list its base name goes in", () => {
-        const notes = conversionNotes(walk, FALLOUT_FRM, planned(walk, FALLOUT_FRM), {
+        const notes = conversionNotes(walk, FALLOUT_FRM, falloutPlan, {
             targetId: 0x6100,
             prefix: "XYZBAS",
         });
@@ -124,7 +124,7 @@ describe("the companion notes file", () => {
     });
 
     it("points at the base name without inventing one where none was chosen", () => {
-        const notes = conversionNotes(walk, FALLOUT_FRM, planned(walk, FALLOUT_FRM), { targetId: 0x6100 });
+        const notes = conversionNotes(walk, FALLOUT_FRM, falloutPlan, { targetId: 0x6100 });
 
         expect(notes).toContain("CRITTERS.LST");
         expect(notes).toContain("the base name these files share");
@@ -143,7 +143,7 @@ describe("the companion notes file", () => {
             ],
         };
 
-        const notes = conversionNotes(levels, FALLOUT_FRM, planned(levels, FALLOUT_FRM), {
+        const notes = conversionNotes(levels, FALLOUT_FRM, falloutPlan, {
             targetId: 0x6100,
             prefix: "XYZBAS",
         });
@@ -157,7 +157,7 @@ describe("the companion notes file", () => {
      * wants to know the target holds no such slot, and stating it once is what keeps it worth reading.
      */
     it("records a structural note without calling the conversion lossy", () => {
-        const notes = conversionNotes(walk, FALLOUT_FRM, planned(walk, FALLOUT_FRM), { targetId: 0x6100 });
+        const notes = conversionNotes(walk, FALLOUT_FRM, falloutPlan, { targetId: 0x6100 });
 
         expect(notes).toContain("the target holds its own palette and remaps what it is given");
         expect(notes).toContain("Lossless.");
@@ -175,10 +175,8 @@ describe("the companion notes file", () => {
             identity: { ...walk.identity, name: "", code: "", sourceSection: undefined },
         };
 
-        expect(
-            conversionNotes(coded, IE_8_POINT_MIRRORED, planned(coded, IE_8_POINT_MIRRORED), { targetId: 1 }),
-        ).toContain("# CGMC");
-        const notes = conversionNotes(anonymous, IE_8_POINT_MIRRORED, planned(anonymous, IE_8_POINT_MIRRORED), {
+        expect(conversionNotes(coded, IE_8_POINT_MIRRORED, losslessPlan, { targetId: 1 })).toContain("# CGMC");
+        const notes = conversionNotes(anonymous, IE_8_POINT_MIRRORED, losslessPlan, {
             targetId: 1,
         });
         expect(notes).toContain("# 0x6004");
@@ -190,7 +188,7 @@ describe("the companion notes file", () => {
      * prose is one nobody reads. Guarded loosely, since the bound is on bulk rather than on wording.
      */
     it("stays short enough to read at a glance", () => {
-        const notes = conversionNotes(walk, IE_8_POINT_MIRRORED, planned(walk, IE_8_POINT_MIRRORED), {
+        const notes = conversionNotes(walk, IE_8_POINT_MIRRORED, losslessPlan, {
             targetId: 0x6100,
         });
 

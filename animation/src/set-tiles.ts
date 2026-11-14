@@ -5,9 +5,7 @@
  * and it is worth testing without an extension host.
  */
 import { type AnimationSet, firstArmour, setTitle } from "./animation-index";
-import { characterMember } from "./animation-schemes/character";
-import { schemeMembers } from "./animation-schemes/members";
-import { resolveMembers, previewResrefs } from "./core-members";
+import { previewResrefs, resolveMembers } from "./core-members";
 
 /**
  * One animation set, as a tile.
@@ -23,23 +21,6 @@ export interface SetTile {
     /** The prefix the set draws under at its lowest armour level, for the tile's thumbnail. */
     resref: string | undefined;
     unsupported: string | undefined;
-}
-
-/**
- * The file a set's tile stands for: the character scheme's standing frame at its lowest armour level, and
- * for every other layout the first member the archive answers for.
- *
- * `exists` is what keeps this honest for the non-character layouts: which cycles or action codes an
- * animation ships varies per animation, so the first NAME the layout can build is not the first FILE. Still
- * undefined where nothing resolves, which is what makes the tile say so rather than offer a dead link.
- */
-export function setPreviewResrefTs(set: AnimationSet, exists: (resref: string) => boolean): string | undefined {
-    if (set.scheme.kind === "character") {
-        const armour = firstArmour(set);
-        return armour === undefined ? undefined : characterMember(set, armour, { kind: "misc", detail: 1 }, exists);
-    }
-    if (set.layout === undefined) return undefined;
-    return schemeMembers(set.layout, set.prefixByArmour.get(firstArmour(set) ?? 1), exists)[0]?.resref;
 }
 
 export function setPreviewResref(set: AnimationSet, exists: (resref: string) => boolean): string | undefined {

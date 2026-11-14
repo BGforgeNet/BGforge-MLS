@@ -25,7 +25,7 @@ import * as path from "path";
 // resolves to the workspace package's built entry point and so would need a build first.
 import { openGame } from "../../../binary/src/index";
 import { declaredFamily, parseAnimationIni } from "../../src/animation-ini";
-import { characterActions } from "../../src/animation-schemes/character";
+import { setMembers } from "../../src/set-stances";
 
 const REPO_ROOT = path.resolve(import.meta.dirname, "../../..");
 const TABLE_DIR = path.join(REPO_ROOT, "animation/src/animation-tables");
@@ -100,7 +100,7 @@ function readRows(gameDir: string): Row[] {
 /**
  * Which armour levels the classic archive contradicts: a character row naming files it does not have.
  *
- * Asked through `characterActions`, the same resolver the panel uses, rather than by testing one sequence
+ * Asked through `setMembers`, the same resolver the panel uses, rather than by testing one sequence
  * name. A hand-rolled check here was a second derivation of which files a set draws, and it disagreed - it
  * looked for `G1`, which the thief-body sets do not ship.
  *
@@ -129,7 +129,7 @@ function unsupported(rows: readonly Row[], classicDir: string): { row: Row; leve
             .map((_, at) => at + 1)
             .filter(
                 (level) =>
-                    characterActions(set, level, exists).filter((action) => action.kind !== "paperdoll").length === 0,
+                    setMembers(set, level, exists).filter((member) => member.action.id !== "paperdoll").length === 0,
             );
         return blank.length === 0 ? [] : [{ row, levels: blank }];
     });

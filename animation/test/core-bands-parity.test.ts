@@ -1,13 +1,14 @@
-import { describe, expect, it } from "vitest";
 import { openGame } from "@bgforge/binary";
 import { defaultCore } from "@bgforge/binary/core";
 import { readBamV1Tables } from "@bgforge/image";
+import { describe, expect, it } from "vitest";
 import { armourLevels, buildAnimationIndex } from "../src/animation-index";
-import { setMembers, setStances, stanceIo } from "../src/set-stances";
-import { tableForFlavour } from "../src/animation-tables";
-import { isMalformedResource } from "../src/skipped";
-import { blockLabel, blockSequences, ieBlocks } from "../src/group-labels";
 import type { PartTables } from "../src/animation-schemes/part-tables";
+import { tableForFlavour } from "../src/animation-tables";
+import { blockLabel, blockSequences, ieBlocks } from "../src/group-labels";
+import { setMembers, stanceIo } from "../src/set-stances";
+import { isMalformedResource } from "../src/skipped";
+import { hasReference, reference } from "./animation-reference";
 
 const encode = (value: unknown): Uint8Array => new TextEncoder().encode(JSON.stringify(value));
 
@@ -76,8 +77,8 @@ for (const [install, dir] of [
     ["EE", process.env.BGFORGE_IE_GAME],
     ["classic", process.env.BGFORGE_IE_GAME_CLASSIC],
 ] as const) {
-    describe.skipIf(dir === undefined)(`core bands over ${install}`, () => {
-        it("compares every stance and its direction confidence before switching consumers", () => {
+    describe.skipIf(dir === undefined || !hasReference)(`core bands over ${install}`, () => {
+        it("compares every stance and its direction confidence to the reference", () => {
             const game = openGame(dir!);
             expect(game).toBeDefined();
             const io = stanceIo(game!);
@@ -111,7 +112,7 @@ for (const [install, dir] of [
                             unreadable.add(part);
                         }
                     }
-                    const expected = setStances(set, armour, io);
+                    const expected = reference().setStances(set, armour, io);
                     const input = { set: { ...set, prefixByArmour: [...set.prefixByArmour] }, armour, tables };
                     expect(
                         defaultCore().animationCall(encode(input), { op: "stances", available }),

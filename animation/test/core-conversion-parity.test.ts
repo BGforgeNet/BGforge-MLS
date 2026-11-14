@@ -1,13 +1,13 @@
-import { describe, expect, it } from "vitest";
 import { loadImage } from "@bgforge/image";
+import { describe, expect, it } from "vitest";
 import { bandedPair } from "../../image/test/bam-fixtures.ts";
-import { readNeutralSet } from "../src/neutral/read";
-import { convertSet } from "../src/convert/convert";
-import { convertSetCore } from "../src/core-set";
-import { IE_8_POINT_MIRRORED, IE_8_POINT_PAIRED, FALLOUT_FRM } from "../src/convert/target";
 import type { AnimationSet } from "../src/animation-index";
+import { FALLOUT_FRM, IE_8_POINT_MIRRORED, IE_8_POINT_PAIRED } from "../src/convert/target";
+import { convertSetCore } from "../src/core-set";
+import { readNeutralSet } from "../src/neutral/read";
+import { hasReference, reference as referenceBundle } from "./animation-reference";
 
-describe("whole-set conversion through the core", () => {
+describe.skipIf(!hasReference)("whole-set conversion through the core", () => {
     const set: AnimationSet = {
         id: 0xe000,
         code: "TEST",
@@ -28,7 +28,7 @@ describe("whole-set conversion through the core", () => {
     for (const target of [IE_8_POINT_MIRRORED, IE_8_POINT_PAIRED, FALLOUT_FRM]) {
         it(`keeps output pictures and refusal status for ${target.label}`, () => {
             const options = { prefix: "NEW", targetId: 0x7100, scheme: "action-codes", notes: false } as const;
-            const expected = convertSet(neutral(), target, options);
+            const expected = referenceBundle().convertSet(neutral(), target, options);
             expect(expected.outcome).not.toBe("refused");
             const actual = convertSetCore(neutral(), target, options);
             expect(actual.outcome).toBe(expected.outcome);

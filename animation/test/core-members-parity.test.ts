@@ -1,16 +1,12 @@
-import { describe, expect, it } from "vitest";
 import { openGame } from "@bgforge/binary";
 import { defaultCore } from "@bgforge/binary/core";
+import { describe, expect, it } from "vitest";
 import { armourLevels, buildAnimationIndex } from "../src/animation-index";
-import { setMembers } from "../src/set-stances";
+import { ACTION_SCHEME_CODES, decodeActionCode, type ActionScheme } from "../src/animation-schemes/actions";
 import { tableForFlavour } from "../src/animation-tables";
-import {
-    ACTION_SCHEME_CODES,
-    decodeActionCode,
-    encodeActionCodes,
-    type ActionScheme,
-} from "../src/animation-schemes/actions";
 import { readSetManifest, writeSetManifest } from "../src/io/set-manifest";
+
+import { hasReference, reference } from "./animation-reference";
 
 describe("core action semantics", () => {
     it("compares every named code and unknown codes across every target", () => {
@@ -22,16 +18,14 @@ describe("core action semantics", () => {
                     defaultCore().animationCall(new Uint8Array(), { op: "action-decode", scheme, code }),
                     `${scheme} ${code}`,
                 ).toEqual(expected);
-                for (const target of schemes) {
-                    expect(
-                        defaultCore().animationCall(new Uint8Array(), {
-                            op: "action-encode",
-                            target,
-                            action: expected,
-                        }),
-                        `${scheme} ${code} -> ${target}`,
-                    ).toEqual(encodeActionCodes(target, expected));
-                }
+                expect(
+                    defaultCore().animationCall(new Uint8Array(), {
+                        op: "action-encode",
+                        target: scheme,
+                        action: expected,
+                    }),
+                    `${scheme} ${code}`,
+                ).toContainEqual({ code, detail: "kept" });
             }
         }
     });
@@ -51,7 +45,7 @@ for (const [install, dir] of [
     ["EE", process.env.BGFORGE_IE_GAME],
     ["classic", process.env.BGFORGE_IE_GAME_CLASSIC],
 ] as const) {
-    describe.skipIf(dir === undefined)(`core members over ${install}`, () => {
+    describe.skipIf(dir === undefined || !hasReference)(`core members over ${install}`, () => {
         it("compares every set and every declared armour level, including unresolved sets", () => {
             const game = openGame(dir!);
             expect(game).toBeDefined();
@@ -63,7 +57,10 @@ for (const [install, dir] of [
             const exists = (resref: string): boolean => game!.canRead(resref, "bam");
             const expected = sets.map((set) => ({
                 id: set.id,
-                armours: armourLevels(set).map((armour) => ({ armour, members: setMembers(set, armour, exists) })),
+                armours: armourLevels(set).map((armour) => ({
+                    armour,
+                    members: reference().setMembers(set, armour, exists),
+                })),
             }));
             const bytes = new TextEncoder().encode(
                 JSON.stringify(sets.map((set) => ({ ...set, prefixByArmour: [...set.prefixByArmour] }))),

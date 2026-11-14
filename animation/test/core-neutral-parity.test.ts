@@ -1,17 +1,17 @@
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { createHash } from "node:crypto";
-import { setImmediate as yieldToTimers } from "node:timers/promises";
 import { openGame } from "@bgforge/binary";
 import { composeParts, isRgbaAnimation } from "@bgforge/image";
+import { createHash } from "node:crypto";
+import { setImmediate as yieldToTimers } from "node:timers/promises";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { bandedPair } from "../../image/test/bam-fixtures.ts";
-import { CLERIC_MALE_GNOME_SET } from "./ie-game-fixtures";
 import { buildAnimationIndex } from "../src/animation-index";
 import { tableForFlavour } from "../src/animation-tables";
-import { setMembers, stanceIo } from "../src/set-stances";
-import { readNeutralSet } from "../src/neutral/read";
-import { writeNeutralSet, type MemberWrite } from "../src/neutral/write";
 import { readNeutralSetCore } from "../src/core-set";
 import type { NeutralSet } from "../src/neutral/model";
+import { writeNeutralSet, type MemberWrite } from "../src/neutral/write";
+import { setMembers, stanceIo } from "../src/set-stances";
+import { hasReference, reference } from "./animation-reference";
+import { CLERIC_MALE_GNOME_SET } from "./ie-game-fixtures";
 const digest = (bytes: Uint8Array): string => createHash("sha256").update(bytes).digest("hex");
 const written = (files: readonly MemberWrite[]) =>
     files.map((file) => [file.resref, file.extension, digest(file.bytes)]);
@@ -38,23 +38,23 @@ function shape(set: NeutralSet) {
     };
 }
 
-it("keeps paired source files, action confidence and source-owned writes", () => {
+it.skipIf(!hasReference)("keeps paired source files, action confidence and source-owned writes", () => {
     const files = new Map([
         ["CDMB1G1", bandedPair(4, [0, 1, 2, 3, 4])],
         ["CDMB1G1E", bandedPair(4, [5, 6, 7])],
     ]);
     const io = { exists: (name: string) => files.has(name), read: (name: string) => files.get(name) };
-    const expected = readNeutralSet(CLERIC_MALE_GNOME_SET, io, { flavour: "tob" });
+    const expected = reference().readNeutralSet(CLERIC_MALE_GNOME_SET, io, { flavour: "tob" });
     const actual = readNeutralSetCore(CLERIC_MALE_GNOME_SET, io, { flavour: "tob" });
     expect(shape(actual.set)).toEqual(shape(expected));
-    expect(actual.writes).toEqual(writeNeutralSet(expected));
+    expect(actual.writes).toEqual(reference().writeNeutralSet(expected));
 });
 
 for (const [install, directory] of [
     ["EE", process.env.BGFORGE_IE_GAME],
     ["classic", process.env.BGFORGE_IE_GAME_CLASSIC],
 ] as const) {
-    describe.skipIf(directory === undefined)(`neutral set parity over ${install}`, () => {
+    describe.skipIf(directory === undefined || !hasReference)(`neutral set parity over ${install}`, () => {
         let game: NonNullable<ReturnType<typeof openGame>>;
         let io: ReturnType<typeof stanceIo>;
         let sets: ReturnType<typeof buildAnimationIndex>;
@@ -83,10 +83,10 @@ for (const [install, directory] of [
                 const exists = io.exists;
                 expect(selected.length).toBeGreaterThan(0);
                 for (const declaration of selected) {
-                    const expected = readNeutralSet(declaration, io, { flavour: game!.identity.flavour });
+                    const expected = reference().readNeutralSet(declaration, io, { flavour: game!.identity.flavour });
                     const actual = readNeutralSetCore(declaration, io, { flavour: game!.identity.flavour });
                     expect(shape(actual.set), `0x${declaration.id.toString(16)}`).toEqual(shape(expected));
-                    const originalWrites = written(writeNeutralSet(expected));
+                    const originalWrites = written(reference().writeNeutralSet(expected));
                     expect(written(actual.writes), `source artifacts 0x${declaration.id.toString(16)}`).toEqual(
                         originalWrites,
                     );

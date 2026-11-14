@@ -140,25 +140,3 @@ export function namingForLayout(layout: Layout | undefined): ActionScheme | unde
  * matches nothing simply never fires.
  */
 export type ModelledSection = keyof typeof FIXED | "monster";
-
-/**
- * The layout an animation uses, or undefined for a section nothing here covers.
- *
- * The install's own `quadrants` count (9 for a dragon's 3x3, 4 for the demon's 2x2) is NOT read here,
- * though it looks like it should settle `multi_new` outright and two other tools encode the same
- * difference as separate animation types. It is not read because it decides nothing: measured across a
- * BG:EE and a BG2:EE install, every `multi_new` prefix resolves exactly the layout its count names and
- * nothing else, so reading the count would add a declaration to trust for no change in what is drawn.
- *
- * `monster_icewind` is the section that genuinely mixes, and its own definition cannot settle it either:
- * that definition names action-code files, and four of this section's animations (`MLIC`, `MUMB`, `MSAH`,
- * `MSAT`) ship none - only `G1`/`G2`, tens of thousands of bytes of real art each. Narrowing the section
- * to its definition would leave those four drawing nothing, so the archive stays the authority here.
- */
-export function layoutOf(section: string | undefined, splitBams?: boolean): Layout | undefined {
-    if (section === undefined) return undefined;
-    if (section === "monster") return splitBams === true ? "splitCycles" : "cycles";
-    // An install may declare a section this project does not model - a mod's own, or one from a game the
-    // tables do not cover - so the lookup stays open and answers undefined for it.
-    return (FIXED as Readonly<Record<string, Layout>>)[section];
-}

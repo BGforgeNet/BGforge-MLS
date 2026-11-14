@@ -14,7 +14,7 @@ import { readNeutralSet } from "../src/neutral/read";
 import { type NeutralSet } from "../src/neutral/model";
 import { FALLOUT_FRM, IE_8_POINT_MIRRORED, IE_8_POINT_PAIRED } from "../src/convert/target";
 import { type ConversionOptions } from "../src/convert/convert";
-import { convertSetCore as convertSet } from "../src/core-set";
+import { convertSet } from "../src/index";
 import { decodeActionCode } from "../src/animation-schemes/actions";
 import { bandedPair, multiCycle, packedBands, unevenBand } from "../../image/test/bam-fixtures.ts";
 import { CLERIC_MALE_GNOME_SET, directional, setWithActions } from "./ie-game-fixtures";
