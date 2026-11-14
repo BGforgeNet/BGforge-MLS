@@ -388,6 +388,14 @@ export function createCore(exports: CoreExports): Core {
             reading = false;
         }
     }
+    function scoped<T>(out: Uint8Array, read: (bytes: Uint8Array) => T): T {
+        if (reading) throw new Error("A core byte read is already active");
+        const buffer = exports.memory.buffer;
+        const value = synchronous(() => read(out));
+        if (exports.memory.buffer !== buffer) throw new Error("The core byte lease has expired");
+        return value;
+    }
+    const ownBytes = (out: Uint8Array): Uint8Array => new Uint8Array(out);
     function lease(out: Uint8Array): CoreLease {
         const issued = generation;
         const buffer = exports.memory.buffer;
@@ -401,13 +409,7 @@ export function createCore(exports: CoreExports): Core {
                 return check();
             },
             copy: () => new Uint8Array(check()),
-            read: (read) => {
-                if (reading) throw new Error("A core byte read is already active");
-                const bytes = check();
-                const value = synchronous(() => read(bytes));
-                check();
-                return value;
-            },
+            read: (read) => scoped(check(), read),
         };
     }
     /**
@@ -483,7 +485,12 @@ export function createCore(exports: CoreExports): Core {
     const callJson = <T>(inputs: readonly (Uint8Array | string)[], run: (...args: number[]) => Status): Outcome<T> =>
         call(inputs, run, parseJson<T>);
     const nothing = (): undefined => undefined;
-    function frameLease(handle: number, indices: readonly number[], knownRevision = 0): CoreLease {
+    function frameRead<T>(
+        handle: number,
+        indices: readonly number[],
+        read: (out: Uint8Array) => T,
+        knownRevision = 0,
+    ): T {
         const source: CoreSource = {
             byteLength: indices.length * 4,
             readInto: (bytes) => {
@@ -491,13 +498,16 @@ export function createCore(exports: CoreExports): Core {
                 indices.forEach((index, i) => view.setUint32(i * 4, index, true));
             },
         };
-        return unwrap(call([source], (p, n) => exports.image_frames(handle, p, n, knownRevision), lease));
+        return unwrap(call([source], (p, n) => exports.image_frames(handle, p, n, knownRevision), read));
     }
-    function bamReadLease(
+    function bamRead<T>(
         bytes: Uint8Array | CoreSource,
-        inner: Uint8Array | CoreSource = new Uint8Array(),
-    ): CoreLease {
-        return unwrap(call([bytes, inner], (p, n, q, m) => exports.image_bam_read(p, n, q, m), lease, 2));
+        inner: Uint8Array | CoreSource | undefined,
+        read: (out: Uint8Array) => T,
+    ): T {
+        return unwrap(
+            call([bytes, inner ?? new Uint8Array()], (p, n, q, m) => exports.image_bam_read(p, n, q, m), read, 2),
+        );
     }
     // TLK lookups share the once-per-instance initialization used by the binary document paths.
     unwrap(call([], () => exports.tlk_warm()));
@@ -554,9 +564,9 @@ export function createCore(exports: CoreExports): Core {
         imageOpenInflated: (bytes, inner) =>
             call([bytes, inner], (p, n, q, m) => exports.image_open_inflated(p, n, q, m), imageMetadata, 2),
         imageDefaultPalette: () => unwrap(call([], () => exports.image_default_palette())),
-        imageBamReadLease: bamReadLease,
+        imageBamReadLease: (bytes, inner) => bamRead(bytes, inner, lease),
         imageBamRead: (bytes, inner) => {
-            const packet = bamReadLease(bytes, inner).copy();
+            const packet = bamRead(bytes, inner, ownBytes);
             const view = new DataView(packet.buffer);
             const metadataAt = view.getUint32(packet.length - 4, true);
             const sourceAt = view.getUint32(metadataAt - 8, true);
@@ -600,10 +610,10 @@ export function createCore(exports: CoreExports): Core {
                     exports.image_create(p, n, o, m),
                 ),
             ),
-        imageFrames: (handle, indices, knownRevision) => frameLease(handle, indices, knownRevision).copy(),
-        imageFramesLease: frameLease,
+        imageFrames: (handle, indices, knownRevision) => frameRead(handle, indices, ownBytes, knownRevision),
+        imageFramesLease: (handle, indices, knownRevision) => frameRead(handle, indices, lease, knownRevision),
         withImageFrames: (handle, indices, read, knownRevision) =>
-            frameLease(handle, indices, knownRevision).read(read),
+            frameRead(handle, indices, (out) => scoped(out, read), knownRevision),
         imageCall: <T>(handle: number, operation: ImageOperation): T =>
             unwrap(callJson<T>([JSON.stringify(operation)], (p, n) => exports.image_call(handle, p, n))),
         imageData: (handle, operation) =>

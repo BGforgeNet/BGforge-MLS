@@ -49,6 +49,9 @@ describe.skipIf(!builtArtifactsPresent([moduleFile], "pnpm core:build"))("wasm b
             expect(() => lease.bytes).toThrow(/expired/i);
             const scoped = isolated.imageFramesLease(opened.value.handle, [0]);
             expect(() => scoped.read(() => exports.memory.grow(1))).toThrow(/expired/i);
+            expect(() => isolated.withImageFrames(opened.value.handle, [0], () => exports.memory.grow(1))).toThrow(
+                /expired/i,
+            );
             expect(() =>
                 isolated.imageOpen(
                     {
