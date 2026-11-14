@@ -53,6 +53,7 @@ const REQUIRED_VALUE_EXPORTS = [
     "freeFrmPixels",
     "frmPacketView",
     "firstFrmFrame",
+    "withFirstImageFrame",
     "indexedPngCore",
     "warmImageCore",
     "readBamCore",

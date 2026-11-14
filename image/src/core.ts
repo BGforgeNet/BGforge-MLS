@@ -1,5 +1,5 @@
-/** Typed image projections over the owned Rust byte boundary. */
-import { defaultCore, type ImageMetadata, type ImageEncode } from "@bgforge/binary/core";
+/** Typed image projections over Rust byte packets with explicit ownership. */
+import { defaultCore, type CoreSource, type ImageMetadata, type ImageEncode } from "@bgforge/binary/core";
 import {
     type Animation,
     type Frame,
@@ -11,7 +11,7 @@ import {
 } from "./model/animation.ts";
 
 export function openImage(
-    bytes: Uint8Array,
+    bytes: Uint8Array | CoreSource,
     format: "frm" | "pal" | "png" | "directory" | "fallout-palette",
 ): ImageMetadata {
     const opened = defaultCore().imageOpen(bytes, format);
@@ -99,7 +99,7 @@ export function warmImageCore(): void {
 export function readPalCore(bytes: Uint8Array): Rgba[] {
     const meta = openImage(bytes, "pal");
     try {
-        const palette = packetPalette(defaultCore().imageFrames(meta.handle, []));
+        const palette = defaultCore().withImageFrames(meta.handle, [], packetPalette);
         if (!palette) throw new Error("parsePal: .pal truncated (need 768 bytes for 256 RGB entries)");
         return palette;
     } finally {
@@ -252,6 +252,22 @@ export function firstFrmFrame(bytes: Uint8Array): Frame {
     }
 }
 
+/** Read the first frame synchronously. Copy only values that must survive the reader; do not call the core. */
+export function withFirstImageFrame<T>(bytes: Uint8Array, format: "frm" | "bmp", read: (frame: Frame) => T): T {
+    const opened = defaultCore().imageOpen(bytes, format);
+    if (!opened.ok) throw new Error(opened.diagnostics.map((d) => d.message).join("; "));
+    const doc = opened.value;
+    try {
+        return defaultCore().withImageFrames(doc.handle, [0], (packet) => {
+            const frame = packetFrames(packet)[0];
+            if (!frame) throw new Error("Image has no frames");
+            return read(frame);
+        });
+    } finally {
+        defaultCore().imageFree(doc.handle);
+    }
+}
+
 export function indexedPngCore(
     width: number,
     height: number,
@@ -317,7 +333,7 @@ class LazyFrmFrame implements Frame {
     }
 }
 /** Opens frame tables only; explicit batches fill the owned pixel cache. */
-export function openFrmLazy(bytes: Uint8Array): IndexedAnimation {
+export function openFrmLazy(bytes: Uint8Array | CoreSource): IndexedAnimation {
     const metadata = openImage(bytes, "frm");
     const animation = lazyFrmAnimation(metadata);
     sources.set(animation, {

@@ -1,5 +1,5 @@
 /** Deferred BAM host projections over one owned source handle. */
-import { defaultCore, type ImageMetadata } from "@bgforge/binary/core";
+import { defaultCore, type CoreSource, type ImageMetadata } from "@bgforge/binary/core";
 import { modelInput, packetFrames, packetPalette } from "./core.ts";
 import { type Animation, type Frame, type IndexedAnimation, type Rgba, emptyPalette } from "./model/animation.ts";
 import { directionLayoutOf, interpretIeDirections } from "./model/ie-direction.ts";
@@ -16,7 +16,7 @@ interface Source {
 }
 const sources = new WeakMap<Animation, Source>();
 const originals = new WeakMap<Animation, Uint8Array>();
-export function openBamLazy(bytes: Uint8Array): IndexedAnimation {
+export function openBamLazy(bytes: Uint8Array | CoreSource): IndexedAnimation {
     return bamAnimationFromMetadata(openBamMetadata(bytes));
 }
 export function bamAnimationFromMetadata(metadata: ImageMetadata): IndexedAnimation {
@@ -25,7 +25,12 @@ export function bamAnimationFromMetadata(metadata: ImageMetadata): IndexedAnimat
     const animation: IndexedAnimation = {
         get palette() {
             if (!source.palette)
-                installPalette(source, defaultCore().imageFrames(metadata.handle, [], source.knownPalette));
+                defaultCore().withImageFrames(
+                    metadata.handle,
+                    [],
+                    (packet) => installPalette(source, packet),
+                    source.knownPalette,
+                );
             return source.palette ?? emptyPalette();
         },
         set palette(palette: Rgba[]) {

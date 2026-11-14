@@ -14,6 +14,7 @@ import {
     writeFrmCore,
     cloneImageAnimation,
     combineFrmLazy,
+    withFirstImageFrame,
 } from "../src/core.ts";
 import { parseFrm } from "./oracles/parse.ts";
 import { serializeFrm } from "./oracles/serialize.ts";
@@ -24,6 +25,14 @@ function hex(file: string): Uint8Array {
     return new Uint8Array(Buffer.from(fs.readFileSync(path.join(fixtures, file), "utf8").replaceAll(/\s/g, ""), "hex"));
 }
 const vector = hex("aliased-tail.frm.hex");
+it("samples an FRM frame without exposing it across a later core call", () => {
+    const pixels = withFirstImageFrame(vector, "frm", (frame) => {
+        expect(() => defaultCore().info()).toThrow(/lease|read/i);
+        return new Uint8Array(frame.pixels);
+    });
+    defaultCore().imageDefaultPalette();
+    expect(pixels).toEqual(new Uint8Array([7, 9]));
+});
 describe("owned image boundary", () => {
     it("retains table geometry after subsequent core output replaces its scratch buffer", () => {
         const metadata = openImage(vector, "frm");

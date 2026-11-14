@@ -1,5 +1,5 @@
-/** IE byte codecs over the owned image boundary. */
-import { defaultCore, type ImageEncode, type ImageMetadata } from "@bgforge/binary/core";
+/** IE byte codecs with owned results and scoped pixel reads. */
+import { defaultCore, type CoreSource, type ImageEncode, type ImageMetadata } from "@bgforge/binary/core";
 import { inflateSync } from "node:zlib";
 import { MAX_INFLATED_BYTES } from "./limits.ts";
 import { modelInput, packetFrames, packetPalette } from "./core.ts";
@@ -9,9 +9,9 @@ import type { BamV1Reader } from "./bam/selective.ts";
 import type { BamV1Tables } from "./bam/parse.ts";
 import type { CreatureColors } from "./palette/creature-colors.ts";
 
-function open(bytes: Uint8Array, format: "bam" | "bmp"): ImageMetadata {
+function open(bytes: Uint8Array | CoreSource, format: "bam" | "bmp"): ImageMetadata {
     let inner: Uint8Array | undefined;
-    if (format === "bam" && bytes[3] === 0x43) {
+    if (format === "bam" && bytes instanceof Uint8Array && bytes[3] === 0x43) {
         try {
             inner = inflateBamHost(bytes);
         } catch {
@@ -27,7 +27,7 @@ function inflateBamHost(bytes: Uint8Array): Uint8Array {
     defaultCore().imageEncode(bytes.subarray(0, 12), { ...emptyInput, format: "bamc-header" });
     return inflateSync(bytes.subarray(12), { maxOutputLength: MAX_INFLATED_BYTES });
 }
-export function openBamMetadata(bytes: Uint8Array): ImageMetadata {
+export function openBamMetadata(bytes: Uint8Array | CoreSource): ImageMetadata {
     return open(bytes, "bam");
 }
 export function ieBytes(bytes: Uint8Array, format: ImageEncode["format"]): Uint8Array {
@@ -74,7 +74,7 @@ class BamReader implements BamV1Reader, BamV1Tables {
     private palettePacket: Uint8Array | undefined;
     private areas: number[] | undefined;
     private cycles: BamV1Tables["sequences"] | undefined;
-    constructor(bytes: Uint8Array) {
+    constructor(bytes: Uint8Array | CoreSource) {
         this.metadata = open(bytes, "bam");
     }
     get frameCount(): number {
@@ -87,8 +87,13 @@ class BamReader implements BamV1Reader, BamV1Tables {
         return this.metadata.frameEntryOffset ?? 0;
     }
     get palette(): Rgba[] {
-        return (this.colors ??=
-            packetPalette(this.palettePacket ?? defaultCore().imageFrames(this.metadata.handle, [])) ?? emptyPalette());
+        return (this.colors ??= this.palettePacket
+            ? (packetPalette(this.palettePacket) ?? emptyPalette())
+            : defaultCore().withImageFrames(
+                  this.metadata.handle,
+                  [],
+                  (packet) => packetPalette(packet) ?? emptyPalette(),
+              ));
     }
     get sequences(): BamV1Tables["sequences"] {
         return (this.cycles ??= this.metadata.sequences.map((frameRefs) => ({
@@ -133,11 +138,20 @@ class BamReader implements BamV1Reader, BamV1Tables {
         }
         return out;
     }
+    /** Sample borrowed pixels synchronously. Retain only owned results; the reader cannot call the core. */
+    withDecoded<T>(indices: readonly number[], read: (frames: Map<number, Frame>) => T): T {
+        const wanted = [...new Set(indices)].filter((i) => i >= 0 && i < this.frameCount);
+        return defaultCore().withImageFrames(this.metadata.handle, wanted, (packet) => {
+            this.colors ??= packetPalette(packet) ?? emptyPalette();
+            const frames = packetFrames(packet);
+            return read(new Map(wanted.map((index, i) => [index, frames[i]!])));
+        });
+    }
     dispose(): void {
         defaultCore().imageFree(this.metadata.handle);
     }
 }
-export function readBamCore(bytes: Uint8Array): BamV1Reader & { readonly metadata: ImageMetadata; dispose(): void } {
+export function readBamCore(bytes: Uint8Array | CoreSource): BamReader {
     return new BamReader(bytes);
 }
 const sources = new WeakMap<IndexedAnimation, Uint8Array>();

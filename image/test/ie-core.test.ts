@@ -13,6 +13,20 @@ import {
 const root = path.resolve(import.meta.dirname, "../../crates/image-ie/tests/fixtures");
 const bytes = (file: string): Uint8Array =>
     new Uint8Array(Buffer.from(fs.readFileSync(path.join(root, file), "utf8").replaceAll(/\s/g, ""), "hex"));
+test("reads selected BAM pixels under a synchronous lease and retains only the result", () => {
+    const reader = readBamCore(bytes("raw-rle.bam.hex"));
+    try {
+        const pixels = reader.withDecoded([1], (frames) => {
+            expect(() => defaultCore().info()).toThrow(/lease|read/i);
+            expect(reader.tables.palette).toHaveLength(256);
+            return new Uint8Array(frames.get(1)!.pixels);
+        });
+        defaultCore().imageDefaultPalette();
+        expect(pixels).toEqual(new Uint8Array([7, 7, 1, 7]));
+    } finally {
+        reader.dispose();
+    }
+});
 test("defers encoded BAM spans until access and owns them after source changes", () => {
     const source = bytes("raw-rle.bam.hex");
     const spy = vi.spyOn(defaultCore(), "imageData");

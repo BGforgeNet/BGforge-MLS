@@ -51,7 +51,7 @@ export {
 } from "./ie-lazy.ts";
 export { combineBamSourcesCore, splitBamPairCore, splitBamBlocksCore } from "./ie-pair.ts";
 export { parseFrm } from "./frm/parse.ts";
-export { firstFrmFrame, indexedPngCore, warmImageCore } from "./core.ts";
+export { firstFrmFrame, withFirstImageFrame, indexedPngCore, warmImageCore } from "./core.ts";
 export {
     openFrmLazy,
     combineFrmLazy,

@@ -1,7 +1,7 @@
 /**
- * The TypeScript shim over the Rust core's raw exports, as `./boundary.ts` declares them: it copies inputs into
- * module memory, calls, copies the output out before the next call, and turns each `Status` into a value, an
- * `Outcome` or a thrown `CoreError`.
+ * The TypeScript shim over the Rust core's raw exports, as `./boundary.ts` declares them: it fills input blocks
+ * in module memory and reads output in place, under a lease, or through one owned copy for retained values.
+ * Each `Status` becomes a value, an `Outcome` or a thrown `CoreError`.
  *
  * A refusal is normal flow (bytes that are not the format, a value the field does not take, nothing to undo), so
  * it comes back as `ok: false` with the core's diagnostics. `BadHandle` and `BadInput` mean the host called wrongly
@@ -75,7 +75,7 @@ export interface Core {
     /** Engine declarations and set semantics in one call over packed resource bytes. */
     animationCall<T>(bytes: Uint8Array, options: AnimationOperation): T;
     animationBytes(bytes: Uint8Array, options: AnimationOperation): Uint8Array;
-    imageOpenInflated(bytes: Uint8Array, inner: Uint8Array): Outcome<ImageMetadata>;
+    imageOpenInflated(bytes: Uint8Array | CoreSource, inner: Uint8Array | CoreSource): Outcome<ImageMetadata>;
     imageBamRead(
         bytes: Uint8Array,
         inner?: Uint8Array,
@@ -404,13 +404,15 @@ export function createCore(exports: CoreExports): Core {
             read: (read) => {
                 if (reading) throw new Error("A core byte read is already active");
                 const bytes = check();
-                return synchronous(() => read(bytes));
+                const value = synchronous(() => read(bytes));
+                check();
+                return value;
             },
         };
     }
     /**
-     * Copies each input into module memory, calls with each one's address and length in turn, frees the inputs and
-     * copies the output out: the next call replaces the output, and memory growth detaches every view over it.
+     * Fills input blocks and calls with their addresses and lengths. Consuming calls retain the input blocks;
+     * other calls free them. Decode output synchronously, lease it, or copy once for retained bytes.
      */
     function call(
         inputs: readonly (Uint8Array | string | CoreSource)[],
@@ -447,7 +449,11 @@ export function createCore(exports: CoreExports): Core {
                 blocks.push(block);
                 if (typeof input === "string") block[2] = encoder.encodeInto(input, view).written;
                 else if (input instanceof Uint8Array) view.set(input);
-                else synchronous(() => input.readInto(view));
+                else {
+                    synchronous(() => input.readInto(view));
+                    if (view.buffer !== exports.memory.buffer)
+                        throw new Error("Core input memory changed during the read");
+                }
             }
         } catch (error) {
             for (const [at, length] of blocks) exports.dealloc(at, length);

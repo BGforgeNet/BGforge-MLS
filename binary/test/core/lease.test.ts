@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { beforeAll, describe, expect, test } from "vitest";
-import { instantiateCore, type Core } from "@bgforge/binary/core";
+import { createCore, instantiateCore, type Core, type CoreExports } from "@bgforge/binary/core";
 
 const root = path.resolve(import.meta.dirname, "../../..");
 const vector = new Uint8Array(
@@ -24,6 +24,45 @@ function open(): number {
 }
 
 describe("wasm byte leases", () => {
+    test("invalidates leases when linear memory grows outside the shim", async () => {
+        // This package omits browser types; Node supplies the standard wasm instantiate API at runtime.
+        const api = (
+            globalThis as unknown as {
+                WebAssembly: {
+                    instantiate(bytes: Uint8Array, imports: object): Promise<{ instance: { exports: object } }>;
+                };
+            }
+        ).WebAssembly;
+        const { instance } = await api.instantiate(fs.readFileSync(path.join(root, "binary/wasm/formats-ie.wasm")), {});
+        // The built module exports the boundary table and a normal, unshared wasm memory.
+        const exports = instance.exports as CoreExports & { memory: { grow(pages: number): number } };
+        const isolated = createCore(exports);
+        const opened = isolated.imageOpen(vector, "frm");
+        if (!opened.ok) throw new Error("Expected valid FRM");
+        try {
+            const lease = isolated.imageFramesLease(opened.value.handle, [0]);
+            const before = lease.bytes.buffer;
+            exports.memory.grow(1);
+            expect(exports.memory.buffer).not.toBe(before);
+            expect(() => lease.bytes).toThrow(/expired/i);
+            const scoped = isolated.imageFramesLease(opened.value.handle, [0]);
+            expect(() => scoped.read(() => exports.memory.grow(1))).toThrow(/expired/i);
+            expect(() =>
+                isolated.imageOpen(
+                    {
+                        byteLength: vector.length,
+                        readInto(target) {
+                            target.set(vector);
+                            exports.memory.grow(1);
+                        },
+                    },
+                    "frm",
+                ),
+            ).toThrow(/memory.*(changed|grew)/i);
+        } finally {
+            isolated.imageFree(opened.value.handle);
+        }
+    });
     test("reads a file straight into the allocation consumed by the document", () => {
         const file = path.join(root, "crates/formats-ie/tests/fixtures/two-abilities.itm");
         const expected = fs.readFileSync(file);

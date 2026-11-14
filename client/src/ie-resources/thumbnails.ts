@@ -13,13 +13,12 @@ import {
     encodeIndexedPng,
     encodeTruecolourPng,
     isBamV2,
-    firstFrmFrame,
+    withFirstImageFrame,
     indexedPngCore,
     pvrzResourceName,
     readBamCore,
     readBamV2StructureCore as readBamV2Structure,
     interpretIeDirections,
-    readBmpCore as readBmpRgba,
 } from "@bgforge/image";
 import { chooseActivePalette } from "../image-editor/sidecar";
 
@@ -148,15 +147,15 @@ function bamReaderPng(reader: ReturnType<typeof readBamCore>, size: number): { p
     const directions = interpretIeDirections(tables.sequences, tables.frameCount);
     const directional = directions !== undefined && (directions.detected || directions.groups.length > 1);
     const candidates = [...new Set(firstFrameOfEachCycle(tables))].slice(0, CANDIDATE_FRAMES);
-    const frames = reader.decode(candidates);
-    const cells = composeCells(drawable(candidates, frames), directional ? 1 : 2);
-
-    const drawn = cells.flatMap((cell) => {
-        const frame = frames.get(cell.index);
-        if (frame === undefined) return [];
-        // One cell is the whole tile; two share it on the diagonal, half of it each.
-        const box = cells.length === 1 ? size : Math.max(1, Math.floor(size / 2));
-        return [{ cell: cell.cell, ...downscaleIndexed(frame.pixels, frame.width, frame.height, box) }];
+    const drawn = reader.withDecoded(candidates, (frames) => {
+        const cells = composeCells(drawable(candidates, frames), directional ? 1 : 2);
+        return cells.flatMap((cell) => {
+            const frame = frames.get(cell.index);
+            if (frame === undefined) return [];
+            // One cell is the whole tile; two share it on the diagonal, half of it each.
+            const box = cells.length === 1 ? size : Math.max(1, Math.floor(size / 2));
+            return [{ cell: cell.cell, ...downscaleIndexed(frame.pixels, frame.width, frame.height, box) }];
+        });
     });
     const first = drawn[0];
     if (first === undefined) throw new Error("BAM has no frames");
@@ -279,13 +278,14 @@ function bamV2FramePng(
  * with no sidecar available here it yields the shared Fallout default.
  */
 function frmFramePng(bytes: Uint8Array, size: number): Uint8Array {
-    const frame = firstFrmFrame(bytes);
     const palette = chooseActivePalette({
         sourceFormat: "frm",
         embedded: [],
         externalEnabled: false,
     });
-    const small = downscaleIndexed(frame.pixels, frame.width, frame.height, size);
+    const small = withFirstImageFrame(bytes, "frm", (frame) =>
+        downscaleIndexed(frame.pixels, frame.width, frame.height, size),
+    );
     return indexedPngCore(small.width, small.height, small.pixels, palette, 0);
 }
 
@@ -296,8 +296,9 @@ function frmFramePng(bytes: Uint8Array, size: number): Uint8Array {
  * so carrying it through would oblige the encoder to rebuild one for a picture this small.
  */
 function bmpFramePng(bytes: Uint8Array, size: number): Uint8Array {
-    const image = readBmpRgba(bytes);
-    const small = downscaleRgba(image.rgba, image.width, image.height, size);
+    const small = withFirstImageFrame(bytes, "bmp", (frame) =>
+        downscaleRgba(frame.pixels, frame.width, frame.height, size),
+    );
     return encodeTruecolourPng(small.width, small.height, small.pixels);
 }
 
@@ -309,7 +310,7 @@ function downscaleRgba(
     max: number,
 ): { pixels: Uint8Array; width: number; height: number } {
     const scale = Math.min(1, max / Math.max(w, h));
-    if (scale >= 1) return { pixels: src, width: w, height: h };
+    if (scale >= 1) return { pixels: new Uint8Array(src), width: w, height: h };
     const width = Math.max(1, Math.round(w * scale));
     const height = Math.max(1, Math.round(h * scale));
     const out = new Uint8Array(width * height * 4);
@@ -341,7 +342,7 @@ function downscaleIndexed(
     max: number,
 ): { pixels: Uint8Array; width: number; height: number } {
     const scale = Math.min(1, max / Math.max(w, h));
-    if (scale >= 1) return { pixels: src, width: w, height: h };
+    if (scale >= 1) return { pixels: new Uint8Array(src), width: w, height: h };
     const width = Math.max(1, Math.round(w * scale));
     const height = Math.max(1, Math.round(h * scale));
     const out = new Uint8Array(width * height);
