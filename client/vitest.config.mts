@@ -52,6 +52,7 @@ export default defineConfig({
             "@bgforge/image/frame-anchor": path.resolve(import.meta.dirname, "../image/src/model/frame-anchor.ts"),
             "@bgforge/image/ie-direction": path.resolve(import.meta.dirname, "../image/src/model/ie-direction.ts"),
             "@bgforge/image/compose-parts": path.resolve(import.meta.dirname, "../image/src/model/compose-parts.ts"),
+            "@bgforge/image/internal": path.resolve(import.meta.dirname, "../image/src/internal.ts"),
             "@bgforge/image": path.resolve(import.meta.dirname, "../image/src/index.ts"),
             "@bgforge/ssl": path.resolve(import.meta.dirname, "../compilers/ssl/src/index.ts"),
             // The dialog editor's layout module imports elkjs's worker source under a virtual specifier

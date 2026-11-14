@@ -37,6 +37,7 @@ import { type SkippedResource, noteSkipped, resourceName } from "./skipped";
 export interface StanceIo {
     exists(resref: string): boolean;
     read(resref: string): Uint8Array | undefined;
+    readPage?(page: number): Uint8Array | undefined;
     /**
      * Where the readers built on this io record each member they passed over, and why. Absent on an io that
      * tracks nothing; `stanceIo` supplies one that fills as the members are read.
@@ -57,7 +58,15 @@ export function stanceIo(game: Pick<GameHandle, "canRead" | "read">): StanceIo &
             return undefined;
         }
     };
-    return { exists: (resref) => game.canRead(resref, "bam"), read, skipped };
+    return {
+        exists: (resref) => game.canRead(resref, "bam"),
+        read,
+        skipped,
+        readPage: (page) => {
+            const name = `MOS${String(page).padStart(4, "0")}`;
+            return game.canRead(name, "pvrz") ? game.read(name, "pvrz") : undefined;
+        },
+    };
 }
 
 /**

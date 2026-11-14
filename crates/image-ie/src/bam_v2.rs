@@ -19,7 +19,7 @@ pub struct Block {
     pub target_x: u32,
     pub target_y: u32,
 }
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct Entry {
     pub width: u16,
@@ -29,13 +29,13 @@ pub struct Entry {
     pub block_start: u16,
     pub block_count: u16,
 }
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct Cycle {
     pub frame_count: u16,
     pub frame_start: u16,
 }
-#[derive(Debug)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct BamV2 {
     original: Vec<u8>,
     pub frames: Vec<Entry>,
@@ -237,7 +237,7 @@ impl BamV2 {
         Ok(out)
     }
 }
-#[derive(Debug, Default)]
+#[derive(Debug, Clone, Default)]
 pub struct WriteOptions {
     pub base_page: Option<u32>,
     pub source_blocks: Option<Vec<Vec<Block>>>,

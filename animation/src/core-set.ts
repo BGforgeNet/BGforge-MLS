@@ -4,10 +4,15 @@ import {
     type Animation,
     type Facing,
     type IndexedAnimation,
+    type RgbaAnimation,
     type LossKind,
     LossReport,
     isRgbaAnimation,
     splitIeBamBlocks,
+    isBamV2,
+    readBamV2Structure,
+    pvrzResourceName,
+    convertToIndexed,
 } from "@bgforge/image";
 import {
     modelInput,
@@ -39,6 +44,9 @@ interface NeutralReadHeader {
         compressed: boolean;
         directionLayout: IndexedAnimation["meta"]["directionLayout"];
         rle: boolean[];
+        model: "indexed" | "rgba";
+        pages: [number, string][];
+        sourceBlocks?: RgbaAnimation["frames"][number]["sourceBlocks"][] | null;
     }[];
     inventory: { armour: number; resref: string; error: string | null }[];
     pictures: { armour?: number; key: string }[];
@@ -50,7 +58,18 @@ export function readNeutralSetCore(declaration: AnimationSet, io: StanceIo, opti
     for (const level of armourLevels(declaration)) {
         for (const member of setMembers(declaration, level, io.exists)) {
             for (const name of member.parts) {
-                if (!input.has(name)) input.set(name, io.read(name) ?? new Uint8Array());
+                if (!input.has(name)) {
+                    const bytes = io.read(name) ?? new Uint8Array();
+                    input.set(name, bytes);
+                    if (isBamV2(bytes))
+                        for (const page of readBamV2Structure(bytes).requiredPages) {
+                            const key = pvrzResourceName(page);
+                            if (!input.has(key)) {
+                                const pageBytes = io.readPage?.(page);
+                                if (pageBytes) input.set(key, pageBytes);
+                            }
+                        }
+                }
             }
         }
     }
@@ -76,10 +95,9 @@ export function readNeutralSetCore(declaration: AnimationSet, io: StanceIo, opti
             frame.rleEncoded = file.rle[index] ?? false;
         });
         const palette = packetPalette(packet);
-        if (!palette) throw new Error(`Core set read omitted ${file.resref}'s palette`);
-        const animation: IndexedAnimation = {
+        const indexed: IndexedAnimation = {
             frames,
-            palette,
+            palette: palette ?? [],
             sequences: file.sequences.map((frameRefs) => ({ frameRefs, facing: "none" })),
             meta: {
                 sourceFormat: file.compressed ? "bamc" : "bam",
@@ -88,9 +106,35 @@ export function readNeutralSetCore(declaration: AnimationSet, io: StanceIo, opti
                 fps: 15,
             },
         };
-        retainBamSource(animation, source);
+        const sourcePages = new Map(
+            file.pages.map(([page, key]) => {
+                const bytes = artifacts.get(key);
+                if (!bytes) throw new Error(`Core set read omitted page ${page}`);
+                return [page, bytes];
+            }),
+        );
+        const animation: Animation =
+            file.model === "rgba"
+                ? {
+                      colorModel: "rgba",
+                      sequences: indexed.sequences,
+                      frames: frames.map((frame, index) => ({ ...frame, sourceBlocks: file.sourceBlocks?.[index] })),
+                      meta: { ...indexed.meta, sourceFormat: "bamv2" },
+                      sourcePages,
+                      sourceBytes: source,
+                  }
+                : indexed;
+        if (!isRgbaAnimation(animation)) {
+            if (!palette) throw new Error(`Core set read omitted ${file.resref}'s palette`);
+            retainBamSource(animation, source);
+        }
         files.set(file.resref, animation);
         writes.push({ resref: file.resref, extension: "BAM", bytes: source });
+        for (const [page, bytes] of sourcePages) {
+            const resref = pvrzResourceName(page).replace(/\.PVRZ$/, "");
+            if (!writes.some((write) => write.extension === "PVRZ" && write.resref === resref))
+                writes.push({ resref, extension: "PVRZ", bytes });
+        }
     }
     const set: NeutralSet = {
         identity: header.identity,
@@ -189,7 +233,7 @@ export function convertSetCore(
             frameRefs,
             facing: "none",
         }));
-        const animation: Animation =
+        let animation: Animation =
             file.model === "rgba"
                 ? { colorModel: "rgba", frames, sequences, meta: { ...original.meta, sourceFormat: "bamv2" } }
                 : {
@@ -201,6 +245,14 @@ export function convertSetCore(
                           sourceFormat: isRgbaAnimation(original) ? "bam" : original.meta.sourceFormat,
                       },
                   };
+        if (isRgbaAnimation(animation)) {
+            const indexed = convertToIndexed(
+                animation,
+                target.files === "frm-rotations" ? "frm" : (options.container ?? "bam"),
+            );
+            report.absorb(indexed.report);
+            animation = indexed.animation;
+        }
         if (target.files === "frm-rotations") {
             const frm = serializeAsFrm(animation, file.resref, options.unevenRotations);
             for (const loss of frm.report.items) report.add(loss.kind, loss.detail);

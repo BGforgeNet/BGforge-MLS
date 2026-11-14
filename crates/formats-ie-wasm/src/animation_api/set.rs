@@ -49,6 +49,7 @@ struct FileInput {
     resref: String,
     key: String,
     model: crate::image_api::Encode,
+    source: Option<String>,
 }
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -92,6 +93,9 @@ struct ReadFile {
     compressed: bool,
     direction_layout: String,
     rle: Vec<bool>,
+    model: image_core::ColourModel,
+    pages: Vec<(u32, String)>,
+    source_blocks: Option<Vec<Vec<image_ie::bam_v2::Block>>>,
 }
 #[derive(Debug, Serialize)]
 struct ReadVariant {
@@ -181,10 +185,25 @@ pub(super) fn read(bytes: &[u8], flavour: &str) -> Result<Vec<u8>, Failure> {
                 key,
                 source_key,
                 sequences,
-                transparent: document.transparent,
+                transparent: document.transparent(),
                 compressed: document.compressed(),
                 direction_layout,
-                rle: document.frames.iter().map(|frame| frame.rle).collect(),
+                rle: document.rle(),
+                model: model.model,
+                pages: document
+                    .pages()
+                    .map(|pages| {
+                        pages
+                            .iter()
+                            .map(|(&page, bytes)| {
+                                let key = format!("MOS{page:04}.PVRZ");
+                                output.insert(key.clone(), bytes.clone());
+                                (page, key)
+                            })
+                            .collect()
+                    })
+                    .unwrap_or_default(),
+                source_blocks: document.source_blocks(),
             });
             models.insert(resref.clone(), model);
         }
@@ -202,7 +221,7 @@ pub(super) fn read(bytes: &[u8], flavour: &str) -> Result<Vec<u8>, Failure> {
             .files
             .iter()
             .find(|(name, _)| action.resrefs.first() == Some(name))
-            .map_or(0, |(_, document)| document.transparent);
+            .map_or(0, |(_, document)| document.transparent());
         let composed = if parts.len() == 1 {
             None
         } else {
@@ -388,4 +407,64 @@ pub(super) fn convert(bytes: &[u8], target: TargetInput, naming: NamingInput) ->
     // Target pairing and container serialization follow the shared model rebuild at the engine boundary.
     let _ = (target.pair_east, target.base_slots, target.declaration);
     interchange::pack_files(&packed).map_err(|e| invalid(e.to_string()))
+}
+
+pub(super) fn write(bytes: &[u8], pages: BTreeMap<String, u32>) -> Result<Vec<u8>, Failure> {
+    let packet = interchange::unpack_files(bytes).map_err(|error| invalid(error.to_string()))?;
+    let input: Input = super::super::parse(get(&packet, "set.json")?, "neutral set")?;
+    let mut documents = BTreeMap::new();
+    let mut edits = BTreeMap::new();
+    for mut file in input.files {
+        let source = file
+            .source
+            .ok_or_else(|| invalid("Neutral member has no source artifact"))?;
+        let document = image_ie::animation_document::MemberDocument::open(get(&packet, &source)?.to_vec(), &packet)
+            .map_err(|error| invalid(error.to_string()))?;
+        let model = crate::image_api::model_payload(get(&packet, &file.key)?, &mut file.model)?;
+        edits.insert(file.resref.clone(), model);
+        documents.insert(file.resref, Rc::new(document));
+    }
+    let variants = input
+        .variants
+        .into_iter()
+        .map(|variant| {
+            Ok(Variant {
+                armour: variant.armour,
+                actions: variant.actions,
+                files: variant
+                    .files
+                    .into_iter()
+                    .map(|name| {
+                        let document = documents
+                            .get(&name)
+                            .ok_or_else(|| invalid(format!("Missing neutral member {name}")))?;
+                        Ok((name, Rc::clone(document)))
+                    })
+                    .collect::<Result<_, Failure>>()?,
+            })
+        })
+        .collect::<Result<_, Failure>>()?;
+    let set = Set {
+        identity: input.identity,
+        variants,
+    };
+    let options = pages
+        .into_iter()
+        .map(|(name, base_page)| {
+            (
+                name,
+                image_ie::bam_v2::WriteOptions {
+                    base_page: Some(base_page),
+                    ..image_ie::bam_v2::WriteOptions::default()
+                },
+            )
+        })
+        .collect();
+    let written = image_ie::animation_set::write_with_options(&set, &edits, &options)
+        .map_err(|error| invalid(error.to_string()))?;
+    let files = written
+        .into_iter()
+        .map(|file| (format!("{}.{}", file.resref, file.extension), file.bytes))
+        .collect();
+    interchange::pack_files(&files).map_err(|error| invalid(error.to_string()))
 }

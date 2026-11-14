@@ -281,10 +281,10 @@ describe("writing a neutral set back to the game it came from", () => {
      * case would produce a file the game cannot draw, and the round-trip gate compares what it wrote - so
      * a wrong-but-parseable output is exactly what it would fail to notice.
      */
-    it("refuses a true-colour animation, whose pixels live in pages it does not carry", () => {
+    it("requires explicit page allocation for a true-colour animation without source pages", () => {
         const { set, parsed } = oneIndexedMember();
 
-        expect(() => writeNeutralSet(withMember(set, convertToRgba(parsed)))).toThrow(/CDMB1G1: a true-colour BAM/);
+        expect(() => writeNeutralSet(withMember(set, convertToRgba(parsed)))).toThrow(/page|allocat/i);
     });
 
     /**

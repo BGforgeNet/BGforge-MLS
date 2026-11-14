@@ -2,6 +2,7 @@
 pub mod animation_actions;
 pub mod animation_bands;
 pub mod animation_directions;
+pub mod animation_document;
 pub mod animation_groups;
 pub mod animation_index;
 pub mod animation_ini;

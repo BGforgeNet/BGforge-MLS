@@ -1,15 +1,12 @@
 //! Source-owned set documents. Resource lookup and output paths belong to the host.
 
 use crate::{
-    animation_bands,
-    animation_directions::{PartTables, Sequence},
-    animation_index::AnimationSet,
-    animation_members,
-    bam::Bam,
+    animation_bands, animation_document::MemberDocument, animation_index::AnimationSet, animation_members,
+    bam_v2::WriteOptions,
 };
 use image_core::{
     Animation, Error,
-    animation_set::{Action, ActionId, Cycles, Direction, Facing, Identity, Set, Variant},
+    animation_set::{Action, ActionId, Cycles, Direction, Identity, Set, Variant},
 };
 use std::{
     collections::{BTreeMap, BTreeSet},
@@ -25,13 +22,14 @@ pub struct MemberStatus {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ReadResult {
-    pub set: Set<Bam>,
+    pub set: Set<MemberDocument>,
     pub inventory: Vec<MemberStatus>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Artifact {
     pub resref: String,
+    pub extension: &'static str,
     pub bytes: Vec<u8>,
 }
 
@@ -42,7 +40,7 @@ pub fn read(
     resources: &BTreeMap<String, Vec<u8>>,
 ) -> Result<ReadResult, Error> {
     let exists = |name: &str| resources.contains_key(name);
-    let mut documents = BTreeMap::<String, Result<Rc<Bam>, Error>>::new();
+    let mut documents = BTreeMap::<String, Result<Rc<MemberDocument>, Error>>::new();
     let mut inventory = Vec::new();
     let mut variants = Vec::new();
     let levels: BTreeSet<_> = declaration.prefix_by_armour.iter().map(|(armour, _)| armour).collect();
@@ -59,7 +57,7 @@ pub fn read(
                 let bytes = resources
                     .get(name)
                     .ok_or_else(|| Error::Invalid("Missing member resource".into()))?;
-                let document = Bam::open(bytes.clone())?;
+                let document = MemberDocument::open(bytes.clone(), resources)?;
                 // An unreadable frame is a lost member, while header diagnostics remain on its document.
                 document.animation()?;
                 Ok(Rc::new(document))
@@ -70,30 +68,7 @@ pub fn read(
                 error: document.as_ref().err().cloned(),
             });
             if let Ok(document) = document {
-                tables.insert(
-                    name.clone(),
-                    PartTables {
-                        sequences: document
-                            .sequences
-                            .iter()
-                            .map(|refs| {
-                                Ok(Sequence {
-                                    frame_refs: refs
-                                        .iter()
-                                        .map(|&index| i64::try_from(index).map_err(|_| Error::TooLarge))
-                                        .collect::<Result<_, _>>()?,
-                                    facing: Facing::None,
-                                })
-                            })
-                            .collect::<Result<_, Error>>()?,
-                        frame_count: document.frames.len(),
-                        frame_areas: document
-                            .frames
-                            .iter()
-                            .map(|frame| image_core::pixel_count(frame.width, frame.height))
-                            .collect::<Result<_, _>>()?,
-                    },
-                );
+                tables.insert(name.clone(), document.tables()?);
                 files.push((name.clone(), Rc::clone(document)));
             }
         }
@@ -180,21 +155,43 @@ pub fn read(
 }
 
 /// Return a complete bundle before the host writes anything. Unedited files retain their exact container bytes.
-pub fn write(set: &Set<Bam>, edits: &BTreeMap<String, Animation>) -> Result<Vec<Artifact>, Error> {
+pub fn write(set: &Set<MemberDocument>, edits: &BTreeMap<String, Animation>) -> Result<Vec<Artifact>, Error> {
+    write_with_options(set, edits, &BTreeMap::new())
+}
+
+pub fn write_with_options(
+    set: &Set<MemberDocument>,
+    edits: &BTreeMap<String, Animation>,
+    options: &BTreeMap<String, WriteOptions>,
+) -> Result<Vec<Artifact>, Error> {
     let mut seen = BTreeSet::new();
     let mut artifacts = Vec::new();
+    let mut emitted = BTreeMap::<String, Vec<u8>>::new();
     for (name, document) in set.variants.iter().flat_map(|variant| &variant.files) {
         if !seen.insert(name) {
             continue;
         }
-        let bytes = match edits.get(name) {
-            Some(animation) => document.write(animation)?,
-            None => document.unchanged_bytes().to_vec(),
-        };
+        let written = document.write(edits.get(name), options.get(name))?;
         artifacts.push(Artifact {
             resref: name.clone(),
-            bytes,
+            extension: "BAM",
+            bytes: written.bam,
         });
+        for (page, bytes) in written.pages {
+            let resref = format!("MOS{page:04}");
+            if let Some(previous) = emitted.get(&resref) {
+                if *previous != bytes {
+                    return Err(Error::Invalid(format!("Conflicting output page {resref}")));
+                }
+                continue;
+            }
+            emitted.insert(resref.clone(), bytes.clone());
+            artifacts.push(Artifact {
+                resref,
+                extension: "PVRZ",
+                bytes,
+            });
+        }
     }
     Ok(artifacts)
 }

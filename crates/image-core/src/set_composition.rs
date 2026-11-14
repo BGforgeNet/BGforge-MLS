@@ -20,7 +20,7 @@ fn art(part: &Animation, cycle: usize) -> bool {
     })
 }
 
-fn frame(pieces: &[&Frame], transparent: u8) -> Result<Frame, Error> {
+fn frame(pieces: &[&Frame], transparent: u8, model: ColourModel) -> Result<Frame, Error> {
     let drawn: Vec<_> = pieces
         .iter()
         .filter(|piece| piece.width > 0 && piece.height > 0)
@@ -59,19 +59,43 @@ fn frame(pieces: &[&Frame], transparent: u8) -> Result<Frame, Error> {
     out.height = u32::try_from(bottom - top).map_err(|_| Error::TooLarge)?;
     out.offset_x = i32::try_from(-left).map_err(|_| Error::TooLarge)?;
     out.offset_y = i32::try_from(-top).map_err(|_| Error::TooLarge)?;
-    out.pixels = vec![transparent; pixel_count(out.width, out.height)?];
+    let stride = model.stride();
+    out.pixels = vec![
+        if model == ColourModel::Indexed { transparent } else { 0 };
+        pixel_count(out.width, out.height)?
+            .checked_mul(stride)
+            .ok_or(Error::TooLarge)?
+    ];
     let width = usize::try_from(out.width).map_err(|_| Error::TooLarge)?;
     for piece in drawn {
-        piece.validate(ColourModel::Indexed)?;
+        piece.validate(model)?;
         let x = usize::try_from(-i64::from(piece.offset_x) - left).map_err(|_| Error::TooLarge)?;
         let y = usize::try_from(-i64::from(piece.offset_y) - top).map_err(|_| Error::TooLarge)?;
         let w = usize::try_from(piece.width).map_err(|_| Error::TooLarge)?;
         let h = usize::try_from(piece.height).map_err(|_| Error::TooLarge)?;
         for row in 0..h {
             for column in 0..w {
-                let value = piece.pixels[row * w + column];
-                if value != transparent {
-                    out.pixels[(y + row) * width + x + column] = value;
+                let from = (row * w + column) * stride;
+                let to = ((y + row) * width + x + column) * stride;
+                if model == ColourModel::Indexed {
+                    let value = piece.pixels[from];
+                    if value != transparent {
+                        out.pixels[to] = value;
+                    }
+                } else {
+                    let alpha = u32::from(piece.pixels[from + 3]);
+                    if alpha == 0 {
+                        continue;
+                    }
+                    let behind = u32::from(out.pixels[to + 3]);
+                    let combined = alpha * 255 + behind * (255 - alpha);
+                    for channel in 0..3 {
+                        let numerator = u32::from(piece.pixels[from + channel]) * alpha * 255
+                            + u32::from(out.pixels[to + channel]) * behind * (255 - alpha);
+                        out.pixels[to + channel] =
+                            u8::try_from((numerator + combined / 2) / combined).map_err(|_| Error::TooLarge)?;
+                    }
+                    out.pixels[to + 3] = u8::try_from((combined + 127) / 255).map_err(|_| Error::TooLarge)?;
                 }
             }
         }
@@ -84,8 +108,52 @@ pub fn compose(parts: &[&Animation], transparent: u8) -> Result<Option<Animation
     let Some(reference) = parts.first() else {
         return Ok(None);
     };
-    if parts.iter().any(|part| part.model != ColourModel::Indexed) {
-        return Ok(None);
+    if parts.iter().any(|part| part.model != reference.model) {
+        let expanded = parts
+            .iter()
+            .map(|part| {
+                if part.model == ColourModel::Rgba {
+                    return Ok((*part).clone());
+                }
+                let palette = part
+                    .palette
+                    .as_ref()
+                    .ok_or_else(|| Error::Invalid("Indexed part has no palette".into()))?;
+                let frames = part
+                    .frames
+                    .iter()
+                    .map(|frame| {
+                        frame.validate(ColourModel::Indexed)?;
+                        let mut pixels = Vec::with_capacity(frame.pixels.len().checked_mul(4).ok_or(Error::TooLarge)?);
+                        for &index in &frame.pixels {
+                            pixels.extend(if index == transparent {
+                                [0; 4]
+                            } else {
+                                palette[usize::from(index)]
+                            });
+                        }
+                        Ok(Frame {
+                            width: frame.width,
+                            height: frame.height,
+                            offset_x: frame.offset_x,
+                            offset_y: frame.offset_y,
+                            pixels,
+                        })
+                    })
+                    .collect::<Result<_, Error>>()?;
+                Ok(Animation {
+                    model: ColourModel::Rgba,
+                    palette: None,
+                    frames,
+                    sequences: part.sequences.clone(),
+                    fps: part.fps,
+                    action_frame: part.action_frame,
+                    direction_x: part.direction_x,
+                    direction_y: part.direction_y,
+                })
+            })
+            .collect::<Result<Vec<_>, Error>>()?;
+        return compose(&expanded.iter().collect::<Vec<_>>(), 0);
     }
     let cycles = parts.iter().map(|part| part.sequences.len()).max().unwrap_or(0);
     let paired = parts.iter().any(|part| {
@@ -171,10 +239,10 @@ pub fn compose(parts: &[&Animation], transparent: u8) -> Result<Option<Animation
                     .iter()
                     .filter_map(|&(part, index)| index.and_then(|index| parts[part].frames.get(index)))
                     .collect();
-                let composed = frame(&pieces, transparent)?;
+                let composed = frame(&pieces, transparent, reference.model)?;
                 pixels = pixels
                     .checked_add(composed.pixels.len())
-                    .filter(|&pixels| pixels <= MAX_ANIMATION_PIXELS)
+                    .filter(|&pixels| pixels <= MAX_ANIMATION_PIXELS * reference.model.stride())
                     .ok_or(Error::TooLarge)?;
                 let index = out.frames.len();
                 out.frames.push(composed);

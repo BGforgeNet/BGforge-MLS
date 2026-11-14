@@ -30,6 +30,7 @@ export interface AnimationIniDeclaration {
 }
 export type AnimationOperation =
     | { readonly op: "neutral-read"; readonly flavour: string }
+    | { readonly op: "neutral-write"; readonly pages: Readonly<Record<string, number>> }
     | {
           readonly op: "convert-set";
           readonly target: AnimationTarget;

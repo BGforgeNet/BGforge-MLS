@@ -19,6 +19,9 @@ enum Operation {
     NeutralRead {
         flavour: String,
     },
+    NeutralWrite {
+        pages: BTreeMap<String, u32>,
+    },
     ConvertSet {
         target: set::TargetInput,
         naming: set::NamingInput,
@@ -112,6 +115,7 @@ pub(super) fn call(bytes: &[u8], options: &[u8]) -> Result<Vec<u8>, Failure> {
     let operation: Operation = super::parse(options, "animation options")?;
     match operation {
         Operation::NeutralRead { flavour } => set::read(bytes, &flavour),
+        Operation::NeutralWrite { pages } => set::write(bytes, pages),
         Operation::ConvertSet { target, naming } => set::convert(bytes, target, naming),
         Operation::Groups {
             names,

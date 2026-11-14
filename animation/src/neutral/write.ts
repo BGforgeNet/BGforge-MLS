@@ -17,9 +17,12 @@ import {
     convertToFrm,
     isRgbaAnimation,
     serializeBamV1,
+    serializeBamV2,
     serializeFrm,
 } from "@bgforge/image";
 import { type NeutralSet } from "./model";
+import { defaultCore } from "@bgforge/binary/core";
+import { modelInput, packArtifacts, unpackArtifacts } from "@bgforge/image/internal";
 
 /**
  * One file to write: where it goes, and the bytes to put there.
@@ -30,7 +33,7 @@ import { type NeutralSet } from "./model";
  */
 export interface MemberWrite {
     resref: string;
-    extension: "BAM" | "FRM";
+    extension: "BAM" | "FRM" | "PVRZ";
     bytes: Uint8Array;
 }
 
@@ -108,16 +111,64 @@ export function serializeAsFrm(
  * it once per band would write the same bytes repeatedly and, worse, suggest the bands are separable when
  * they share a frame pool.
  */
-export function writeNeutralSet(set: NeutralSet): MemberWrite[] {
-    const writes: MemberWrite[] = [];
-    const seen = new Set<string>();
-    for (const variant of set.variants) {
-        for (const [resref, animation] of variant.files) {
-            // A file can be shared between armour variants; it is one file on disk either way.
-            if (seen.has(resref)) continue;
-            seen.add(resref);
-            writes.push({ resref, extension: "BAM", bytes: serializeMember(animation, resref) });
-        }
-    }
-    return writes;
+export function writeNeutralSet(
+    set: NeutralSet,
+    options: { pageBaseByMember?: ReadonlyMap<string, number> } = {},
+): MemberWrite[] {
+    const packet = new Map<string, Uint8Array>();
+    const put = (name: string, bytes: Uint8Array) => {
+        const previous = packet.get(name);
+        if (previous && (previous.length !== bytes.length || previous.some((byte, index) => byte !== bytes[index])))
+            throw new Error(`Conflicting source page ${name}`);
+        packet.set(name, bytes);
+    };
+    const files = [...new Map(set.variants.flatMap((variant) => [...variant.files]))].map(
+        ([resref, animation], index) => {
+            const source = `${index}.source`;
+            if (isRgbaAnimation(animation)) {
+                if (animation.sourceBytes && animation.sourcePages) {
+                    put(source, animation.sourceBytes);
+                    for (const [page, bytes] of animation.sourcePages)
+                        put(`MOS${String(page).padStart(4, "0")}.PVRZ`, bytes);
+                } else {
+                    const encoded = serializeBamV2(animation, {
+                        basePage: options.pageBaseByMember?.get(resref),
+                        emitUnchangedPages: true,
+                    });
+                    put(source, encoded.bam);
+                    for (const page of encoded.pages) put(`MOS${String(page.page).padStart(4, "0")}.PVRZ`, page.bytes);
+                }
+            } else put(source, serializeMember(animation, resref));
+            const input = modelInput(animation, "bam");
+            const key = `${index}.pixels`;
+            put(key, input.bytes);
+            return { resref, source, key, model: input.options };
+        },
+    );
+    packet.set(
+        "set.json",
+        new TextEncoder().encode(
+            JSON.stringify({
+                identity: set.identity,
+                variants: set.variants.map((variant) => ({ ...variant, files: [...variant.files.keys()] })),
+                files,
+            }),
+        ),
+    );
+    const result = unpackArtifacts(
+        defaultCore().animationBytes(packArtifacts(packet), {
+            op: "neutral-write",
+            pages: Object.fromEntries(options.pageBaseByMember ?? []),
+        }),
+    );
+    const members = files.map((file) => `${file.resref}.BAM`);
+    const ordered = [...members, ...[...result.keys()].filter((name) => !members.includes(name))];
+    return ordered.map((name) => {
+        const bytes = result.get(name);
+        if (!bytes) throw new Error(`Missing set artifact ${name}`);
+        const dot = name.lastIndexOf(".");
+        const extension = name.slice(dot + 1);
+        if (extension !== "BAM" && extension !== "PVRZ") throw new Error(`Unexpected set artifact ${name}`);
+        return { resref: name.slice(0, dot), extension, bytes };
+    });
 }

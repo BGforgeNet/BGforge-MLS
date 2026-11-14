@@ -67,3 +67,70 @@ fn transparent_margins_do_not_erase_overlapping_art() {
     let two = part(0, &[0, 2], vec![vec![0]]);
     assert_eq!(compose(&[&one, &two], 0).unwrap().unwrap().frames[0].pixels, [1, 2]);
 }
+
+#[test]
+fn rgba_parts_keep_alpha_and_the_union_anchor() {
+    let one = Animation {
+        model: ColourModel::Rgba,
+        frames: vec![Frame {
+            width: 2,
+            height: 1,
+            offset_x: 1,
+            offset_y: 2,
+            pixels: vec![255, 0, 0, 255, 0, 0, 0, 0],
+        }],
+        sequences: vec![vec![0]],
+        ..Animation::default()
+    };
+    let two = Animation {
+        model: ColourModel::Rgba,
+        frames: vec![Frame {
+            width: 2,
+            height: 1,
+            offset_x: 0,
+            offset_y: 2,
+            pixels: vec![0, 255, 0, 128, 0, 0, 255, 255],
+        }],
+        sequences: vec![vec![0]],
+        ..Animation::default()
+    };
+    let result = compose(&[&one, &two], 0).unwrap().unwrap();
+    assert_eq!(result.model, ColourModel::Rgba);
+    assert_eq!(
+        (
+            result.frames[0].width,
+            result.frames[0].offset_x,
+            result.frames[0].offset_y
+        ),
+        (3, 1, 2)
+    );
+    assert_eq!(
+        result.frames[0].pixels,
+        [255, 0, 0, 255, 0, 255, 0, 128, 0, 0, 255, 255]
+    );
+}
+
+#[test]
+fn mixed_colour_parts_expand_indexed_transparency_before_composition() {
+    let mut indexed = part(2, &[1, 0], vec![vec![0]]);
+    indexed.palette.as_mut().unwrap()[1] = [255, 0, 0, 255];
+    let rgba = Animation {
+        model: ColourModel::Rgba,
+        frames: vec![Frame {
+            width: 2,
+            height: 1,
+            offset_x: 0,
+            offset_y: 3,
+            pixels: vec![0, 255, 0, 255, 0, 0, 255, 255],
+        }],
+        sequences: vec![vec![0]],
+        ..Animation::default()
+    };
+    let result = compose(&[&indexed, &rgba], 0).unwrap().unwrap();
+    assert_eq!(result.model, ColourModel::Rgba);
+    assert_eq!(result.palette, None);
+    assert_eq!(
+        result.frames[0].pixels,
+        [255, 0, 0, 255, 0, 0, 0, 0, 0, 255, 0, 255, 0, 0, 255, 255]
+    );
+}
