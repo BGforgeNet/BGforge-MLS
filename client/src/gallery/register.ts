@@ -25,7 +25,7 @@ import { resourceUri } from "../ie-resources/uri";
 import { animationSetAddress } from "../ie-resources/open-set";
 import { drawsAnimation } from "../image-editor/formats";
 import { type AnimationStageHost } from "./stage";
-import { type AnimationIndexResolver, setTile, stanceIo } from "@bgforge/animation";
+import { type AnimationIndexResolver, setTiles, stanceIo } from "@bgforge/animation";
 import { type SetTile } from "./webview/messages";
 import { type Game } from "@bgforge/binary";
 
@@ -83,7 +83,7 @@ export function registerGallery(context: vscode.ExtensionContext, deps: GalleryH
         const current = deps.gameSession();
         if (current === undefined) return [];
         const exists = stanceIo(current.game).exists;
-        return (deps.animations(current.dir) ?? []).map((set) => setTile(set, exists));
+        return setTiles(deps.animations(current.dir) ?? [], exists);
     };
 
     /** A whole set, at the set-scoped address the animation surface shows it by. */

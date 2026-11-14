@@ -7,7 +7,7 @@
 import { type AnimationSet, firstArmour, setTitle } from "./animation-index";
 import { characterMember } from "./animation-schemes/character";
 import { schemeMembers } from "./animation-schemes/members";
-import { resolveMembers } from "./core-members";
+import { resolveMembers, previewResrefs } from "./core-members";
 
 /**
  * One animation set, as a tile.
@@ -75,6 +75,15 @@ function emptyNote(set: AnimationSet, hasPrefix: boolean): string {
  */
 export function setTile(set: AnimationSet, exists: (resref: string) => boolean): SetTile {
     const resref = setPreviewResref(set, exists);
+    return tileProjection(set, resref);
+}
+
+export function setTiles(sets: readonly AnimationSet[], exists: (resref: string) => boolean): SetTile[] {
+    const previews = previewResrefs(sets, exists);
+    return sets.map((set, index) => tileProjection(set, previews[index]));
+}
+
+function tileProjection(set: AnimationSet, resref: string | undefined): SetTile {
     const hasPrefix = set.prefixByArmour.size > 0 || set.paperdollPrefix !== undefined;
     return {
         id: set.id,

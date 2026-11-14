@@ -42,6 +42,9 @@ enum Operation {
         armour: i64,
         available: Vec<String>,
     },
+    Previews {
+        available: Vec<String>,
+    },
     SetManifest,
     Stances {
         available: Vec<String>,
@@ -120,6 +123,18 @@ struct Resource {
 pub(super) fn call(bytes: &[u8], options: &[u8]) -> Result<Vec<u8>, Failure> {
     let operation: Operation = super::parse(options, "animation options")?;
     match operation {
+        Operation::Previews { available } => {
+            let sets: Vec<animation_index::AnimationSet> = super::parse(bytes, "animation sets")?;
+            let available: BTreeSet<_> = available.into_iter().collect();
+            let previews: Vec<_> = sets
+                .iter()
+                .map(|set| {
+                    let armour = set.prefix_by_armour.iter().map(|(level, _)| *level).min().unwrap_or(1);
+                    animation_members::preview(set, armour, &|name| available.contains(name))
+                })
+                .collect();
+            super::json(&previews)
+        }
         Operation::ComposeMember => set::compose_member(bytes),
         Operation::ResolveMembers { armour, available } => {
             let set: animation_index::AnimationSet = super::parse(bytes, "animation set")?;

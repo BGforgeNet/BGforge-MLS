@@ -42,6 +42,7 @@ export type AnimationOperation =
     | { readonly op: "table"; readonly flavour: string }
     | { readonly op: "members"; readonly available: readonly string[] }
     | { readonly op: "resolve-members"; readonly armour: number; readonly available: readonly string[] }
+    | { readonly op: "previews"; readonly available: readonly string[] }
     | { readonly op: "set-manifest" }
     | { readonly op: "stances"; readonly available: readonly string[] }
     | {

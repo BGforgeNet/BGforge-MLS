@@ -40,6 +40,7 @@ const REQUIRED_VALUE_EXPORTS = [
     "setMembers",
     "setStances",
     "setTile",
+    "setTiles",
     "composeSetMember",
     "stanceIo",
     // The neutral model
