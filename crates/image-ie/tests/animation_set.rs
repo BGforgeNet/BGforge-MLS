@@ -58,7 +58,10 @@ fn read_retains_unreadable_members_and_shares_files_between_variants() {
     )
     .remove(0);
     set.prefix_by_armour.push((2, "TEST".into()));
-    let resources = BTreeMap::from([("TESTG1".into(), source().unwrap()), ("TESTG2".into(), b"broken".to_vec())]);
+    let resources = BTreeMap::from([
+        ("TESTG1".into(), source().unwrap()),
+        ("TESTG2".into(), b"broken".to_vec()),
+    ]);
     let result = read(&set, "bgee", &resources).unwrap();
     assert!(
         result

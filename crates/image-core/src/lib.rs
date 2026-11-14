@@ -135,4 +135,6 @@ pub mod animation_set;
 pub mod interchange;
 pub mod packet;
 pub mod png;
+pub mod set_composition;
+pub mod set_conversion;
 pub mod set_manifest;
