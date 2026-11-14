@@ -5,9 +5,12 @@ use image_core::{
     animation_set::{ActionEntry, ActionRef, ActionScheme, decode_action, encode_action},
     set_manifest,
 };
-use image_ie::{animation_actions, animation_index, animation_ini, animation_members};
+use image_ie::{
+    animation_actions, animation_bands, animation_directions, animation_groups, animation_index, animation_ini,
+    animation_members,
+};
 use serde::{Deserialize, Serialize};
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 #[derive(Debug, Deserialize)]
 #[serde(tag = "op", rename_all = "kebab-case", deny_unknown_fields)]
@@ -23,6 +26,29 @@ enum Operation {
         available: Vec<String>,
     },
     SetManifest,
+    Stances {
+        available: Vec<String>,
+    },
+    Groups {
+        names: Vec<String>,
+        count: usize,
+        scheme: Option<String>,
+        section: Option<String>,
+    },
+    BlockSequences,
+    BlockLabel,
+    MergeParts,
+    #[serde(rename_all = "camelCase")]
+    Interpret {
+        frame_count: usize,
+    },
+    #[serde(rename_all = "camelCase")]
+    BandsOfStride {
+        frame_count: usize,
+        stride: usize,
+        #[serde(default)]
+        coarse: bool,
+    },
     ActionDecode {
         scheme: ActionScheme,
         code: String,
@@ -56,6 +82,14 @@ struct SetMembers {
     id: i64,
     armours: Vec<ArmourMembers>,
 }
+
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct StanceInput {
+    set: animation_index::AnimationSet,
+    armour: i64,
+    tables: BTreeMap<String, animation_directions::PartTables>,
+}
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Resource {
@@ -69,6 +103,59 @@ struct Resource {
 pub(super) fn call(bytes: &[u8], options: &[u8]) -> Result<Vec<u8>, Failure> {
     let operation: Operation = super::parse(options, "animation options")?;
     match operation {
+        Operation::Groups {
+            names,
+            count,
+            scheme,
+            section,
+        } => {
+            let names: Vec<_> = names.iter().map(String::as_str).collect();
+            super::json(
+                &animation_groups::groups(&names, count, scheme.as_deref(), section.as_deref())
+                    .map_err(|error| Failure::BadInput(error.to_string()))?,
+            )
+        }
+        Operation::BlockSequences => {
+            let group = super::parse(bytes, "animation group")?;
+            super::json(&animation_groups::sequences(&group))
+        }
+        Operation::BlockLabel => {
+            let group = super::parse(bytes, "animation group")?;
+            super::json(&animation_groups::label(&group))
+        }
+        Operation::Interpret { frame_count } => {
+            let sequences: Vec<animation_directions::Sequence> = super::parse(bytes, "animation cycles")?;
+            super::json(&animation_directions::interpret(&sequences, frame_count))
+        }
+        Operation::BandsOfStride {
+            frame_count,
+            stride,
+            coarse,
+        } => {
+            let sequences: Vec<animation_directions::Sequence> = super::parse(bytes, "animation cycles")?;
+            super::json(&animation_directions::bands_of_stride(
+                &sequences,
+                frame_count,
+                stride,
+                coarse,
+            ))
+        }
+        Operation::MergeParts => {
+            let parts: Vec<animation_directions::PartTables> = super::parse(bytes, "animation part tables")?;
+            super::json(&animation_directions::merge_parts(&parts))
+        }
+        Operation::Stances { available } => {
+            let input: StanceInput = super::parse(bytes, "animation stance tables")?;
+            let available: BTreeSet<_> = available.into_iter().collect();
+            let stances = animation_bands::stances(
+                &input.set,
+                input.armour,
+                &|name| available.contains(name),
+                &input.tables,
+            )
+            .map_err(|error| Failure::BadInput(error.to_string()))?;
+            super::json(&stances)
+        }
         Operation::ActionDecode { scheme, code } => super::json(&decode_action(action_entries(scheme), scheme, &code)),
         Operation::ActionEncode { target, action } => {
             super::json(&encode_action(action_entries(target), target, &action))

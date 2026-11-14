@@ -34,6 +34,22 @@ export type AnimationOperation =
     | { readonly op: "table"; readonly flavour: string }
     | { readonly op: "members"; readonly available: readonly string[] }
     | { readonly op: "set-manifest" }
+    | { readonly op: "stances"; readonly available: readonly string[] }
+    | {
+          readonly op: "groups";
+          readonly names: readonly string[];
+          readonly count: number;
+          readonly scheme?: "ie8" | "ie9" | "ie16" | "ie1";
+          readonly section?: string;
+      }
+    | { readonly op: "block-sequences" | "block-label" | "merge-parts" }
+    | { readonly op: "interpret"; readonly frameCount: number }
+    | {
+          readonly op: "bands-of-stride";
+          readonly frameCount: number;
+          readonly stride: number;
+          readonly coarse?: boolean;
+      }
     | { readonly op: "action-decode"; readonly scheme: AnimationActionScheme; readonly code: string }
     | { readonly op: "action-encode"; readonly target: AnimationActionScheme; readonly action: AnimationActionRef }
     | {

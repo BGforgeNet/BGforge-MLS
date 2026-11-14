@@ -1,0 +1,908 @@
+{
+    "ca/ie8/8": [
+        {
+            "codes": ["SP"],
+            "ordinal": 1
+        },
+        {
+            "codes": ["CA"],
+            "ordinal": 1
+        },
+        {
+            "codes": ["SP"],
+            "ordinal": 2
+        },
+        {
+            "codes": ["CA"],
+            "ordinal": 2
+        },
+        {
+            "codes": ["SP"],
+            "ordinal": 3
+        },
+        {
+            "codes": ["CA"],
+            "ordinal": 3
+        },
+        {
+            "codes": ["SP"],
+            "ordinal": 4
+        },
+        {
+            "codes": ["CA"],
+            "ordinal": 4
+        }
+    ],
+    "ca/ie9/8": [
+        {
+            "codes": ["SP"],
+            "ordinal": 1
+        },
+        {
+            "codes": ["CA"],
+            "ordinal": 1
+        },
+        {
+            "codes": ["SP"],
+            "ordinal": 2
+        },
+        {
+            "codes": ["CA"],
+            "ordinal": 2
+        },
+        {
+            "codes": ["SP"],
+            "ordinal": 3
+        },
+        {
+            "codes": ["CA"],
+            "ordinal": 3
+        },
+        {
+            "codes": ["SP"],
+            "ordinal": 4
+        },
+        {
+            "codes": ["CA"],
+            "ordinal": 4
+        }
+    ],
+    "g1/ie8/9": [
+        {
+            "codes": ["WK"],
+            "id": "walk"
+        },
+        {
+            "codes": ["SC"],
+            "id": "ready",
+            "detail": "1-handed"
+        },
+        {
+            "codes": ["SD"],
+            "id": "stand",
+            "detail": "1-handed"
+        },
+        {
+            "codes": ["SC"],
+            "id": "ready",
+            "detail": "2-handed"
+        },
+        {
+            "codes": ["SD"],
+            "id": "stand",
+            "detail": "2-handed"
+        },
+        {
+            "codes": ["GH"],
+            "id": "get-hit"
+        },
+        {
+            "codes": ["DE", "GU"]
+        },
+        {
+            "codes": ["TW"],
+            "id": "twitch"
+        },
+        {
+            "codes": ["SL"],
+            "id": "sleep"
+        }
+    ],
+    "g1/ie8/6": [
+        {
+            "codes": ["WK"],
+            "id": "walk"
+        },
+        {
+            "codes": ["SC"],
+            "id": "ready"
+        },
+        {
+            "codes": ["SD"],
+            "id": "stand"
+        },
+        {
+            "codes": ["GH"],
+            "id": "get-hit"
+        },
+        {
+            "codes": ["DE", "GU"]
+        },
+        {
+            "codes": ["TW"],
+            "id": "twitch"
+        }
+    ],
+    "g2/ie8/3": [
+        {
+            "codes": ["A1"],
+            "id": "attack"
+        },
+        {
+            "codes": ["A2", "CA"]
+        },
+        {
+            "codes": ["A3", "SP"]
+        }
+    ],
+    "monster/g1/ie1/1": [
+        {
+            "codes": ["WK", "SD"]
+        }
+    ],
+    "monster/g2/ie1/1": [
+        {
+            "codes": ["A1"],
+            "id": "attack"
+        }
+    ],
+    "g1/ie9/8": [
+        {
+            "codes": ["WK"],
+            "id": "walk"
+        },
+        {
+            "codes": ["SC"],
+            "id": "ready"
+        },
+        {
+            "codes": ["SD"],
+            "id": "stand"
+        },
+        {
+            "codes": ["GH"],
+            "id": "get-hit"
+        },
+        {
+            "codes": ["DE"],
+            "id": "die"
+        },
+        {
+            "codes": ["TW"],
+            "id": "twitch"
+        },
+        {
+            "codes": ["SL"],
+            "id": "sleep"
+        },
+        {
+            "codes": ["GU"],
+            "id": "get-up"
+        }
+    ],
+    "g1/ie9/7": [
+        {
+            "codes": ["WK"],
+            "id": "walk"
+        },
+        {
+            "codes": ["SC"],
+            "id": "ready"
+        },
+        {
+            "codes": ["SD"],
+            "id": "stand"
+        },
+        {
+            "codes": ["GH"],
+            "id": "get-hit"
+        },
+        {
+            "codes": ["DE", "GU"]
+        },
+        {
+            "codes": ["TW"],
+            "id": "twitch"
+        },
+        {
+            "codes": ["SL"],
+            "id": "sleep"
+        }
+    ],
+    "g1/ie9/6": [
+        {
+            "codes": ["WK"],
+            "id": "walk"
+        },
+        {
+            "codes": ["SC"],
+            "id": "ready"
+        },
+        {
+            "codes": ["SD"],
+            "id": "stand"
+        },
+        {
+            "codes": ["GH"],
+            "id": "get-hit"
+        },
+        {
+            "codes": ["DE", "GU"]
+        },
+        {
+            "codes": ["TW"],
+            "id": "twitch"
+        }
+    ],
+    "g2/ie9/7": [
+        {
+            "codes": ["A1"],
+            "id": "attack"
+        },
+        {
+            "codes": ["A2"],
+            "id": "attack",
+            "ordinal": 2
+        },
+        {
+            "codes": ["A3"],
+            "id": "attack",
+            "ordinal": 3
+        },
+        {
+            "codes": ["A4"],
+            "id": "attack",
+            "ordinal": 4
+        },
+        {
+            "codes": ["A5"],
+            "id": "attack",
+            "ordinal": 5
+        },
+        {
+            "codes": ["SP"]
+        },
+        {
+            "codes": ["CA"]
+        }
+    ],
+    "g2/ie9/6": [
+        {
+            "codes": ["A1"],
+            "id": "attack"
+        },
+        {
+            "codes": ["A2"],
+            "id": "attack",
+            "ordinal": 2
+        },
+        {
+            "codes": ["A3"],
+            "id": "attack",
+            "ordinal": 3
+        },
+        {
+            "codes": ["A4"],
+            "id": "attack",
+            "ordinal": 4
+        },
+        {
+            "codes": ["A5"],
+            "id": "attack",
+            "ordinal": 5
+        },
+        {
+            "codes": ["SP"]
+        }
+    ],
+    "g2/ie9/5": [
+        {
+            "codes": ["A1"],
+            "id": "attack"
+        },
+        {
+            "codes": ["A2"],
+            "id": "attack",
+            "ordinal": 2
+        },
+        {
+            "codes": ["A3"],
+            "id": "attack",
+            "ordinal": 3
+        },
+        {
+            "codes": ["A4"],
+            "id": "attack",
+            "ordinal": 4
+        },
+        {
+            "codes": ["A5"],
+            "id": "attack",
+            "ordinal": 5
+        }
+    ],
+    "g1/ie9/11": [
+        {
+            "codes": ["WK"],
+            "id": "walk"
+        },
+        {
+            "codes": ["SC"],
+            "id": "ready",
+            "detail": "1-handed"
+        },
+        {
+            "codes": ["SD"],
+            "id": "stand",
+            "detail": "1-handed"
+        },
+        {
+            "codes": ["SC"],
+            "id": "ready",
+            "detail": "2-handed"
+        },
+        {
+            "codes": ["GH"],
+            "id": "get-hit"
+        },
+        {
+            "codes": ["DE"],
+            "id": "die"
+        },
+        {
+            "codes": ["TW"],
+            "id": "twitch"
+        },
+        {
+            "codes": ["SD"],
+            "id": "stand",
+            "ordinal": 2
+        },
+        {
+            "codes": ["SD"],
+            "id": "stand",
+            "ordinal": 3
+        },
+        {
+            "codes": ["SL", "GU"],
+            "id": "sleep",
+            "ordinal": 1
+        },
+        {
+            "codes": ["SL", "GU"],
+            "id": "sleep",
+            "ordinal": 2
+        }
+    ],
+    "character_old/g1/ie8/8": [
+        {
+            "codes": ["WK"],
+            "id": "walk"
+        },
+        {
+            "codes": ["SC"],
+            "id": "ready",
+            "detail": "1-handed"
+        },
+        {
+            "codes": ["SD"],
+            "id": "stand",
+            "detail": "1-handed"
+        },
+        {
+            "codes": ["SC"],
+            "id": "ready",
+            "detail": "2-handed"
+        },
+        {
+            "codes": ["SD"],
+            "id": "stand",
+            "detail": "2-handed"
+        },
+        {
+            "codes": ["GH"],
+            "id": "get-hit"
+        },
+        {
+            "codes": ["DE", "SL", "GU"]
+        },
+        {
+            "codes": ["TW"],
+            "id": "twitch"
+        }
+    ],
+    "character_old/a1/ie8/1": [
+        {
+            "codes": ["A1"],
+            "id": "attack",
+            "detail": "slash"
+        }
+    ],
+    "character_old/a1/ie8/2": [
+        {
+            "codes": ["A1"],
+            "id": "attack",
+            "detail": "slash"
+        },
+        {
+            "unused": true
+        }
+    ],
+    "character_old/a2/ie8/1": [
+        {
+            "codes": ["A2"],
+            "id": "attack",
+            "detail": "slash, 2-handed"
+        }
+    ],
+    "character_old/a2/ie8/2": [
+        {
+            "codes": ["A2"],
+            "id": "attack",
+            "detail": "slash, 2-handed"
+        },
+        {
+            "unused": true
+        }
+    ],
+    "character_old/a3/ie8/1": [
+        {
+            "codes": ["A3"],
+            "id": "attack",
+            "detail": "backslash"
+        }
+    ],
+    "character_old/a3/ie8/2": [
+        {
+            "codes": ["A3"],
+            "id": "attack",
+            "detail": "backslash"
+        },
+        {
+            "unused": true
+        }
+    ],
+    "character_old/a4/ie8/1": [
+        {
+            "codes": ["A4"],
+            "id": "attack",
+            "detail": "backslash, 2-handed"
+        }
+    ],
+    "character_old/a4/ie8/2": [
+        {
+            "codes": ["A4"],
+            "id": "attack",
+            "detail": "backslash, 2-handed"
+        },
+        {
+            "unused": true
+        }
+    ],
+    "character_old/a5/ie8/1": [
+        {
+            "codes": ["A5"],
+            "id": "attack",
+            "detail": "jab"
+        }
+    ],
+    "character_old/a5/ie8/2": [
+        {
+            "codes": ["A5"],
+            "id": "attack",
+            "detail": "jab"
+        },
+        {
+            "unused": true
+        }
+    ],
+    "monster_layered_spell/g1/ie8/5": [
+        {
+            "codes": ["WK"],
+            "id": "walk"
+        },
+        {
+            "codes": ["SC"],
+            "id": "ready"
+        },
+        {
+            "codes": ["SD"],
+            "id": "stand"
+        },
+        {
+            "codes": ["GH"],
+            "id": "get-hit"
+        },
+        {
+            "codes": ["DE"],
+            "id": "die"
+        }
+    ],
+    "monster_layered/g2/ie8/3": [
+        {
+            "codes": ["A1"],
+            "id": "attack",
+            "detail": "backslash"
+        },
+        {
+            "codes": ["A2", "CA", "SP"],
+            "detail": {
+                "A2": "slash"
+            }
+        },
+        {
+            "codes": ["A3"],
+            "id": "attack",
+            "detail": "jab"
+        }
+    ],
+    "monster_layered_spell/g2/ie8/3": [
+        {
+            "codes": ["A1"],
+            "id": "attack",
+            "detail": "backslash"
+        },
+        {
+            "codes": ["A2", "CA", "SP"],
+            "detail": {
+                "A2": "slash"
+            }
+        },
+        {
+            "codes": ["A3"],
+            "id": "attack",
+            "detail": "jab"
+        }
+    ],
+    "monster_ankheg/g1/ie8/4": [
+        {
+            "unused": true
+        },
+        {
+            "codes": ["DE"],
+            "id": "die"
+        },
+        {
+            "codes": ["TW"],
+            "id": "twitch"
+        },
+        {
+            "codes": ["SD"],
+            "id": "stand",
+            "detail": "emerged"
+        }
+    ],
+    "monster_ankheg/g2/ie8/3": [
+        {
+            "codes": ["SD"],
+            "detail": "hidden"
+        },
+        {
+            "codes": ["EMERGE", "GU"]
+        },
+        {
+            "codes": ["HIDE"]
+        }
+    ],
+    "monster_ankheg/g3/ie8/2": [
+        {
+            "codes": ["A1"],
+            "id": "attack"
+        },
+        {
+            "codes": ["CA"],
+            "id": "spell"
+        }
+    ],
+    "monster_ankheg/g1/ie9/4": [
+        {
+            "unused": true
+        },
+        {
+            "codes": ["DE"],
+            "id": "die"
+        },
+        {
+            "codes": ["TW"],
+            "id": "twitch"
+        },
+        {
+            "codes": ["SD"],
+            "id": "stand",
+            "detail": "emerged"
+        }
+    ],
+    "monster_ankheg/g2/ie9/3": [
+        {
+            "codes": ["SD"],
+            "detail": "hidden"
+        },
+        {
+            "codes": ["EMERGE", "GU"]
+        },
+        {
+            "codes": ["HIDE"]
+        }
+    ],
+    "monster_ankheg/g3/ie9/2": [
+        {
+            "codes": ["A1"],
+            "id": "attack"
+        },
+        {
+            "codes": ["CA"],
+            "id": "spell"
+        }
+    ],
+    "monster_old/g2/ie8/3": [
+        {
+            "codes": ["A1"],
+            "id": "attack"
+        },
+        {
+            "codes": ["A3"],
+            "ordinal": 2
+        },
+        {
+            "codes": ["CA"],
+            "id": "spell"
+        }
+    ],
+    "monster_old/g2/ie8/2": [
+        {
+            "codes": ["A1"],
+            "id": "attack"
+        },
+        {
+            "codes": ["A3"],
+            "ordinal": 2
+        }
+    ],
+    "monster_large/g1/ie8/3": [
+        {
+            "codes": ["SD"],
+            "id": "stand"
+        },
+        {
+            "codes": ["SC"],
+            "id": "ready"
+        },
+        {
+            "codes": ["WK"],
+            "id": "walk"
+        }
+    ],
+    "monster_large/g2/ie8/2": [
+        {
+            "codes": ["A1"],
+            "id": "attack"
+        },
+        {
+            "codes": ["A2"],
+            "id": "attack",
+            "ordinal": 2
+        }
+    ],
+    "monster_large/g3/ie8/4": [
+        {
+            "codes": ["A3"],
+            "ordinal": 3
+        },
+        {
+            "codes": ["GH"],
+            "id": "get-hit"
+        },
+        {
+            "codes": ["DE", "GU"]
+        },
+        {
+            "codes": ["TW"],
+            "id": "twitch"
+        }
+    ],
+    "ambient_static/g1/ie8/5": [
+        {
+            "codes": ["SC"],
+            "id": "ready"
+        },
+        {
+            "codes": ["SD"],
+            "id": "stand"
+        },
+        {
+            "codes": ["GH"],
+            "id": "get-hit"
+        },
+        {
+            "codes": ["DE", "GU"]
+        },
+        {
+            "codes": ["TW"],
+            "id": "twitch"
+        }
+    ],
+    "monster_quadrant/g1/ie16/1": [
+        {
+            "codes": ["WK"],
+            "id": "walk"
+        }
+    ],
+    "monster_quadrant/g2/ie16/5": [
+        {
+            "codes": ["SD"],
+            "id": "stand"
+        },
+        {
+            "codes": ["SC"],
+            "id": "ready"
+        },
+        {
+            "codes": ["GH"],
+            "id": "get-hit"
+        },
+        {
+            "codes": ["DE", "GU"]
+        },
+        {
+            "codes": ["TW"],
+            "id": "twitch"
+        }
+    ],
+    "monster_quadrant/g3/ie16/3": [
+        {
+            "codes": ["A1"],
+            "id": "attack"
+        },
+        {
+            "codes": ["A2"],
+            "id": "attack",
+            "ordinal": 2
+        },
+        {
+            "codes": ["A3"],
+            "ordinal": 3
+        }
+    ],
+    "monster_large16/g1/ie16/1": [
+        {
+            "codes": ["WK"],
+            "id": "walk"
+        }
+    ],
+    "monster_large16/g2/ie16/5": [
+        {
+            "codes": ["SD"],
+            "id": "stand"
+        },
+        {
+            "codes": ["SC"],
+            "id": "ready"
+        },
+        {
+            "codes": ["GH"],
+            "id": "get-hit"
+        },
+        {
+            "codes": ["DE", "GU"]
+        },
+        {
+            "codes": ["TW"],
+            "id": "twitch"
+        }
+    ],
+    "monster_large16/g3/ie16/3": [
+        {
+            "codes": ["A1"],
+            "id": "attack"
+        },
+        {
+            "codes": ["A2"],
+            "id": "attack",
+            "ordinal": 2
+        },
+        {
+            "codes": ["A3"],
+            "ordinal": 3
+        }
+    ],
+    "multi_new/g1/ie9/1": [
+        {
+            "codes": ["WK"],
+            "id": "walk"
+        }
+    ],
+    "multi_new/g2/ie9/3": [
+        {
+            "codes": ["SD", "SC", "SP"]
+        },
+        {
+            "unused": true
+        },
+        {
+            "unused": true
+        }
+    ],
+    "multi_new/g3/ie9/3": [
+        {
+            "codes": ["A1"],
+            "id": "attack"
+        },
+        {
+            "unused": true
+        },
+        {
+            "unused": true
+        }
+    ],
+    "multi_new/g4/ie9/5": [
+        {
+            "codes": ["GH"],
+            "id": "get-hit"
+        },
+        {
+            "codes": ["DE", "SL", "GU"]
+        },
+        {
+            "codes": ["TW"],
+            "id": "twitch"
+        },
+        {
+            "unused": true
+        },
+        {
+            "unused": true
+        }
+    ],
+    "multi_new/g5/ie9/2": [
+        {
+            "unused": true
+        },
+        {
+            "codes": ["CA"],
+            "id": "spell"
+        }
+    ],
+    "town_static/-/ie16/5": [
+        {
+            "codes": ["SC"],
+            "id": "ready"
+        },
+        {
+            "codes": ["SD"],
+            "id": "stand"
+        },
+        {
+            "codes": ["GH"],
+            "id": "get-hit"
+        },
+        {
+            "codes": ["DE"],
+            "id": "die"
+        },
+        {
+            "codes": ["TW", "GU"]
+        }
+    ],
+    "flying/-/ie9/2": [
+        {
+            "codes": ["SD"],
+            "id": "stand",
+            "detail": "still"
+        },
+        {
+            "codes": ["WK"],
+            "id": "walk",
+            "detail": "flapping"
+        }
+    ]
+}
