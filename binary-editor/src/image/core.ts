@@ -349,15 +349,24 @@ export function openFrmLazy(bytes: Uint8Array | CoreSource): IndexedAnimation {
 /** Display packets are owned by the message, never retained on editable frames. */
 export function frmPacketView(animation: Animation, include?: ReadonlySet<number>): ReturnType<typeof bamPacketView> {
     const metadata = bamMetadata(animation);
-    if (metadata?.format !== "frm") return;
+    if (animation.meta.sourceFormat !== "frm" || metadata?.format !== "frm") return;
     if (Object.getOwnPropertyDescriptor(animation, "frames")?.value) return bamPacketView(animation, include);
-    const frames = metadata.frames.map((f) => ({
-        width: f.width,
-        height: f.height,
-        offsetX: f.offsetX,
-        offsetY: f.offsetY,
-        span: undefined as { start: number; length: number } | undefined,
-    }));
+    const table = metadata.frameTable;
+    const frames = table
+        ? Array.from({ length: table.byteLength / 28 }, (_, i) => ({
+              width: table.getUint32(i * 28, true),
+              height: table.getUint32(i * 28 + 4, true),
+              offsetX: table.getInt32(i * 28 + 8, true),
+              offsetY: table.getInt32(i * 28 + 12, true),
+              span: undefined as { start: number; length: number } | undefined,
+          }))
+        : metadata.frames.map((f) => ({
+              width: f.width,
+              height: f.height,
+              offsetX: f.offsetX,
+              offsetY: f.offsetY,
+              span: undefined as { start: number; length: number } | undefined,
+          }));
     const indices = [...(include ?? frames.keys())].filter((i) => Number.isInteger(i) && i >= 0 && i < frames.length);
     return defaultCore().withImageFrames(metadata.handle, indices, (packet) => {
         const owned = new Uint8Array(packet);

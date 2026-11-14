@@ -94,6 +94,7 @@ export interface Core {
     imageCreate(bytes: Uint8Array, options: ImageEncode): ImageMetadata;
     imageFrames(handle: number, indices: readonly number[], knownRevision?: number): Uint8Array;
     imageFramesLease(handle: number, indices: readonly number[], knownRevision?: number): CoreLease;
+    withImageSourceFrames<T>(handle: number, read: (packet: Uint8Array) => T): T;
     withImageFrames<T>(
         handle: number,
         indices: readonly number[],
@@ -645,6 +646,14 @@ export function createCore(exports: CoreExports): Core {
             ),
         imageFrames: (handle, indices, knownRevision) => frameRead(handle, indices, ownBytes, knownRevision),
         imageFramesLease: (handle, indices, knownRevision) => frameRead(handle, indices, lease, knownRevision),
+        withImageSourceFrames: (handle, read) =>
+            unwrap(
+                call(
+                    [],
+                    () => exports.image_source_frames(handle),
+                    (out) => scoped(out, read),
+                ),
+            ),
         withImageFrames: (handle, indices, read, knownRevision) =>
             frameRead(handle, indices, (out) => scoped(out, read), knownRevision),
         imageCall: <T>(handle: number, operation: ImageOperation): T =>

@@ -272,8 +272,32 @@ export function bamPacketView(
     const indices = [...(include ?? frames.keys())].filter((i) => Number.isInteger(i) && i >= 0 && i < frames.length);
     const original = indices.map((i) => pending.get(animation.frames[i]!));
     const backing = original[0]?.backing ?? source.backing;
-    if (indices.length === frames.length && original.every((frame) => frame?.backing === backing)) {
+    if (original.every((frame) => frame?.backing === backing)) {
         if (!backing.references) throw new Error("BAM source has been released");
+        if (backing.metadata.format === "frm" && animation.meta.sourceFormat !== "frm") {
+            return defaultCore().withImageSourceFrames(backing.metadata.handle, (packet) => {
+                if (!isRgbaAnimation(animation)) source.palette ??= packetPalette(packet) ?? emptyPalette();
+                const view = new DataView(packet.buffer, packet.byteOffset, packet.byteLength);
+                let size = 0;
+                indices.forEach((index, i) => {
+                    const at = 32 + original[i]!.index * 40;
+                    const length = view.getUint32(at + 36, true);
+                    frames[index]!.span = { start: size, length };
+                    size += length;
+                });
+                const pixels = new ArrayBuffer(size);
+                const target = new Uint8Array(pixels);
+                indices.forEach((index, i) => {
+                    const at = 32 + original[i]!.index * 40;
+                    const span = frames[index]!.span!;
+                    target.set(
+                        packet.subarray(view.getUint32(at + 32, true), view.getUint32(at + 32, true) + span.length),
+                        span.start,
+                    );
+                });
+                return { frames, pixels };
+            });
+        }
         return defaultCore().withImageFrames(
             backing.metadata.handle,
             original.map((frame) => frame!.index),

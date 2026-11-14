@@ -107,6 +107,7 @@ export interface CoreExports {
     image_open_inflated(bytes: number, len: number, inner: number, innerLen: number): Status;
     image_free(handle: number): Status;
     image_frames(handle: number, indices: number, len: number, knownRevision: number): Status;
+    image_source_frames(handle: number): Status;
     image_call(handle: number, options: number, len: number): Status;
     image_encode(bytes: number, len: number, options: number, optionsLen: number): Status;
     image_create(bytes: number, len: number, options: number, optionsLen: number): Status;

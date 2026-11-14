@@ -39,9 +39,14 @@ pub(super) struct Images {
 /// One immutable batch per document bounds retained decode storage by its latest request.
 #[derive(Debug)]
 struct CachedFrames {
-    indices: Vec<u8>,
+    indices: Selection,
     revision: u32,
     packet: Rc<Vec<u8>>,
+}
+#[derive(Debug)]
+enum Selection {
+    Selected(Vec<u8>),
+    Source,
 }
 fn failure(e: Error) -> Failure {
     Failure::Refused(vec![Diagnostic {
@@ -765,7 +770,7 @@ impl Images {
     }
     pub(super) fn frames(&mut self, h: u32, indices: &[u8], known: u32) -> Result<Rc<Vec<u8>>, Failure> {
         if let Some(cached) = self.frame_packets.get(&h)
-            && cached.indices == indices
+            && matches!(&cached.indices, Selection::Selected(selected) if selected == indices)
             && cached.revision == known
         {
             return Ok(Rc::clone(&cached.packet));
@@ -774,8 +779,31 @@ impl Images {
         self.frame_packets.insert(
             h,
             CachedFrames {
-                indices: indices.to_vec(),
+                indices: Selection::Selected(indices.to_vec()),
                 revision: known,
+                packet: Rc::clone(&packet),
+            },
+        );
+        Ok(packet)
+    }
+    pub(super) fn source_frames(&mut self, h: u32) -> Result<Rc<Vec<u8>>, Failure> {
+        if let Some(cached) = self.frame_packets.get(&h)
+            && matches!(cached.indices, Selection::Source)
+        {
+            return Ok(Rc::clone(&cached.packet));
+        }
+        let Document::Edited(animation) = self.documents.get(&h).ok_or(Failure::BadHandle(h))? else {
+            return Err(Failure::BadInput("Source packet requires a composed image".into()));
+        };
+        let indices = (0..animation.frames.len())
+            .map(|i| u32::try_from(i).map_err(|_| failure(Error::TooLarge)))
+            .collect::<Result<Vec<_>, _>>()?;
+        let packet = Rc::new(Self::edited_frames(animation, &indices, 0)?);
+        self.frame_packets.insert(
+            h,
+            CachedFrames {
+                indices: Selection::Source,
+                revision: 0,
                 packet: Rc::clone(&packet),
             },
         );
@@ -799,6 +827,46 @@ impl Images {
             return Self::bam_frames(b, &requested, known);
         }
         Self::decoded_frames(d, &requested, known)
+    }
+    fn edited_frames(animation: &Animation, requested: &[u32], known: u32) -> Result<Vec<u8>, Failure> {
+        let mut budget = 1056_usize;
+        batch_budget(
+            &mut budget,
+            requested
+                .len()
+                .checked_mul(packet::RECORD)
+                .ok_or_else(|| failure(Error::TooLarge))?,
+        )?;
+        let frames = requested
+            .iter()
+            .map(|&index| {
+                let local = usize::try_from(index).map_err(|_| failure(Error::TooLarge))?;
+                let frame = animation
+                    .frames
+                    .get(local)
+                    .ok_or_else(|| Failure::BadInput("Frame index outside table".into()))?;
+                batch_budget(&mut budget, frame.pixels.len())?;
+                Ok(PacketFrame {
+                    index,
+                    width: frame.width,
+                    height: frame.height,
+                    offset_x: frame.offset_x,
+                    offset_y: frame.offset_y,
+                    pixels: &frame.pixels,
+                    model: animation.model,
+                    anchor_x2: frame.offset_x.checked_mul(2).ok_or_else(|| failure(Error::TooLarge))?,
+                    anchor_y: frame.offset_y,
+                    readable: true,
+                })
+            })
+            .collect::<Result<Vec<_>, Failure>>()?;
+        packet::pack(
+            &frames,
+            animation.palette.as_ref(),
+            u32::from(animation.palette.is_some()),
+            known,
+        )
+        .map_err(failure)
     }
     fn bam_frames(b: &mut Bam, requested: &[u32], known: u32) -> Result<Vec<u8>, Failure> {
         Self::bam_packet(b, requested, known, false)

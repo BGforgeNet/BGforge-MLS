@@ -155,6 +155,18 @@ pub unsafe extern "C" fn image_frames(handle: u32, indices: *const u8, len: usiz
     }
 }
 
+/// Exposes the immutable composed-image packet through the checked output allocation.
+#[unsafe(no_mangle)]
+pub extern "C" fn image_source_frames(handle: u32) -> u32 {
+    match IMAGES.with(|s| s.borrow_mut().source_frames(handle)) {
+        Ok(packet) => {
+            OUT.with(|out| *out.borrow_mut() = packet);
+            OK
+        }
+        Err(failure) => reply(Err(failure)),
+    }
+}
+
 /// Runs an image document operation with compact JSON options.
 ///
 /// # Safety
