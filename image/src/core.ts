@@ -99,7 +99,7 @@ export function warmImageCore(): void {
 export function readPalCore(bytes: Uint8Array): Rgba[] {
     const meta = openImage(bytes, "pal");
     try {
-        const palette = defaultCore().withImageFrames(meta.handle, [], packetPalette);
+        const palette = packetPalette(defaultCore().imageFrames(meta.handle, []));
         if (!palette) throw new Error("parsePal: .pal truncated (need 768 bytes for 256 RGB entries)");
         return palette;
     } finally {

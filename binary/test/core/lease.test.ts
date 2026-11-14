@@ -1,9 +1,11 @@
 import fs from "node:fs";
 import path from "node:path";
 import { beforeAll, describe, expect, test } from "vitest";
+import { builtArtifactsPresent } from "@bgforge/shared/cli/test/built-artifacts";
 import { createCore, instantiateCore, type Core, type CoreExports } from "@bgforge/binary/core";
 
 const root = path.resolve(import.meta.dirname, "../../..");
+const moduleFile = path.join(root, "binary/wasm/formats-ie.wasm");
 const vector = new Uint8Array(
     Buffer.from(
         fs
@@ -14,7 +16,7 @@ const vector = new Uint8Array(
 );
 let core: Core;
 beforeAll(async () => {
-    core = await instantiateCore(fs.readFileSync(path.join(root, "binary/wasm/formats-ie.wasm")));
+    core = await instantiateCore(fs.readFileSync(moduleFile));
 });
 
 function open(): number {
@@ -23,7 +25,7 @@ function open(): number {
     return result.value.handle;
 }
 
-describe("wasm byte leases", () => {
+describe.skipIf(!builtArtifactsPresent([moduleFile], "pnpm core:build"))("wasm byte leases", () => {
     test("invalidates leases when linear memory grows outside the shim", async () => {
         // This package omits browser types; Node supplies the standard wasm instantiate API at runtime.
         const api = (
@@ -33,7 +35,7 @@ describe("wasm byte leases", () => {
                 };
             }
         ).WebAssembly;
-        const { instance } = await api.instantiate(fs.readFileSync(path.join(root, "binary/wasm/formats-ie.wasm")), {});
+        const { instance } = await api.instantiate(fs.readFileSync(moduleFile), {});
         // The built module exports the boundary table and a normal, unshared wasm memory.
         const exports = instance.exports as CoreExports & { memory: { grow(pages: number): number } };
         const isolated = createCore(exports);
