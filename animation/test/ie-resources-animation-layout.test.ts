@@ -425,7 +425,16 @@ describe.skipIf(GAME === undefined)("over a real install", () => {
         let shipping = 0;
         for (const set of sets) {
             const prefix = [...set.prefixByArmour.values()][0]?.toUpperCase();
-            if (prefix === undefined || !bams.some((name) => name.startsWith(prefix))) continue;
+            if (prefix === undefined) continue;
+            // A shared prefix can name art from another family. Icewind declarations draw action-code
+            // files or unsplit cycle groups; quadrant suffixes belong to a different declaration.
+            const shipsArt = bams.some((name) => {
+                if (!name.startsWith(prefix)) return false;
+                return (
+                    set.layout !== "actionsOrCycles" || /^(?:[A-Z][A-Z0-9]|G[1-3])E?$/.test(name.slice(prefix.length))
+                );
+            });
+            if (!shipsArt) continue;
             shipping += 1;
             if (setTile(set, exists).resref === undefined) {
                 undrawn.push(`0x${set.id.toString(16)} ${set.name || set.code} (${prefix})`);

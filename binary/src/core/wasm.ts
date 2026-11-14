@@ -32,6 +32,7 @@ import {
     type TlkRow,
 } from "./boundary";
 import type { ImageMetadata, ImageEncode, ImageOperation } from "./image";
+import type { AnimationOperation } from "./animation";
 
 /** What a call that the core may refuse returns: its value, or the diagnostics saying why it was refused. */
 export type Outcome<T> =
@@ -54,6 +55,8 @@ export class CoreError extends Error {
 
 /** One instance of the core module. Its documents live in the instance and die with it. */
 export interface Core {
+    /** Engine declarations and set semantics in one call over packed resource bytes. */
+    animationCall<T>(bytes: Uint8Array, options: AnimationOperation): T;
     imageOpenInflated(bytes: Uint8Array, inner: Uint8Array): Outcome<ImageMetadata>;
     imageBamRead(
         bytes: Uint8Array,
@@ -524,6 +527,8 @@ export function createCore(exports: CoreExports): Core {
         },
         imageEncode: (bytes, options) =>
             unwrap(call([bytes, JSON.stringify(options)], (p, n, o, m) => exports.image_encode(p, n, o, m))),
+        animationCall: <T>(bytes: Uint8Array, options: AnimationOperation): T =>
+            unwrap(callJson<T>([bytes, JSON.stringify(options)], (p, n, o, m) => exports.animation_call(p, n, o, m))),
         tlkLayout: { headerBytes: exports.tlk_header_size(), entryBytes: exports.tlk_entry_size() },
         openTlk: (bytes, fileSize) =>
             mapOutcome(

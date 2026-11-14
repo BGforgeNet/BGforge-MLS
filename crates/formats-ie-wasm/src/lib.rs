@@ -24,6 +24,7 @@ use formats_ie::itm::{SectionState, Value, decode};
 use formats_ie::store::{self, Failure, Op, Store};
 use serde::{Deserialize, Serialize};
 
+mod animation_api;
 mod image_api;
 mod text_api;
 mod tlk_api;
@@ -169,6 +170,19 @@ pub unsafe extern "C" fn image_encode(bytes: *const u8, len: usize, options: *co
     // SAFETY: the host initialized this live allocation through alloc.
     let options = unsafe { input(options, options_len) };
     reply(IMAGES.with(|s| s.borrow().encode(bytes, options)))
+}
+
+/// Reads declarations and set semantics from host-resolved resource bytes.
+///
+/// # Safety
+/// Both ranges must be live initialized allocations from [`alloc`].
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn animation_call(bytes: *const u8, len: usize, options: *const u8, options_len: usize) -> u32 {
+    // SAFETY: the host initialized this live allocation through alloc.
+    let bytes = unsafe { input(bytes, len) };
+    // SAFETY: the host initialized this live allocation through alloc.
+    let options = unsafe { input(options, options_len) };
+    reply(animation_api::call(bytes, options))
 }
 
 /// Initializes the TLK raw lookup paths once per instance.

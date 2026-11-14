@@ -6,9 +6,11 @@ rust-version.workspace = true
 publish.workspace = true
 
 [dependencies]
+formats-ie = { path = "../formats-ie" }
 image-core = { path = "../image-core" }
 miniz_oxide = "=0.9.1"
 serde = { version = "=1.0.229", features = ["derive"] }
+serde_json = "=1.0.154"
 
 [lints]
 workspace = true

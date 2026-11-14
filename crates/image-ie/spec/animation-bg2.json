@@ -1,0 +1,3680 @@
+[
+    [
+        0,
+        {
+            "prefixes": ["SPRING"],
+            "section": "effect"
+        }
+    ],
+    [
+        1,
+        {
+            "prefixes": ["SPFLAMES"],
+            "section": "effect"
+        }
+    ],
+    [
+        2,
+        {
+            "prefixes": ["SPRDRASI"],
+            "section": "effect"
+        }
+    ],
+    [
+        3,
+        {
+            "prefixes": ["SPFLAMES"],
+            "section": "effect"
+        }
+    ],
+    [
+        4,
+        {
+            "prefixes": ["SPRDRASI"],
+            "section": "effect"
+        }
+    ],
+    [
+        256,
+        {
+            "prefixes": ["SPCHUNKS"],
+            "section": "effect"
+        }
+    ],
+    [
+        512,
+        {
+            "prefixes": ["SPBLOOD"],
+            "section": "effect"
+        }
+    ],
+    [
+        528,
+        {
+            "prefixes": ["SPBLOOD"],
+            "section": "effect"
+        }
+    ],
+    [
+        544,
+        {
+            "prefixes": ["SPBLOOD"],
+            "section": "effect"
+        }
+    ],
+    [
+        560,
+        {
+            "prefixes": ["SPBLOOD"],
+            "section": "effect"
+        }
+    ],
+    [
+        576,
+        {
+            "prefixes": ["SPBLOOD"],
+            "section": "effect"
+        }
+    ],
+    [
+        768,
+        {
+            "prefixes": ["SPSMPUFF"],
+            "section": "effect"
+        }
+    ],
+    [
+        769,
+        {
+            "prefixes": ["SPSMPUFF"],
+            "section": "effect"
+        }
+    ],
+    [
+        1024,
+        {
+            "prefixes": ["SKLH"],
+            "section": "effect"
+        }
+    ],
+    [
+        1040,
+        {
+            "prefixes": ["SPGLYPHI"],
+            "section": "effect"
+        }
+    ],
+    [
+        1280,
+        {
+            "prefixes": ["STNKCLDD"],
+            "section": "effect"
+        }
+    ],
+    [
+        1296,
+        {
+            "prefixes": ["STNKCLDD"],
+            "section": "effect"
+        }
+    ],
+    [
+        1312,
+        {
+            "prefixes": ["SPHORPUF"],
+            "section": "effect"
+        }
+    ],
+    [
+        1536,
+        {
+            "prefixes": ["STNKCLDD"],
+            "section": "effect"
+        }
+    ],
+    [
+        1552,
+        {
+            "prefixes": ["SPICESTM"],
+            "section": "effect"
+        }
+    ],
+    [
+        1792,
+        {
+            "prefixes": ["GREASEH"],
+            "section": "effect"
+        }
+    ],
+    [
+        1808,
+        {
+            "prefixes": ["GREASED"],
+            "section": "effect"
+        }
+    ],
+    [
+        2048,
+        {
+            "prefixes": ["WEBENTH"],
+            "section": "effect"
+        }
+    ],
+    [
+        2064,
+        {
+            "prefixes": ["WEBENTD"],
+            "section": "effect"
+        }
+    ],
+    [
+        257,
+        {
+            "prefixes": ["BGLRYU"],
+            "section": "effect"
+        }
+    ],
+    [
+        258,
+        {
+            "prefixes": ["SPCL236U"],
+            "section": "effect"
+        }
+    ],
+    [
+        4096,
+        {
+            "prefixes": ["MWYV"],
+            "section": "monster_quadrant"
+        }
+    ],
+    [
+        4099,
+        {
+            "prefixes": ["MWYV"],
+            "section": "monster_quadrant"
+        }
+    ],
+    [
+        4100,
+        {
+            "prefixes": ["MWYV"],
+            "section": "monster_quadrant"
+        }
+    ],
+    [
+        4352,
+        {
+            "prefixes": ["MTAN"],
+            "section": "monster_quadrant"
+        }
+    ],
+    [
+        4353,
+        {
+            "prefixes": ["MWDR"],
+            "section": "monster_quadrant"
+        }
+    ],
+    [
+        4354,
+        {
+            "prefixes": ["MTAN"],
+            "section": "monster_quadrant"
+        }
+    ],
+    [
+        4355,
+        {
+            "prefixes": ["MTAN"],
+            "section": "monster_quadrant"
+        }
+    ],
+    [
+        4356,
+        {
+            "prefixes": ["MTAN"],
+            "section": "monster_quadrant"
+        }
+    ],
+    [
+        4357,
+        {
+            "prefixes": ["MWDR"],
+            "section": "monster_quadrant"
+        }
+    ],
+    [
+        4608,
+        {
+            "prefixes": ["MDR1"],
+            "section": "multi_new",
+            "splitBams": true
+        }
+    ],
+    [
+        4609,
+        {
+            "prefixes": ["MDR2"],
+            "section": "multi_new",
+            "splitBams": true
+        }
+    ],
+    [
+        4610,
+        {
+            "prefixes": ["MDR3"],
+            "section": "multi_new",
+            "splitBams": true
+        }
+    ],
+    [
+        4611,
+        {
+            "prefixes": ["MDR1"],
+            "section": "multi_new",
+            "splitBams": true
+        }
+    ],
+    [
+        4612,
+        {
+            "prefixes": ["MDR1"],
+            "section": "multi_new",
+            "splitBams": true
+        }
+    ],
+    [
+        4613,
+        {
+            "prefixes": ["MDR1"],
+            "section": "multi_new",
+            "splitBams": true
+        }
+    ],
+    [
+        4614,
+        {
+            "prefixes": ["MDR1"],
+            "section": "multi_new",
+            "splitBams": true
+        }
+    ],
+    [
+        4615,
+        {
+            "prefixes": ["MDR1"],
+            "section": "multi_new",
+            "splitBams": true
+        }
+    ],
+    [
+        4616,
+        {
+            "prefixes": ["MDR1"],
+            "section": "multi_new",
+            "splitBams": true
+        }
+    ],
+    [
+        4864,
+        {
+            "prefixes": ["MDEM"],
+            "section": "multi_new",
+            "splitBams": true
+        }
+    ],
+    [
+        8192,
+        {
+            "prefixes": ["MSIR"],
+            "section": "monster_layered_spell",
+            "overlays": ["B"]
+        }
+    ],
+    [
+        8448,
+        {
+            "prefixes": ["UVOL"],
+            "section": "monster_layered_spell",
+            "overlays": ["M"]
+        }
+    ],
+    [
+        8704,
+        {
+            "prefixes": ["MOGM"],
+            "section": "monster_layered_spell",
+            "overlays": ["S"]
+        }
+    ],
+    [
+        8960,
+        {
+            "prefixes": ["MDKN"],
+            "section": "monster_layered_spell"
+        }
+    ],
+    [
+        12288,
+        {
+            "prefixes": ["MAKH"],
+            "section": "monster_ankheg"
+        }
+    ],
+    [
+        16384,
+        {
+            "prefixes": ["SNOMC"],
+            "section": "town_static"
+        }
+    ],
+    [
+        16385,
+        {
+            "prefixes": ["SNONE"],
+            "section": "town_static"
+        }
+    ],
+    [
+        16386,
+        {
+            "prefixes": ["SNOMM"],
+            "section": "town_static"
+        }
+    ],
+    [
+        16400,
+        {
+            "prefixes": ["SNOWC"],
+            "section": "town_static"
+        }
+    ],
+    [
+        16402,
+        {
+            "prefixes": ["SNOWM"],
+            "section": "town_static"
+        }
+    ],
+    [
+        16640,
+        {
+            "prefixes": ["SSIMC"],
+            "section": "town_static"
+        }
+    ],
+    [
+        16641,
+        {
+            "prefixes": ["SSIMS"],
+            "section": "town_static"
+        }
+    ],
+    [
+        16642,
+        {
+            "prefixes": ["SSIMM"],
+            "section": "town_static"
+        }
+    ],
+    [
+        16656,
+        {
+            "prefixes": ["SSIWC"],
+            "section": "town_static"
+        }
+    ],
+    [
+        16658,
+        {
+            "prefixes": ["SSIWM"],
+            "section": "town_static"
+        }
+    ],
+    [
+        16896,
+        {
+            "prefixes": ["SHMCM"],
+            "section": "town_static"
+        }
+    ],
+    [
+        17152,
+        {
+            "prefixes": ["MSPLG1"],
+            "section": "town_static"
+        }
+    ],
+    [
+        17408,
+        {
+            "prefixes": ["LHMC"],
+            "section": "town_static"
+        }
+    ],
+    [
+        17424,
+        {
+            "prefixes": ["LHFC"],
+            "section": "town_static"
+        }
+    ],
+    [
+        17664,
+        {
+            "prefixes": ["LFAM"],
+            "section": "town_static"
+        }
+    ],
+    [
+        17920,
+        {
+            "prefixes": ["LDMF"],
+            "section": "town_static"
+        }
+    ],
+    [
+        18176,
+        {
+            "prefixes": ["LEMF"],
+            "section": "town_static"
+        }
+    ],
+    [
+        18192,
+        {
+            "prefixes": ["LEFF"],
+            "section": "town_static"
+        }
+    ],
+    [
+        18432,
+        {
+            "prefixes": ["LIMC"],
+            "section": "town_static"
+        }
+    ],
+    [
+        20480,
+        {
+            "prefixes": ["CHMB", "CHMB", "CHMB", "CHMC"],
+            "section": "character",
+            "paperdoll": "CHMC",
+            "splitBams": true
+        }
+    ],
+    [
+        20481,
+        {
+            "prefixes": ["CEMB", "CEMB", "CEMB", "CEMC"],
+            "section": "character",
+            "paperdoll": "CEMC",
+            "splitBams": true
+        }
+    ],
+    [
+        20482,
+        {
+            "prefixes": ["CDMB", "CDMB", "CDMB", "CDMC"],
+            "section": "character",
+            "paperdoll": "CDMC",
+            "splitBams": true
+        }
+    ],
+    [
+        20483,
+        {
+            "prefixes": ["CIMB", "CIMB", "CIMB", "CIMC"],
+            "section": "character",
+            "paperdoll": "CIMC",
+            "splitBams": true
+        }
+    ],
+    [
+        20496,
+        {
+            "prefixes": ["CHFB", "CHFB", "CHFB", "CHFC"],
+            "section": "character",
+            "paperdoll": "CHFC",
+            "splitBams": true
+        }
+    ],
+    [
+        20497,
+        {
+            "prefixes": ["CEFB", "CEFB", "CEFB", "CEFC"],
+            "section": "character",
+            "paperdoll": "CEFC",
+            "splitBams": true
+        }
+    ],
+    [
+        20498,
+        {
+            "prefixes": ["CDMB", "CDMB", "CDMB", "CDMC"],
+            "section": "character",
+            "paperdoll": "CDMC"
+        }
+    ],
+    [
+        20499,
+        {
+            "prefixes": ["CIFB", "CIFB", "CIFB", "CIFC"],
+            "section": "character",
+            "paperdoll": "CIFC",
+            "splitBams": true
+        }
+    ],
+    [
+        20736,
+        {
+            "prefixes": ["CHMB", "CHMB", "CHMB", "CHMF"],
+            "section": "character",
+            "paperdoll": "CHMF",
+            "splitBams": true
+        }
+    ],
+    [
+        20737,
+        {
+            "prefixes": ["CEMB", "CEMB", "CEMB", "CEMF"],
+            "section": "character",
+            "paperdoll": "CEMF",
+            "splitBams": true
+        }
+    ],
+    [
+        20738,
+        {
+            "prefixes": ["CDMB", "CDMB", "CDMB", "CDMF"],
+            "section": "character",
+            "paperdoll": "CDMF",
+            "splitBams": true
+        }
+    ],
+    [
+        20739,
+        {
+            "prefixes": ["CIMB", "CIMB", "CIMB", "CIMF"],
+            "section": "character",
+            "paperdoll": "CIMF",
+            "splitBams": true
+        }
+    ],
+    [
+        20752,
+        {
+            "prefixes": ["CHFB", "CHFB", "CHFB", "CHFF"],
+            "section": "character",
+            "paperdoll": "CHFF",
+            "splitBams": true
+        }
+    ],
+    [
+        20753,
+        {
+            "prefixes": ["CEFB", "CEFB", "CEFB", "CEFF"],
+            "section": "character",
+            "paperdoll": "CEFF",
+            "splitBams": true
+        }
+    ],
+    [
+        20754,
+        {
+            "prefixes": ["CDMB", "CDMB", "CDMB", "CDMF"],
+            "section": "character",
+            "paperdoll": "CDMF"
+        }
+    ],
+    [
+        20755,
+        {
+            "prefixes": ["CIFB", "CIFB", "CIFB", "CIFF"],
+            "section": "character",
+            "paperdoll": "CIFF",
+            "splitBams": true
+        }
+    ],
+    [
+        20992,
+        {
+            "prefixes": ["CHMW", "CHMW", "CHMW", "CHMW"],
+            "section": "character",
+            "paperdoll": "CHMW",
+            "splitBams": true
+        }
+    ],
+    [
+        20993,
+        {
+            "prefixes": ["CEMW", "CEMW", "CEMW", "CEMW"],
+            "section": "character",
+            "paperdoll": "CEMW",
+            "splitBams": true
+        }
+    ],
+    [
+        20994,
+        {
+            "prefixes": ["CDMW", "CDMW", "CDMW", "CDMW"],
+            "section": "character",
+            "paperdoll": "CDMW",
+            "splitBams": true
+        }
+    ],
+    [
+        21008,
+        {
+            "prefixes": ["CHFW", "CHFW", "CHFW", "CHFW"],
+            "section": "character",
+            "paperdoll": "CHFW",
+            "splitBams": true
+        }
+    ],
+    [
+        21009,
+        {
+            "prefixes": ["CEFW", "CEFW", "CEFW", "CEFW"],
+            "section": "character",
+            "paperdoll": "CEFW",
+            "splitBams": true
+        }
+    ],
+    [
+        21010,
+        {
+            "prefixes": ["CDMW", "CDMW", "CDMW", "CDMW"],
+            "section": "character",
+            "paperdoll": "CDMW"
+        }
+    ],
+    [
+        21248,
+        {
+            "prefixes": ["CHMT", "CHMT", "CHMT", "CHMF"],
+            "section": "character",
+            "base": "CHMB",
+            "paperdoll": "CHMT"
+        }
+    ],
+    [
+        21249,
+        {
+            "prefixes": ["CEMT", "CEMT", "CEMT", "CEMF"],
+            "section": "character",
+            "base": "CEMB",
+            "paperdoll": "CEMT"
+        }
+    ],
+    [
+        21250,
+        {
+            "prefixes": ["CDMT", "CDMT", "CDMT", "CDMF"],
+            "section": "character",
+            "base": "CDMB",
+            "paperdoll": "CDMT"
+        }
+    ],
+    [
+        21251,
+        {
+            "prefixes": ["CIMT", "CIMT", "CIMT", "CIMF"],
+            "section": "character",
+            "base": "CIMB",
+            "paperdoll": "CIMT"
+        }
+    ],
+    [
+        21264,
+        {
+            "prefixes": ["CHFT", "CHFT", "CHFT", "CHFF"],
+            "section": "character",
+            "base": "CHFB",
+            "paperdoll": "CHFT"
+        }
+    ],
+    [
+        21265,
+        {
+            "prefixes": ["CEFT", "CEFT", "CEFT", "CEFF"],
+            "section": "character",
+            "base": "CEFB",
+            "paperdoll": "CEFT"
+        }
+    ],
+    [
+        21266,
+        {
+            "prefixes": ["CDMT", "CDMT", "CDMT", "CDMF"],
+            "section": "character",
+            "base": "CDMB",
+            "paperdoll": "CDMT"
+        }
+    ],
+    [
+        21267,
+        {
+            "prefixes": ["CIFT", "CIFT", "CIFT", "CIFF"],
+            "section": "character",
+            "base": "CIFB",
+            "paperdoll": "CIFT"
+        }
+    ],
+    [
+        24576,
+        {
+            "prefixes": ["CHMB", "CHMB", "CHMB", "CHMC"],
+            "section": "character",
+            "paperdoll": "CHMC",
+            "splitBams": true
+        }
+    ],
+    [
+        24577,
+        {
+            "prefixes": ["CEMB", "CEMB", "CEMB", "CEMC"],
+            "section": "character",
+            "paperdoll": "CEMC",
+            "splitBams": true
+        }
+    ],
+    [
+        24578,
+        {
+            "prefixes": ["CDMB", "CDMB", "CDMB", "CDMC"],
+            "section": "character",
+            "paperdoll": "CDMC",
+            "splitBams": true
+        }
+    ],
+    [
+        24579,
+        {
+            "prefixes": ["CIMB", "CIMB", "CIMB", "CIMC"],
+            "section": "character",
+            "paperdoll": "CIMC",
+            "splitBams": true
+        }
+    ],
+    [
+        24580,
+        {
+            "prefixes": ["CDMB", "CDMB", "CDMB", "CDMC"],
+            "section": "character",
+            "paperdoll": "CGMC",
+            "splitBams": true
+        }
+    ],
+    [
+        24581,
+        {
+            "prefixes": ["CHMB", "CHMB", "CHMB", "CHMC"],
+            "section": "character",
+            "paperdoll": "COMC",
+            "splitBams": true
+        }
+    ],
+    [
+        24592,
+        {
+            "prefixes": ["CHFB", "CHFB", "CHFB", "CHFC"],
+            "section": "character",
+            "paperdoll": "CHFC",
+            "splitBams": true
+        }
+    ],
+    [
+        24593,
+        {
+            "prefixes": ["CEFB", "CEFB", "CEFB", "CEFC"],
+            "section": "character",
+            "paperdoll": "CEFC",
+            "splitBams": true
+        }
+    ],
+    [
+        24594,
+        {
+            "prefixes": ["CDMB", "CDMB", "CDMB", "CDMC"],
+            "section": "character",
+            "paperdoll": "CDMC"
+        }
+    ],
+    [
+        24595,
+        {
+            "prefixes": ["CIFB", "CIFB", "CIFB", "CIFC"],
+            "section": "character",
+            "paperdoll": "CIFC",
+            "splitBams": true
+        }
+    ],
+    [
+        24596,
+        {
+            "prefixes": ["CIFB", "CIFB", "CIFB", "CIFC"],
+            "section": "character",
+            "paperdoll": "CGFC",
+            "splitBams": true
+        }
+    ],
+    [
+        24597,
+        {
+            "prefixes": ["CHFB", "CHFB", "CHFB", "CHFC"],
+            "section": "character",
+            "paperdoll": "COFC",
+            "splitBams": true
+        }
+    ],
+    [
+        24832,
+        {
+            "prefixes": ["CHMB", "CHMB", "CHMB", "CHMF"],
+            "section": "character",
+            "paperdoll": "CHMF",
+            "splitBams": true
+        }
+    ],
+    [
+        24833,
+        {
+            "prefixes": ["CEMB", "CEMB", "CEMB", "CEMF"],
+            "section": "character",
+            "paperdoll": "CEMF",
+            "splitBams": true
+        }
+    ],
+    [
+        24834,
+        {
+            "prefixes": ["CDMB", "CDMB", "CDMB", "CDMF"],
+            "section": "character",
+            "paperdoll": "CDMF",
+            "splitBams": true
+        }
+    ],
+    [
+        24835,
+        {
+            "prefixes": ["CIMB", "CIMB", "CIMB", "CIMF"],
+            "section": "character",
+            "paperdoll": "CIMF",
+            "splitBams": true
+        }
+    ],
+    [
+        24836,
+        {
+            "prefixes": ["CDMB", "CDMB", "CDMB", "CDMF"],
+            "section": "character",
+            "paperdoll": "CGMF",
+            "splitBams": true
+        }
+    ],
+    [
+        24837,
+        {
+            "prefixes": ["CHMB", "CHMB", "CHMB", "CHMF"],
+            "section": "character",
+            "paperdoll": "COMF",
+            "splitBams": true
+        }
+    ],
+    [
+        24848,
+        {
+            "prefixes": ["CHFB", "CHFB", "CHFB", "CHFF"],
+            "section": "character",
+            "paperdoll": "CHFF",
+            "splitBams": true
+        }
+    ],
+    [
+        24849,
+        {
+            "prefixes": ["CEFB", "CEFB", "CEFB", "CEFF"],
+            "section": "character",
+            "paperdoll": "CEFF",
+            "splitBams": true
+        }
+    ],
+    [
+        24850,
+        {
+            "prefixes": ["CDMB", "CDMB", "CDMB", "CDMF"],
+            "section": "character",
+            "paperdoll": "CDMF"
+        }
+    ],
+    [
+        24851,
+        {
+            "prefixes": ["CIFB", "CIFB", "CIFB", "CIFF"],
+            "section": "character",
+            "paperdoll": "CIFF",
+            "splitBams": true
+        }
+    ],
+    [
+        24852,
+        {
+            "prefixes": ["CIFB", "CIFB", "CIFB", "CIFF"],
+            "section": "character",
+            "paperdoll": "CGFF",
+            "splitBams": true
+        }
+    ],
+    [
+        24853,
+        {
+            "prefixes": ["CHFB", "CHFB", "CHFB", "CHFF"],
+            "section": "character",
+            "paperdoll": "COFF",
+            "splitBams": true
+        }
+    ],
+    [
+        25088,
+        {
+            "prefixes": ["CHMW", "CHMW", "CHMW", "CHMW"],
+            "section": "character",
+            "paperdoll": "CHMW",
+            "splitBams": true
+        }
+    ],
+    [
+        25089,
+        {
+            "prefixes": ["CEMW", "CEMW", "CEMW", "CEMW"],
+            "section": "character",
+            "paperdoll": "CEMW",
+            "splitBams": true
+        }
+    ],
+    [
+        25090,
+        {
+            "prefixes": ["CDMW", "CDMW", "CDMW", "CDMW"],
+            "section": "character",
+            "paperdoll": "CDMW",
+            "splitBams": true
+        }
+    ],
+    [
+        25092,
+        {
+            "prefixes": ["CDMW", "CDMW", "CDMW", "CDMW"],
+            "section": "character",
+            "paperdoll": "CGMW",
+            "splitBams": true
+        }
+    ],
+    [
+        25093,
+        {
+            "prefixes": ["CHMW", "CHMW", "CHMW", "CHMW"],
+            "section": "character",
+            "paperdoll": "COMW",
+            "splitBams": true
+        }
+    ],
+    [
+        25104,
+        {
+            "prefixes": ["CHFW", "CHFW", "CHFW", "CHFW"],
+            "section": "character",
+            "paperdoll": "CHFW",
+            "splitBams": true
+        }
+    ],
+    [
+        25105,
+        {
+            "prefixes": ["CEFW", "CEFW", "CEFW", "CEFW"],
+            "section": "character",
+            "paperdoll": "CEFW",
+            "splitBams": true
+        }
+    ],
+    [
+        25106,
+        {
+            "prefixes": ["CDMW", "CDMW", "CDMW", "CDMW"],
+            "section": "character",
+            "paperdoll": "CDMW"
+        }
+    ],
+    [
+        25108,
+        {
+            "prefixes": ["CDMW", "CDMW", "CDMW", "CDMW"],
+            "section": "character",
+            "paperdoll": "CDMW"
+        }
+    ],
+    [
+        25109,
+        {
+            "prefixes": ["CHFW", "CHFW", "CHFW", "CHFW"],
+            "section": "character",
+            "paperdoll": "COFW",
+            "splitBams": true
+        }
+    ],
+    [
+        25344,
+        {
+            "prefixes": ["CHMT", "CHMT", "CHMT", "CHMF"],
+            "section": "character",
+            "base": "CHMB",
+            "paperdoll": "CHMT"
+        }
+    ],
+    [
+        25345,
+        {
+            "prefixes": ["CEMT", "CEMT", "CEMT", "CEMF"],
+            "section": "character",
+            "base": "CEMB",
+            "paperdoll": "CEMT"
+        }
+    ],
+    [
+        25346,
+        {
+            "prefixes": ["CDMT", "CDMT", "CDMT", "CDMF"],
+            "section": "character",
+            "base": "CDMB",
+            "paperdoll": "CDMT"
+        }
+    ],
+    [
+        25347,
+        {
+            "prefixes": ["CIMT", "CIMT", "CIMT", "CIMF"],
+            "section": "character",
+            "base": "CIMB",
+            "paperdoll": "CIMT"
+        }
+    ],
+    [
+        25348,
+        {
+            "prefixes": ["CDMT", "CDMT", "CDMT", "CDMF"],
+            "section": "character",
+            "base": "CDMB",
+            "paperdoll": "CGMT"
+        }
+    ],
+    [
+        25349,
+        {
+            "prefixes": ["CHMT", "CHMT", "CHMT", "CHMF"],
+            "section": "character",
+            "base": "CHMB",
+            "paperdoll": "COMT"
+        }
+    ],
+    [
+        25360,
+        {
+            "prefixes": ["CHFT", "CHFT", "CHFT", "CHFF"],
+            "section": "character",
+            "base": "CHFB",
+            "paperdoll": "CHFT"
+        }
+    ],
+    [
+        25361,
+        {
+            "prefixes": ["CEFT", "CEFT", "CEFT", "CEFF"],
+            "section": "character",
+            "base": "CEFB",
+            "paperdoll": "CEFT"
+        }
+    ],
+    [
+        25362,
+        {
+            "prefixes": ["CDMT", "CDMT", "CDMT", "CDMF"],
+            "section": "character",
+            "base": "CDMB",
+            "paperdoll": "CDMT"
+        }
+    ],
+    [
+        25363,
+        {
+            "prefixes": ["CIFT", "CIFT", "CIFT", "CIFF"],
+            "section": "character",
+            "base": "CIFB",
+            "paperdoll": "CIFT"
+        }
+    ],
+    [
+        25364,
+        {
+            "prefixes": ["CIFT", "CIFT", "CIFT", "CIFF"],
+            "section": "character",
+            "base": "CIFB",
+            "paperdoll": "CGFT"
+        }
+    ],
+    [
+        25365,
+        {
+            "prefixes": ["CHFT", "CHFT", "CHFT", "CHFF"],
+            "section": "character",
+            "base": "CHFB",
+            "paperdoll": "COFT"
+        }
+    ],
+    [
+        25600,
+        {
+            "prefixes": ["UDRZ"],
+            "section": "character_old"
+        }
+    ],
+    [
+        25601,
+        {
+            "prefixes": ["UELM"],
+            "section": "character_old"
+        }
+    ],
+    [
+        25602,
+        {
+            "prefixes": ["CMNK"],
+            "section": "character_old"
+        }
+    ],
+    [
+        25603,
+        {
+            "prefixes": ["MSKL"],
+            "section": "character_old"
+        }
+    ],
+    [
+        25604,
+        {
+            "prefixes": ["USAR"],
+            "section": "character_old"
+        }
+    ],
+    [
+        25605,
+        {
+            "prefixes": ["MDGU"],
+            "section": "character_old"
+        }
+    ],
+    [
+        25606,
+        {
+            "prefixes": ["MDGU"],
+            "section": "character_old"
+        }
+    ],
+    [
+        25856,
+        {
+            "prefixes": ["CHMM", "CHMB", "CHMB", "CHMC"],
+            "section": "character",
+            "paperdoll": "CHMM"
+        }
+    ],
+    [
+        25872,
+        {
+            "prefixes": ["CHFM", "CHFB", "CHFB", "CHFC"],
+            "section": "character",
+            "paperdoll": "CHFM"
+        }
+    ],
+    [
+        26145,
+        {
+            "prefixes": ["XHFF", "XHFF", "XHFF", "XHFF"],
+            "section": "character_old"
+        }
+    ],
+    [
+        28672,
+        {
+            "prefixes": ["MOGH"],
+            "section": "monster_old"
+        }
+    ],
+    [
+        28673,
+        {
+            "prefixes": ["MOGN"],
+            "section": "monster_old"
+        }
+    ],
+    [
+        28928,
+        {
+            "prefixes": ["MBAS"],
+            "section": "monster_old"
+        }
+    ],
+    [
+        28929,
+        {
+            "prefixes": ["MBAS"],
+            "section": "monster_old"
+        }
+    ],
+    [
+        29184,
+        {
+            "prefixes": ["MBER"],
+            "section": "monster_old"
+        }
+    ],
+    [
+        29185,
+        {
+            "prefixes": ["MBER"],
+            "section": "monster_old"
+        }
+    ],
+    [
+        29186,
+        {
+            "prefixes": ["MBER"],
+            "section": "monster_old"
+        }
+    ],
+    [
+        29187,
+        {
+            "prefixes": ["MBER"],
+            "section": "monster_old"
+        }
+    ],
+    [
+        29440,
+        {
+            "prefixes": ["MEAE"],
+            "section": "monster",
+            "splitBams": true
+        }
+    ],
+    [
+        29441,
+        {
+            "prefixes": ["MEAS"],
+            "section": "monster",
+            "splitBams": true
+        }
+    ],
+    [
+        29442,
+        {
+            "prefixes": ["MEAE"],
+            "section": "monster",
+            "splitBams": true
+        }
+    ],
+    [
+        29456,
+        {
+            "prefixes": ["MFIE"],
+            "section": "monster",
+            "splitBams": true
+        }
+    ],
+    [
+        29457,
+        {
+            "prefixes": ["MFIS"],
+            "section": "monster",
+            "splitBams": true
+        }
+    ],
+    [
+        29458,
+        {
+            "prefixes": ["MFIE"],
+            "section": "monster",
+            "splitBams": true
+        }
+    ],
+    [
+        29459,
+        {
+            "prefixes": ["MFIS"],
+            "section": "monster",
+            "splitBams": true
+        }
+    ],
+    [
+        29460,
+        {
+            "prefixes": ["MFIE"],
+            "section": "monster",
+            "splitBams": true
+        }
+    ],
+    [
+        29472,
+        {
+            "prefixes": ["MAIR"],
+            "section": "monster",
+            "splitBams": true
+        }
+    ],
+    [
+        29473,
+        {
+            "prefixes": ["MAIS"],
+            "section": "monster",
+            "splitBams": true
+        }
+    ],
+    [
+        29696,
+        {
+            "prefixes": ["MDOG"],
+            "section": "monster_old"
+        }
+    ],
+    [
+        29697,
+        {
+            "prefixes": ["MDOG"],
+            "section": "monster_old"
+        }
+    ],
+    [
+        29698,
+        {
+            "prefixes": ["MDOG"],
+            "section": "monster_old"
+        }
+    ],
+    [
+        29952,
+        {
+            "prefixes": ["MDOP"],
+            "section": "monster_old"
+        }
+    ],
+    [
+        29953,
+        {
+            "prefixes": ["MDOP"],
+            "section": "monster_old"
+        }
+    ],
+    [
+        30208,
+        {
+            "prefixes": ["METT"],
+            "section": "monster_old"
+        }
+    ],
+    [
+        30209,
+        {
+            "prefixes": ["MGHL"],
+            "section": "monster_old"
+        }
+    ],
+    [
+        30210,
+        {
+            "prefixes": ["MSPI"],
+            "section": "monster_old"
+        }
+    ],
+    [
+        30211,
+        {
+            "prefixes": ["MDOG"],
+            "section": "monster_old"
+        }
+    ],
+    [
+        30212,
+        {
+            "prefixes": ["MSPI"],
+            "section": "monster_old"
+        }
+    ],
+    [
+        30464,
+        {
+            "prefixes": ["MGHL"],
+            "section": "monster_old"
+        }
+    ],
+    [
+        30465,
+        {
+            "prefixes": ["MGHL"],
+            "section": "monster_old"
+        }
+    ],
+    [
+        30466,
+        {
+            "prefixes": ["MGHL"],
+            "section": "monster_old"
+        }
+    ],
+    [
+        30467,
+        {
+            "prefixes": ["MSHD"],
+            "section": "monster",
+            "splitBams": true
+        }
+    ],
+    [
+        30720,
+        {
+            "prefixes": ["MGIB"],
+            "section": "monster_old"
+        }
+    ],
+    [
+        30721,
+        {
+            "prefixes": ["MGIB"],
+            "section": "monster_old"
+        }
+    ],
+    [
+        30722,
+        {
+            "prefixes": ["MSLI"],
+            "section": "monster_old"
+        }
+    ],
+    [
+        30976,
+        {
+            "prefixes": ["MSLI"],
+            "section": "monster_old"
+        }
+    ],
+    [
+        30977,
+        {
+            "prefixes": ["MSLI"],
+            "section": "monster_old"
+        }
+    ],
+    [
+        30978,
+        {
+            "prefixes": ["MSLI"],
+            "section": "monster_old"
+        }
+    ],
+    [
+        30979,
+        {
+            "prefixes": ["MSLI"],
+            "section": "monster_old"
+        }
+    ],
+    [
+        30980,
+        {
+            "prefixes": ["MSLI"],
+            "section": "monster_old"
+        }
+    ],
+    [
+        31232,
+        {
+            "prefixes": ["MSPI"],
+            "section": "monster_old"
+        }
+    ],
+    [
+        31233,
+        {
+            "prefixes": ["MSPI"],
+            "section": "monster_old"
+        }
+    ],
+    [
+        31234,
+        {
+            "prefixes": ["MSPI"],
+            "section": "monster_old"
+        }
+    ],
+    [
+        31235,
+        {
+            "prefixes": ["MSPI"],
+            "section": "monster_old"
+        }
+    ],
+    [
+        31236,
+        {
+            "prefixes": ["MSPI"],
+            "section": "monster_old"
+        }
+    ],
+    [
+        31488,
+        {
+            "prefixes": ["MWLF"],
+            "section": "monster_old"
+        }
+    ],
+    [
+        31489,
+        {
+            "prefixes": ["MWLF"],
+            "section": "monster_old"
+        }
+    ],
+    [
+        31490,
+        {
+            "prefixes": ["MWLF"],
+            "section": "monster_old"
+        }
+    ],
+    [
+        31491,
+        {
+            "prefixes": ["MWLF"],
+            "section": "monster_old"
+        }
+    ],
+    [
+        31492,
+        {
+            "prefixes": ["MWLF"],
+            "section": "monster_old"
+        }
+    ],
+    [
+        31493,
+        {
+            "prefixes": ["MWLF"],
+            "section": "monster_old"
+        }
+    ],
+    [
+        31494,
+        {
+            "prefixes": ["MWLS"],
+            "section": "monster_old"
+        }
+    ],
+    [
+        31744,
+        {
+            "prefixes": ["MXVT"],
+            "section": "monster_old"
+        }
+    ],
+    [
+        31745,
+        {
+            "prefixes": ["MTAS"],
+            "section": "monster_old"
+        }
+    ],
+    [
+        32000,
+        {
+            "prefixes": ["MZOM"],
+            "section": "monster_old"
+        }
+    ],
+    [
+        32001,
+        {
+            "prefixes": ["NSLF"],
+            "section": "monster_old"
+        }
+    ],
+    [
+        32002,
+        {
+            "prefixes": ["ACHB"],
+            "section": "monster_old"
+        }
+    ],
+    [
+        32003,
+        {
+            "prefixes": ["ACHW"],
+            "section": "monster_old"
+        }
+    ],
+    [
+        32004,
+        {
+            "prefixes": ["NPRF"],
+            "section": "monster_old"
+        }
+    ],
+    [
+        32005,
+        {
+            "prefixes": ["NNMF"],
+            "section": "monster_old"
+        }
+    ],
+    [
+        32006,
+        {
+            "prefixes": ["NNWF"],
+            "section": "monster_old"
+        }
+    ],
+    [
+        32007,
+        {
+            "prefixes": ["NSMF"],
+            "section": "monster_old"
+        }
+    ],
+    [
+        32008,
+        {
+            "prefixes": ["NSWF"],
+            "section": "monster_old"
+        }
+    ],
+    [
+        32256,
+        {
+            "prefixes": ["MWER"],
+            "section": "monster_old"
+        }
+    ],
+    [
+        32257,
+        {
+            "prefixes": ["MGWE"],
+            "section": "monster_old"
+        }
+    ],
+    [
+        32512,
+        {
+            "prefixes": ["MTRO"],
+            "section": "monster",
+            "splitBams": true
+        }
+    ],
+    [
+        32513,
+        {
+            "prefixes": ["MMIN"],
+            "section": "monster",
+            "splitBams": true
+        }
+    ],
+    [
+        32514,
+        {
+            "prefixes": ["MBEH"],
+            "section": "monster",
+            "splitBams": true
+        }
+    ],
+    [
+        32515,
+        {
+            "prefixes": ["MIMP"],
+            "section": "monster",
+            "splitBams": true
+        }
+    ],
+    [
+        32516,
+        {
+            "prefixes": ["MIGO"],
+            "section": "monster",
+            "splitBams": true
+        }
+    ],
+    [
+        32517,
+        {
+            "prefixes": ["MDJI"],
+            "section": "monster",
+            "splitBams": true
+        }
+    ],
+    [
+        32518,
+        {
+            "prefixes": ["MDJL"],
+            "section": "monster",
+            "splitBams": true
+        }
+    ],
+    [
+        32519,
+        {
+            "prefixes": ["MGLC"],
+            "section": "monster",
+            "splitBams": true
+        }
+    ],
+    [
+        32520,
+        {
+            "prefixes": ["MOTY"],
+            "section": "monster",
+            "splitBams": true
+        }
+    ],
+    [
+        32521,
+        {
+            "prefixes": ["MSAH"],
+            "section": "monster",
+            "splitBams": true
+        }
+    ],
+    [
+        32522,
+        {
+            "prefixes": ["MGCP"],
+            "section": "monster",
+            "splitBams": true
+        }
+    ],
+    [
+        32523,
+        {
+            "prefixes": ["MGCL"],
+            "section": "monster",
+            "splitBams": true
+        }
+    ],
+    [
+        32524,
+        {
+            "prefixes": ["MKUO"],
+            "section": "monster",
+            "splitBams": true
+        }
+    ],
+    [
+        32525,
+        {
+            "prefixes": ["MLIC"],
+            "section": "monster",
+            "splitBams": true
+        }
+    ],
+    [
+        32526,
+        {
+            "prefixes": ["MDLI"],
+            "section": "monster",
+            "splitBams": true
+        }
+    ],
+    [
+        32527,
+        {
+            "prefixes": ["MTRS"],
+            "section": "monster",
+            "splitBams": true
+        }
+    ],
+    [
+        32528,
+        {
+            "prefixes": ["MRAK"],
+            "section": "monster",
+            "splitBams": true
+        }
+    ],
+    [
+        32529,
+        {
+            "prefixes": ["MUMB"],
+            "section": "monster",
+            "splitBams": true
+        }
+    ],
+    [
+        32530,
+        {
+            "prefixes": ["MVAM"],
+            "section": "monster",
+            "splitBams": true
+        }
+    ],
+    [
+        32531,
+        {
+            "prefixes": ["MSNK"],
+            "section": "monster",
+            "splitBams": true
+        }
+    ],
+    [
+        32532,
+        {
+            "prefixes": ["MGIT"],
+            "section": "monster",
+            "splitBams": true
+        }
+    ],
+    [
+        32533,
+        {
+            "prefixes": ["MBES"],
+            "section": "monster",
+            "splitBams": true
+        }
+    ],
+    [
+        32534,
+        {
+            "prefixes": ["AMOO"],
+            "section": "monster",
+            "splitBams": true
+        }
+    ],
+    [
+        32535,
+        {
+            "prefixes": ["ARAB"],
+            "section": "monster",
+            "splitBams": true
+        }
+    ],
+    [
+        32536,
+        {
+            "prefixes": ["ADER"],
+            "section": "monster",
+            "splitBams": true
+        }
+    ],
+    [
+        32537,
+        {
+            "prefixes": ["MDSW"],
+            "section": "monster",
+            "splitBams": true
+        }
+    ],
+    [
+        32544,
+        {
+            "prefixes": ["AGRO"],
+            "section": "monster",
+            "splitBams": true
+        }
+    ],
+    [
+        32545,
+        {
+            "prefixes": ["APHE"],
+            "section": "monster",
+            "splitBams": true
+        }
+    ],
+    [
+        32546,
+        {
+            "prefixes": ["MVAF"],
+            "section": "monster",
+            "splitBams": true
+        }
+    ],
+    [
+        32547,
+        {
+            "prefixes": ["MSAT"],
+            "section": "monster",
+            "splitBams": true
+        }
+    ],
+    [
+        32548,
+        {
+            "prefixes": ["NPIR"],
+            "section": "monster",
+            "splitBams": true
+        }
+    ],
+    [
+        32551,
+        {
+            "prefixes": ["MDRO"],
+            "section": "monster",
+            "splitBams": true
+        }
+    ],
+    [
+        32552,
+        {
+            "prefixes": ["MKUL"],
+            "section": "monster",
+            "splitBams": true
+        }
+    ],
+    [
+        32553,
+        {
+            "prefixes": ["MFDR"],
+            "section": "monster",
+            "splitBams": true
+        }
+    ],
+    [
+        32554,
+        {
+            "prefixes": ["NSAI"],
+            "section": "monster",
+            "splitBams": true
+        }
+    ],
+    [
+        32555,
+        {
+            "prefixes": ["MMAX"],
+            "section": "monster"
+        }
+    ],
+    [
+        32556,
+        {
+            "prefixes": ["NSOL"],
+            "section": "monster",
+            "splitBams": true
+        }
+    ],
+    [
+        32557,
+        {
+            "prefixes": ["MWFM"],
+            "section": "monster",
+            "splitBams": true
+        }
+    ],
+    [
+        32558,
+        {
+            "prefixes": ["MRAV"],
+            "section": "monster",
+            "splitBams": true
+        }
+    ],
+    [
+        32559,
+        {
+            "prefixes": ["MSPS"],
+            "section": "monster",
+            "splitBams": true
+        }
+    ],
+    [
+        32560,
+        {
+            "prefixes": ["NBOH"],
+            "section": "monster",
+            "splitBams": true
+        }
+    ],
+    [
+        32561,
+        {
+            "prefixes": ["NELL"],
+            "section": "monster",
+            "splitBams": true
+        }
+    ],
+    [
+        32562,
+        {
+            "prefixes": ["MSLY"],
+            "section": "monster",
+            "splitBams": true
+        }
+    ],
+    [
+        32563,
+        {
+            "prefixes": ["MKUR"],
+            "section": "monster"
+        }
+    ],
+    [
+        32564,
+        {
+            "prefixes": ["MDOC"],
+            "section": "monster"
+        }
+    ],
+    [
+        32565,
+        {
+            "prefixes": ["MMIS"],
+            "section": "monster",
+            "splitBams": true
+        }
+    ],
+    [
+        32566,
+        {
+            "prefixes": ["NSHD"],
+            "section": "monster",
+            "splitBams": true
+        }
+    ],
+    [
+        32567,
+        {
+            "prefixes": ["NIRE"],
+            "section": "monster",
+            "splitBams": true
+        }
+    ],
+    [
+        32568,
+        {
+            "prefixes": ["MEYE"],
+            "section": "monster"
+        }
+    ],
+    [
+        32569,
+        {
+            "prefixes": ["MMST"],
+            "section": "monster"
+        }
+    ],
+    [
+        32570,
+        {
+            "prefixes": ["NIRO"],
+            "section": "monster",
+            "splitBams": true
+        }
+    ],
+    [
+        32571,
+        {
+            "prefixes": ["MSOG"],
+            "section": "monster",
+            "splitBams": true
+        }
+    ],
+    [
+        32572,
+        {
+            "prefixes": ["MASG"],
+            "section": "monster",
+            "splitBams": true
+        }
+    ],
+    [
+        32573,
+        {
+            "prefixes": ["MMEL"],
+            "section": "monster"
+        }
+    ],
+    [
+        32574,
+        {
+            "prefixes": ["MFIG"],
+            "section": "monster",
+            "splitBams": true
+        }
+    ],
+    [
+        32575,
+        {
+            "prefixes": ["MFIG"],
+            "section": "monster",
+            "splitBams": true
+        }
+    ],
+    [
+        32576,
+        {
+            "prefixes": ["MGLM"],
+            "section": "monster",
+            "splitBams": true
+        }
+    ],
+    [
+        32577,
+        {
+            "prefixes": ["MDJL"],
+            "section": "monster",
+            "splitBams": true
+        }
+    ],
+    [
+        32578,
+        {
+            "prefixes": ["NIRO"],
+            "section": "monster",
+            "splitBams": true
+        }
+    ],
+    [
+        32579,
+        {
+            "prefixes": ["MOTY"],
+            "section": "monster",
+            "splitBams": true
+        }
+    ],
+    [
+        32580,
+        {
+            "prefixes": ["NELW"],
+            "section": "monster"
+        }
+    ],
+    [
+        32581,
+        {
+            "prefixes": ["MSAI"],
+            "section": "monster"
+        }
+    ],
+    [
+        32582,
+        {
+            "prefixes": ["MBEG"],
+            "section": "monster"
+        }
+    ],
+    [
+        32583,
+        {
+            "prefixes": ["MFI2"],
+            "section": "monster"
+        }
+    ],
+    [
+        32584,
+        {
+            "prefixes": ["MSOF"],
+            "section": "monster",
+            "splitBams": true
+        }
+    ],
+    [
+        32585,
+        {
+            "prefixes": ["MDMF"],
+            "section": "monster",
+            "splitBams": true
+        }
+    ],
+    [
+        32586,
+        {
+            "prefixes": ["MDAS"],
+            "section": "monster",
+            "splitBams": true
+        }
+    ],
+    [
+        32587,
+        {
+            "prefixes": ["MDAF"],
+            "section": "monster",
+            "splitBams": true
+        }
+    ],
+    [
+        32588,
+        {
+            "prefixes": ["MPLN"],
+            "section": "monster",
+            "splitBams": true
+        }
+    ],
+    [
+        32589,
+        {
+            "prefixes": ["MPLF"],
+            "section": "monster",
+            "splitBams": true
+        }
+    ],
+    [
+        32590,
+        {
+            "prefixes": ["MDVM"],
+            "section": "monster",
+            "splitBams": true
+        }
+    ],
+    [
+        32591,
+        {
+            "prefixes": ["MDVF"],
+            "section": "monster",
+            "splitBams": true
+        }
+    ],
+    [
+        32592,
+        {
+            "prefixes": ["MMST"],
+            "section": "monster"
+        }
+    ],
+    [
+        32593,
+        {
+            "prefixes": ["MMST"],
+            "section": "monster"
+        }
+    ],
+    [
+        32594,
+        {
+            "prefixes": ["NSAI"],
+            "section": "monster",
+            "splitBams": true
+        }
+    ],
+    [
+        32595,
+        {
+            "prefixes": ["NSAI"],
+            "section": "monster",
+            "splitBams": true
+        }
+    ],
+    [
+        32596,
+        {
+            "prefixes": ["NSAI"],
+            "section": "monster",
+            "splitBams": true
+        }
+    ],
+    [
+        32597,
+        {
+            "prefixes": ["NSOL"],
+            "section": "monster",
+            "splitBams": true
+        }
+    ],
+    [
+        32598,
+        {
+            "prefixes": ["MWIL"],
+            "section": "monster"
+        }
+    ],
+    [
+        32599,
+        {
+            "prefixes": ["MWIS"],
+            "section": "monster"
+        }
+    ],
+    [
+        32600,
+        {
+            "prefixes": ["MABB"],
+            "section": "monster"
+        }
+    ],
+    [
+        32601,
+        {
+            "prefixes": ["MABG"],
+            "section": "monster"
+        }
+    ],
+    [
+        32602,
+        {
+            "prefixes": ["MABR"],
+            "section": "monster"
+        }
+    ],
+    [
+        32603,
+        {
+            "prefixes": ["MABR"],
+            "section": "monster"
+        }
+    ],
+    [
+        32604,
+        {
+            "prefixes": ["MHAG"],
+            "section": "monster"
+        }
+    ],
+    [
+        32605,
+        {
+            "prefixes": ["MHAG"],
+            "section": "monster"
+        }
+    ],
+    [
+        32606,
+        {
+            "prefixes": ["MHAG"],
+            "section": "monster"
+        }
+    ],
+    [
+        32607,
+        {
+            "prefixes": ["MHAN"],
+            "section": "monster"
+        }
+    ],
+    [
+        32608,
+        {
+            "prefixes": ["MSNK"],
+            "section": "monster",
+            "splitBams": true
+        }
+    ],
+    [
+        32609,
+        {
+            "prefixes": ["MDRJ"],
+            "section": "monster"
+        }
+    ],
+    [
+        32610,
+        {
+            "prefixes": ["MDRJ"],
+            "section": "monster"
+        }
+    ],
+    [
+        32768,
+        {
+            "prefixes": ["MGNL"],
+            "section": "monster_layered",
+            "overlays": ["S", "H"]
+        }
+    ],
+    [
+        33024,
+        {
+            "prefixes": ["MHOB"],
+            "section": "monster_layered",
+            "overlays": ["S", "B"]
+        }
+    ],
+    [
+        33280,
+        {
+            "prefixes": ["MKOB"],
+            "section": "monster_layered",
+            "overlays": ["S", "B"]
+        }
+    ],
+    [
+        36864,
+        {
+            "prefixes": ["MOGR"],
+            "section": "monster_large"
+        }
+    ],
+    [
+        40960,
+        {
+            "prefixes": ["MWYV"],
+            "section": "monster_large16"
+        }
+    ],
+    [
+        41216,
+        {
+            "prefixes": ["MCAR"],
+            "section": "monster_large16"
+        }
+    ],
+    [
+        41472,
+        {
+            "prefixes": ["MWYV"],
+            "section": "monster_large16"
+        }
+    ],
+    [
+        41473,
+        {
+            "prefixes": ["MCEN"],
+            "section": "monster_large16"
+        }
+    ],
+    [
+        41474,
+        {
+            "prefixes": ["MTUN"],
+            "section": "monster_large16"
+        }
+    ],
+    [
+        45056,
+        {
+            "prefixes": ["ACOW"],
+            "section": "ambient_static"
+        }
+    ],
+    [
+        45312,
+        {
+            "prefixes": ["AHRS"],
+            "section": "ambient_static"
+        }
+    ],
+    [
+        45568,
+        {
+            "prefixes": ["NBEGL"],
+            "section": "ambient_static"
+        }
+    ],
+    [
+        45584,
+        {
+            "prefixes": ["NPROL"],
+            "section": "ambient_static"
+        }
+    ],
+    [
+        45824,
+        {
+            "prefixes": ["NBOYL"],
+            "section": "ambient_static"
+        }
+    ],
+    [
+        45840,
+        {
+            "prefixes": ["NGRLL"],
+            "section": "ambient_static"
+        }
+    ],
+    [
+        46080,
+        {
+            "prefixes": ["NFAML"],
+            "section": "ambient_static"
+        }
+    ],
+    [
+        46096,
+        {
+            "prefixes": ["NFAWL"],
+            "section": "ambient_static"
+        }
+    ],
+    [
+        46336,
+        {
+            "prefixes": ["NSIML"],
+            "section": "ambient_static"
+        }
+    ],
+    [
+        46352,
+        {
+            "prefixes": ["NSIWL"],
+            "section": "ambient_static"
+        }
+    ],
+    [
+        46592,
+        {
+            "prefixes": ["NNOML"],
+            "section": "ambient_static"
+        }
+    ],
+    [
+        46608,
+        {
+            "prefixes": ["NNOWL"],
+            "section": "ambient_static"
+        }
+    ],
+    [
+        46848,
+        {
+            "prefixes": ["NSLVL"],
+            "section": "ambient_static"
+        }
+    ],
+    [
+        49152,
+        {
+            "prefixes": ["ABAT"],
+            "section": "ambient"
+        }
+    ],
+    [
+        49408,
+        {
+            "prefixes": ["ACAT"],
+            "section": "ambient"
+        }
+    ],
+    [
+        49664,
+        {
+            "prefixes": ["ACHK"],
+            "section": "ambient"
+        }
+    ],
+    [
+        49920,
+        {
+            "prefixes": ["ARAT"],
+            "section": "ambient"
+        }
+    ],
+    [
+        50176,
+        {
+            "prefixes": ["ASQU"],
+            "section": "ambient"
+        }
+    ],
+    [
+        50432,
+        {
+            "prefixes": ["ABAT"],
+            "section": "ambient"
+        }
+    ],
+    [
+        50688,
+        {
+            "prefixes": ["NBEGH"],
+            "section": "ambient"
+        }
+    ],
+    [
+        50704,
+        {
+            "prefixes": ["NPROH"],
+            "section": "ambient"
+        }
+    ],
+    [
+        50944,
+        {
+            "prefixes": ["NBOYH"],
+            "section": "ambient"
+        }
+    ],
+    [
+        50960,
+        {
+            "prefixes": ["NGRLH"],
+            "section": "ambient"
+        }
+    ],
+    [
+        51200,
+        {
+            "prefixes": ["NFAMH"],
+            "section": "ambient"
+        }
+    ],
+    [
+        51216,
+        {
+            "prefixes": ["NFAWH"],
+            "section": "ambient"
+        }
+    ],
+    [
+        51456,
+        {
+            "prefixes": ["NSIMH"],
+            "section": "ambient"
+        }
+    ],
+    [
+        51472,
+        {
+            "prefixes": ["NSIWH"],
+            "section": "ambient"
+        }
+    ],
+    [
+        51712,
+        {
+            "prefixes": ["NNOMH"],
+            "section": "ambient"
+        }
+    ],
+    [
+        51728,
+        {
+            "prefixes": ["NNOWH"],
+            "section": "ambient"
+        }
+    ],
+    [
+        51968,
+        {
+            "prefixes": ["NSLVH"],
+            "section": "ambient"
+        }
+    ],
+    [
+        52224,
+        {
+            "prefixes": ["MKG1"],
+            "section": "ambient"
+        }
+    ],
+    [
+        52225,
+        {
+            "prefixes": ["MKG2"],
+            "section": "ambient"
+        }
+    ],
+    [
+        52226,
+        {
+            "prefixes": ["MKG3"],
+            "section": "ambient"
+        }
+    ],
+    [
+        52228,
+        {
+            "prefixes": ["ARAT"],
+            "section": "ambient"
+        }
+    ],
+    [
+        53248,
+        {
+            "prefixes": ["AEAGG1"],
+            "section": "flying"
+        }
+    ],
+    [
+        53504,
+        {
+            "prefixes": ["AGULG1"],
+            "section": "flying"
+        }
+    ],
+    [
+        53760,
+        {
+            "prefixes": ["AVULG1"],
+            "section": "flying"
+        }
+    ],
+    [
+        54016,
+        {
+            "prefixes": ["ABIRG1"],
+            "section": "flying"
+        }
+    ],
+    [
+        54272,
+        {
+            "prefixes": ["ABIRG1"],
+            "section": "flying"
+        }
+    ],
+    [
+        57344,
+        {
+            "prefixes": ["MCYC"],
+            "section": "monster_icewind"
+        }
+    ],
+    [
+        57360,
+        {
+            "prefixes": ["METN"],
+            "section": "monster_icewind"
+        }
+    ],
+    [
+        57376,
+        {
+            "prefixes": ["MTAN"],
+            "section": "monster_icewind"
+        }
+    ],
+    [
+        57408,
+        {
+            "prefixes": ["MHIS"],
+            "section": "monster_icewind"
+        }
+    ],
+    [
+        57424,
+        {
+            "prefixes": ["MLER"],
+            "section": "monster_icewind"
+        }
+    ],
+    [
+        57440,
+        {
+            "prefixes": ["MLIC"],
+            "section": "monster_icewind"
+        }
+    ],
+    [
+        57456,
+        {
+            "prefixes": ["MMIN"],
+            "section": "monster_icewind"
+        }
+    ],
+    [
+        57472,
+        {
+            "prefixes": ["MMUM"],
+            "section": "monster_icewind"
+        }
+    ],
+    [
+        57488,
+        {
+            "prefixes": ["MTAN"],
+            "section": "monster_icewind"
+        }
+    ],
+    [
+        57504,
+        {
+            "prefixes": ["MTIC"],
+            "section": "monster_icewind"
+        }
+    ],
+    [
+        57520,
+        {
+            "prefixes": ["MTRO"],
+            "section": "monster_icewind"
+        }
+    ],
+    [
+        57536,
+        {
+            "prefixes": ["MTSN"],
+            "section": "monster_icewind"
+        }
+    ],
+    [
+        57552,
+        {
+            "prefixes": ["MUMB"],
+            "section": "monster_icewind"
+        }
+    ],
+    [
+        57568,
+        {
+            "prefixes": ["MCOR"],
+            "section": "monster_icewind"
+        }
+    ],
+    [
+        57584,
+        {
+            "prefixes": ["MGIC"],
+            "section": "monster_icewind"
+        }
+    ],
+    [
+        57585,
+        {
+            "prefixes": ["MGLA"],
+            "section": "monster_icewind"
+        }
+    ],
+    [
+        57586,
+        {
+            "prefixes": ["MWAV"],
+            "section": "monster_icewind"
+        }
+    ],
+    [
+        57856,
+        {
+            "prefixes": ["MBET"],
+            "section": "monster_icewind"
+        }
+    ],
+    [
+        57872,
+        {
+            "prefixes": ["MBFI"],
+            "section": "monster_icewind"
+        }
+    ],
+    [
+        57888,
+        {
+            "prefixes": ["MBBM"],
+            "section": "monster_icewind"
+        }
+    ],
+    [
+        57904,
+        {
+            "prefixes": ["MBRH"],
+            "section": "monster_icewind"
+        }
+    ],
+    [
+        57920,
+        {
+            "prefixes": ["MANI"],
+            "section": "monster_icewind"
+        }
+    ],
+    [
+        57921,
+        {
+            "prefixes": ["MAN2"],
+            "section": "monster_icewind"
+        }
+    ],
+    [
+        57922,
+        {
+            "prefixes": ["MAN3"],
+            "section": "monster_icewind"
+        }
+    ],
+    [
+        57923,
+        {
+            "prefixes": ["MARU"],
+            "section": "monster_icewind"
+        }
+    ],
+    [
+        57924,
+        {
+            "prefixes": ["MBA1"],
+            "section": "monster_icewind"
+        }
+    ],
+    [
+        57925,
+        {
+            "prefixes": ["MBA2"],
+            "section": "monster_icewind"
+        }
+    ],
+    [
+        57926,
+        {
+            "prefixes": ["MBA3"],
+            "section": "monster_icewind"
+        }
+    ],
+    [
+        57927,
+        {
+            "prefixes": ["MBA4"],
+            "section": "monster_icewind"
+        }
+    ],
+    [
+        57928,
+        {
+            "prefixes": ["MBA5"],
+            "section": "monster_icewind"
+        }
+    ],
+    [
+        57929,
+        {
+            "prefixes": ["MBA6"],
+            "section": "monster_icewind"
+        }
+    ],
+    [
+        57930,
+        {
+            "prefixes": ["MBAI"],
+            "section": "monster_icewind"
+        }
+    ],
+    [
+        57931,
+        {
+            "prefixes": ["MELE"],
+            "section": "monster_icewind"
+        }
+    ],
+    [
+        57932,
+        {
+            "prefixes": ["MELF"],
+            "section": "monster_icewind"
+        }
+    ],
+    [
+        57933,
+        {
+            "prefixes": ["MELW"],
+            "section": "monster_icewind"
+        }
+    ],
+    [
+        57934,
+        {
+            "prefixes": ["MGFI"],
+            "section": "monster_icewind"
+        }
+    ],
+    [
+        57935,
+        {
+            "prefixes": ["MGFR"],
+            "section": "monster_icewind"
+        }
+    ],
+    [
+        57936,
+        {
+            "prefixes": ["MGIR"],
+            "section": "monster_icewind"
+        }
+    ],
+    [
+        57937,
+        {
+            "prefixes": ["MGVE"],
+            "section": "monster_icewind"
+        }
+    ],
+    [
+        57938,
+        {
+            "prefixes": ["MHAR"],
+            "section": "monster_icewind"
+        }
+    ],
+    [
+        57939,
+        {
+            "prefixes": ["MREM"],
+            "section": "monster_icewind"
+        }
+    ],
+    [
+        57940,
+        {
+            "prefixes": ["MSCR"],
+            "section": "monster_icewind"
+        }
+    ],
+    [
+        57941,
+        {
+            "prefixes": ["MSEE"],
+            "section": "monster_icewind"
+        }
+    ],
+    [
+        57945,
+        {
+            "prefixes": ["MSVI"],
+            "section": "monster_icewind"
+        }
+    ],
+    [
+        57946,
+        {
+            "prefixes": ["MSV2"],
+            "section": "monster_icewind"
+        }
+    ],
+    [
+        57947,
+        {
+            "prefixes": ["MUM2"],
+            "section": "monster_icewind"
+        }
+    ],
+    [
+        57948,
+        {
+            "prefixes": ["MTA2"],
+            "section": "monster_icewind"
+        }
+    ],
+    [
+        57949,
+        {
+            "prefixes": ["MYET"],
+            "section": "monster_icewind"
+        }
+    ],
+    [
+        57950,
+        {
+            "prefixes": ["MWI4"],
+            "section": "monster_icewind"
+        }
+    ],
+    [
+        57951,
+        {
+            "prefixes": ["MDRD"],
+            "section": "monster_icewind"
+        }
+    ],
+    [
+        57952,
+        {
+            "prefixes": ["MCRD"],
+            "section": "monster_icewind"
+        }
+    ],
+    [
+        57953,
+        {
+            "prefixes": ["MSAH"],
+            "section": "monster_icewind"
+        }
+    ],
+    [
+        57954,
+        {
+            "prefixes": ["MSAT"],
+            "section": "monster_icewind"
+        }
+    ],
+    [
+        57955,
+        {
+            "prefixes": ["MSV3"],
+            "section": "monster_icewind"
+        }
+    ],
+    [
+        57956,
+        {
+            "prefixes": ["MSV4"],
+            "section": "monster_icewind"
+        }
+    ],
+    [
+        57957,
+        {
+            "prefixes": ["MBOA"],
+            "section": "monster_icewind"
+        }
+    ],
+    [
+        57958,
+        {
+            "prefixes": ["MBU2"],
+            "section": "monster_icewind"
+        }
+    ],
+    [
+        57959,
+        {
+            "prefixes": ["MBUG"],
+            "section": "monster_icewind"
+        }
+    ],
+    [
+        57962,
+        {
+            "prefixes": ["MDH2"],
+            "section": "monster_icewind"
+        }
+    ],
+    [
+        57963,
+        {
+            "prefixes": ["MDTR"],
+            "section": "monster_icewind"
+        }
+    ],
+    [
+        57965,
+        {
+            "prefixes": ["MFE2"],
+            "section": "monster_icewind"
+        }
+    ],
+    [
+        57966,
+        {
+            "prefixes": ["MFEY"],
+            "section": "monster_icewind"
+        }
+    ],
+    [
+        57967,
+        {
+            "prefixes": ["MGFO"],
+            "section": "monster_icewind"
+        }
+    ],
+    [
+        57968,
+        {
+            "prefixes": ["MGO5"],
+            "section": "monster_icewind"
+        }
+    ],
+    [
+        57969,
+        {
+            "prefixes": ["MGOC"],
+            "section": "monster_icewind"
+        }
+    ],
+    [
+        57970,
+        {
+            "prefixes": ["MGWO"],
+            "section": "monster_icewind"
+        }
+    ],
+    [
+        57971,
+        {
+            "prefixes": ["MGW2"],
+            "section": "monster_icewind"
+        }
+    ],
+    [
+        57972,
+        {
+            "prefixes": ["MHOH"],
+            "section": "monster_icewind"
+        }
+    ],
+    [
+        57974,
+        {
+            "prefixes": ["MLEM"],
+            "section": "monster_icewind"
+        }
+    ],
+    [
+        57977,
+        {
+            "prefixes": ["MNOS"],
+            "section": "monster_icewind"
+        }
+    ],
+    [
+        57981,
+        {
+            "prefixes": ["MWEB"],
+            "section": "monster_icewind"
+        }
+    ],
+    [
+        57982,
+        {
+            "prefixes": ["MWRA"],
+            "section": "monster_icewind"
+        }
+    ],
+    [
+        57983,
+        {
+            "prefixes": ["MBOA"],
+            "section": "monster_icewind"
+        }
+    ],
+    [
+        57984,
+        {
+            "prefixes": ["MWOR"],
+            "section": "monster_icewind"
+        }
+    ],
+    [
+        57985,
+        {
+            "prefixes": ["MYUH"],
+            "section": "monster_icewind"
+        }
+    ],
+    [
+        57986,
+        {
+            "prefixes": ["MDRF"],
+            "section": "monster_icewind"
+        }
+    ],
+    [
+        57987,
+        {
+            "prefixes": ["MDRM"],
+            "section": "monster_icewind"
+        }
+    ],
+    [
+        57992,
+        {
+            "prefixes": ["MGWO"],
+            "section": "monster_icewind"
+        }
+    ],
+    [
+        57993,
+        {
+            "prefixes": ["MGW2"],
+            "section": "monster_icewind"
+        }
+    ],
+    [
+        57994,
+        {
+            "prefixes": ["MTRO"],
+            "section": "monster_icewind"
+        }
+    ],
+    [
+        57995,
+        {
+            "prefixes": ["MABW"],
+            "section": "monster_icewind"
+        }
+    ],
+    [
+        57996,
+        {
+            "prefixes": ["MWD2"],
+            "section": "monster_icewind"
+        }
+    ],
+    [
+        57997,
+        {
+            "prefixes": ["MWD2"],
+            "section": "monster_icewind"
+        }
+    ],
+    [
+        57998,
+        {
+            "prefixes": ["MWD2"],
+            "section": "monster_icewind"
+        }
+    ],
+    [
+        57999,
+        {
+            "prefixes": ["MDRD"],
+            "section": "monster_icewind"
+        }
+    ],
+    [
+        58000,
+        {
+            "prefixes": ["MDH2"],
+            "section": "monster_icewind"
+        }
+    ],
+    [
+        58001,
+        {
+            "prefixes": ["MBU2"],
+            "section": "monster_icewind"
+        }
+    ],
+    [
+        58002,
+        {
+            "prefixes": ["METN"],
+            "section": "monster_icewind"
+        }
+    ],
+    [
+        58003,
+        {
+            "prefixes": ["MGHI"],
+            "section": "monster_icewind"
+        }
+    ],
+    [
+        58004,
+        {
+            "prefixes": ["MBON"],
+            "section": "monster_icewind"
+        }
+    ],
+    [
+        58112,
+        {
+            "prefixes": ["MGHO"],
+            "section": "monster_icewind"
+        }
+    ],
+    [
+        58128,
+        {
+            "prefixes": ["MGH2"],
+            "section": "monster_icewind"
+        }
+    ],
+    [
+        58144,
+        {
+            "prefixes": ["MGH3"],
+            "section": "monster_icewind"
+        }
+    ],
+    [
+        58368,
+        {
+            "prefixes": ["MGO1"],
+            "section": "monster_icewind"
+        }
+    ],
+    [
+        58384,
+        {
+            "prefixes": ["MGO2"],
+            "section": "monster_icewind"
+        }
+    ],
+    [
+        58400,
+        {
+            "prefixes": ["MGO3"],
+            "section": "monster_icewind"
+        }
+    ],
+    [
+        58416,
+        {
+            "prefixes": ["MGO4"],
+            "section": "monster_icewind"
+        }
+    ],
+    [
+        58432,
+        {
+            "prefixes": ["MGO6"],
+            "section": "monster_icewind"
+        }
+    ],
+    [
+        58433,
+        {
+            "prefixes": ["MGO7"],
+            "section": "monster_icewind"
+        }
+    ],
+    [
+        58434,
+        {
+            "prefixes": ["MGO8"],
+            "section": "monster_icewind"
+        }
+    ],
+    [
+        58435,
+        {
+            "prefixes": ["MGO9"],
+            "section": "monster_icewind"
+        }
+    ],
+    [
+        58436,
+        {
+            "prefixes": ["MGO10"],
+            "section": "monster_icewind"
+        }
+    ],
+    [
+        58624,
+        {
+            "prefixes": ["MLIZ"],
+            "section": "monster_icewind"
+        }
+    ],
+    [
+        58640,
+        {
+            "prefixes": ["MLI2"],
+            "section": "monster_icewind"
+        }
+    ],
+    [
+        58656,
+        {
+            "prefixes": ["MLI3"],
+            "section": "monster_icewind"
+        }
+    ],
+    [
+        58880,
+        {
+            "prefixes": ["MMYC"],
+            "section": "monster_icewind"
+        }
+    ],
+    [
+        58896,
+        {
+            "prefixes": ["MMY2"],
+            "section": "monster_icewind"
+        }
+    ],
+    [
+        59136,
+        {
+            "prefixes": ["MNO1"],
+            "section": "monster_icewind"
+        }
+    ],
+    [
+        59152,
+        {
+            "prefixes": ["MNO2"],
+            "section": "monster_icewind"
+        }
+    ],
+    [
+        59168,
+        {
+            "prefixes": ["MNO3"],
+            "section": "monster_icewind"
+        }
+    ],
+    [
+        59392,
+        {
+            "prefixes": ["MOR1"],
+            "section": "monster_icewind"
+        }
+    ],
+    [
+        59408,
+        {
+            "prefixes": ["MOR2"],
+            "section": "monster_icewind"
+        }
+    ],
+    [
+        59424,
+        {
+            "prefixes": ["MOR3"],
+            "section": "monster_icewind"
+        }
+    ],
+    [
+        59440,
+        {
+            "prefixes": ["MOR4"],
+            "section": "monster_icewind"
+        }
+    ],
+    [
+        59456,
+        {
+            "prefixes": ["MOR5"],
+            "section": "monster_icewind"
+        }
+    ],
+    [
+        59648,
+        {
+            "prefixes": ["MSAL"],
+            "section": "monster_icewind"
+        }
+    ],
+    [
+        59664,
+        {
+            "prefixes": ["MSA2"],
+            "section": "monster_icewind"
+        }
+    ],
+    [
+        59904,
+        {
+            "prefixes": ["MSHR"],
+            "section": "monster_icewind"
+        }
+    ],
+    [
+        59920,
+        {
+            "prefixes": ["MSH1"],
+            "section": "monster_icewind"
+        }
+    ],
+    [
+        59936,
+        {
+            "prefixes": ["MSH2"],
+            "section": "monster_icewind"
+        }
+    ],
+    [
+        60160,
+        {
+            "prefixes": ["MSKT"],
+            "section": "monster_icewind"
+        }
+    ],
+    [
+        60176,
+        {
+            "prefixes": ["MSKA"],
+            "section": "monster_icewind"
+        }
+    ],
+    [
+        60192,
+        {
+            "prefixes": ["MSKB"],
+            "section": "monster_icewind"
+        }
+    ],
+    [
+        60416,
+        {
+            "prefixes": ["MWIG"],
+            "section": "monster_icewind"
+        }
+    ],
+    [
+        60432,
+        {
+            "prefixes": ["MWI2"],
+            "section": "monster_icewind"
+        }
+    ],
+    [
+        60448,
+        {
+            "prefixes": ["MWI3"],
+            "section": "monster_icewind"
+        }
+    ],
+    [
+        60672,
+        {
+            "prefixes": ["MYU1"],
+            "section": "monster_icewind"
+        }
+    ],
+    [
+        60688,
+        {
+            "prefixes": ["MYU2"],
+            "section": "monster_icewind"
+        }
+    ],
+    [
+        60704,
+        {
+            "prefixes": ["MYU3"],
+            "section": "monster_icewind"
+        }
+    ],
+    [
+        60928,
+        {
+            "prefixes": ["MZO2"],
+            "section": "monster_icewind"
+        }
+    ],
+    [
+        60944,
+        {
+            "prefixes": ["MZO3"],
+            "section": "monster_icewind"
+        }
+    ],
+    [
+        61200,
+        {
+            "prefixes": ["MWWE"],
+            "section": "monster_icewind"
+        }
+    ]
+]

@@ -12,6 +12,7 @@ pub mod diagnostic;
 pub mod eff;
 pub mod ids;
 pub mod ie_common;
+pub mod ini;
 mod inplace;
 pub mod itm;
 mod json;

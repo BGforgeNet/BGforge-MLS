@@ -1,4 +1,6 @@
 //! Infinity Engine image documents and creature palettes.
+pub mod animation_index;
+pub mod animation_ini;
 pub mod bam;
 pub mod bam_v2;
 pub mod bamc;

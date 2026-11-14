@@ -1037,9 +1037,11 @@ dependencies = [
 name = "image-ie"
 version = "0.0.0"
 dependencies = [
+ "formats-ie",
  "image-core",
  "miniz_oxide",
  "serde",
+ "serde_json",
 ]
 
 [[package]]

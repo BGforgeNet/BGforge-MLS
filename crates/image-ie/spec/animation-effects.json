@@ -1,0 +1,170 @@
+[
+    [
+        0,
+        {
+            "prefixes": ["SPRING"],
+            "section": "effect"
+        }
+    ],
+    [
+        1,
+        {
+            "prefixes": ["SPFLAMES"],
+            "section": "effect"
+        }
+    ],
+    [
+        2,
+        {
+            "prefixes": ["SPRDRASI"],
+            "section": "effect"
+        }
+    ],
+    [
+        3,
+        {
+            "prefixes": ["SPFLAMES"],
+            "section": "effect"
+        }
+    ],
+    [
+        4,
+        {
+            "prefixes": ["SPRDRASI"],
+            "section": "effect"
+        }
+    ],
+    [
+        256,
+        {
+            "prefixes": ["SPCHUNKS"],
+            "section": "effect"
+        }
+    ],
+    [
+        512,
+        {
+            "prefixes": ["SPBLOOD"],
+            "section": "effect"
+        }
+    ],
+    [
+        528,
+        {
+            "prefixes": ["SPBLOOD"],
+            "section": "effect"
+        }
+    ],
+    [
+        544,
+        {
+            "prefixes": ["SPBLOOD"],
+            "section": "effect"
+        }
+    ],
+    [
+        560,
+        {
+            "prefixes": ["SPBLOOD"],
+            "section": "effect"
+        }
+    ],
+    [
+        576,
+        {
+            "prefixes": ["SPBLOOD"],
+            "section": "effect"
+        }
+    ],
+    [
+        768,
+        {
+            "prefixes": ["SPSMPUFF"],
+            "section": "effect"
+        }
+    ],
+    [
+        769,
+        {
+            "prefixes": ["SPSMPUFF"],
+            "section": "effect"
+        }
+    ],
+    [
+        1024,
+        {
+            "prefixes": ["SKLH"],
+            "section": "effect"
+        }
+    ],
+    [
+        1040,
+        {
+            "prefixes": ["GLPHWRDH"],
+            "section": "effect"
+        }
+    ],
+    [
+        1280,
+        {
+            "prefixes": ["STNKCLDD"],
+            "section": "effect"
+        }
+    ],
+    [
+        1296,
+        {
+            "prefixes": ["STNKCLDD"],
+            "section": "effect"
+        }
+    ],
+    [
+        1312,
+        {
+            "prefixes": ["SPHORPUF"],
+            "section": "effect"
+        }
+    ],
+    [
+        1536,
+        {
+            "prefixes": ["STNKCLDD"],
+            "section": "effect"
+        }
+    ],
+    [
+        1552,
+        {
+            "prefixes": ["SPICESTM"],
+            "section": "effect"
+        }
+    ],
+    [
+        1792,
+        {
+            "prefixes": ["GREASEH"],
+            "section": "effect"
+        }
+    ],
+    [
+        1808,
+        {
+            "prefixes": ["GREASED"],
+            "section": "effect"
+        }
+    ],
+    [
+        2048,
+        {
+            "prefixes": ["WEBENTH"],
+            "section": "effect"
+        }
+    ],
+    [
+        2064,
+        {
+            "prefixes": ["WEBENTD"],
+            "section": "effect"
+        }
+    ]
+]

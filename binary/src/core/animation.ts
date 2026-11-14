@@ -1,0 +1,39 @@
+/** Whole-set semantic requests. Resource bytes are packed once; hosts retain lookup and cache policy. */
+export interface AnimationResourceSpan {
+    readonly resref: string;
+    readonly extension: "ids" | "ini";
+    readonly start: number;
+    readonly length: number;
+    readonly readable?: boolean;
+}
+export interface AnimationTableRow {
+    readonly prefixes: readonly string[];
+    readonly section: string;
+    readonly base?: string;
+    readonly paperdoll?: string;
+    readonly overlays?: readonly string[];
+    readonly splitBams?: boolean;
+}
+export interface AnimationIniDeclaration {
+    readonly section: string;
+    readonly animationType?: number;
+    readonly resref: string;
+    readonly resrefPaperdoll?: string;
+    readonly armorMax?: number;
+    readonly armorBase?: string;
+    readonly armorSpecific?: string;
+    readonly splitBams?: boolean;
+    readonly mirror?: boolean;
+    readonly falseColor?: boolean;
+    readonly quadrants?: number;
+    readonly newPalette?: string;
+}
+export type AnimationOperation =
+    | { readonly op: "ini-read" }
+    | { readonly op: "ini-write"; readonly declaration: AnimationIniDeclaration }
+    | { readonly op: "table"; readonly flavour: string }
+    | {
+          readonly op: "index";
+          readonly resources: readonly AnimationResourceSpan[];
+          readonly table?: readonly (readonly [number, AnimationTableRow])[];
+      };

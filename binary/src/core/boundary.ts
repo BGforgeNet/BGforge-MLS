@@ -108,6 +108,7 @@ export interface CoreExports {
     image_call(handle: number, options: number, len: number): Status;
     image_encode(bytes: number, len: number, options: number, optionsLen: number): Status;
     image_create(bytes: number, len: number, options: number, optionsLen: number): Status;
+    animation_call(bytes: number, len: number, options: number, optionsLen: number): Status;
     text_read(bytes: number, len: number, options: number, optionsLen: number): Status;
     text_format(bytes: number, len: number, options: number, optionsLen: number): Status;
     text_edit(bytes: number, len: number, options: number, optionsLen: number): Status;
