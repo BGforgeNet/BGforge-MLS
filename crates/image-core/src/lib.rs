@@ -131,6 +131,8 @@ impl Animation {
     }
 }
 
+pub mod animation_set;
 pub mod interchange;
 pub mod packet;
 pub mod png;
+pub mod set_manifest;

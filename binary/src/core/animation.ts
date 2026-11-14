@@ -32,8 +32,33 @@ export type AnimationOperation =
     | { readonly op: "ini-read" }
     | { readonly op: "ini-write"; readonly declaration: AnimationIniDeclaration }
     | { readonly op: "table"; readonly flavour: string }
+    | { readonly op: "members"; readonly available: readonly string[] }
+    | { readonly op: "set-manifest" }
+    | { readonly op: "action-decode"; readonly scheme: AnimationActionScheme; readonly code: string }
+    | { readonly op: "action-encode"; readonly target: AnimationActionScheme; readonly action: AnimationActionRef }
     | {
           readonly op: "index";
           readonly resources: readonly AnimationResourceSpan[];
           readonly table?: readonly (readonly [number, AnimationTableRow])[];
       };
+
+export type AnimationActionScheme = "character" | "action-codes" | "cycle-numbers" | "fallout-critter";
+export interface AnimationActionRef {
+    readonly scheme: AnimationActionScheme;
+    readonly id:
+        | "walk"
+        | "stand"
+        | "ready"
+        | "attack"
+        | "shoot"
+        | "spell"
+        | "get-hit"
+        | "die"
+        | "twitch"
+        | "get-up"
+        | "sleep"
+        | "paperdoll"
+        | "unpinned";
+    readonly code: string;
+    readonly detail?: string;
+}

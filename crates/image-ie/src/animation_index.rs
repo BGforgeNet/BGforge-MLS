@@ -65,7 +65,7 @@ pub fn layout_of(section: Option<&str>, split: Option<bool>) -> Option<Layout> {
     })
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "lowercase")]
 pub enum Scheme {
     Character,
@@ -83,7 +83,7 @@ impl Scheme {
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct AnimationSet {
     pub id: i64,
