@@ -978,7 +978,7 @@ struct WireFrame {
 }
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
-struct Encode {
+pub(super) struct Encode {
     format: String,
     model: ColourModel,
     frames: Vec<WireFrame>,
@@ -1010,7 +1010,7 @@ fn model(bytes: &[u8], options: &mut Encode) -> Result<Animation, Failure> {
     result.validate().map_err(failure)?;
     Ok(result)
 }
-fn model_payload(bytes: &[u8], o: &mut Encode) -> Result<Animation, Failure> {
+pub(super) fn model_payload(bytes: &[u8], o: &mut Encode) -> Result<Animation, Failure> {
     let mut allocated = 0_usize;
     for frame in &o.frames {
         image_core::pixel_count(frame.width, frame.height).map_err(failure)?;

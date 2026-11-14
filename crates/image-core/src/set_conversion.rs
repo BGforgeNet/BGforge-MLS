@@ -107,7 +107,13 @@ fn member(job: &Job<'_>, code: &str, target: &Target, naming: &Naming<'_>) -> Re
         rebuild(&job.source, &job.actions, target)?,
         layout(naming, code),
         target.slots.len(),
-    )?;
+    )
+    .map_err(|_| {
+        Error::Invalid(format!(
+            "{} ({}) is not the one direction band the target's {code} file seats.",
+            job.action.label, job.resref
+        ))
+    })?;
     let level = if naming.armour {
         job.armour.map(|level| level.to_string()).unwrap_or_default()
     } else {
@@ -131,6 +137,12 @@ pub fn convert(
     naming: &Naming<'_>,
     transparent: u8,
 ) -> Result<Conversion, Error> {
+    if target.slots.is_empty() {
+        return Err(Error::Invalid(format!(
+            "This does not know how {} lays its files out.",
+            target.label
+        )));
+    }
     if set.variants.len() > 1 && !naming.armour {
         return Err(Error::Invalid("Target names cannot distinguish armour levels".into()));
     }
@@ -138,6 +150,9 @@ pub fn convert(
         files: Vec::new(),
         losses: Vec::new(),
     };
+    let mut unmapped = Vec::new();
+    let mut undirectional = Vec::new();
+    let mut unassemblable = Vec::new();
     for variant in &set.variants {
         check_directions(&variant.actions, target)?;
         for action in &variant.actions {
@@ -210,6 +225,7 @@ pub fn convert(
                 crate::set_composition::compose(&parts, transparent)?
             };
             let Some(source) = source else {
+                unassemblable.push(resref);
                 out.note(
                     "parts-unassemblable",
                     format!("{resref} is drawn from files this cannot assemble into one picture, so it is left out"),
@@ -256,6 +272,7 @@ pub fn convert(
                     continue;
                 }
                 let Some(named) = named else {
+                    unmapped.push(action);
                     out.note(
                         "action-unmapped",
                         format!("{} has no counterpart in the target", action.label),
@@ -264,6 +281,7 @@ pub fn convert(
                     continue;
                 };
                 if target.rotations && !actions.iter().any(|action| seats_rotations(action)) {
+                    undirectional.push(action);
                     out.note(
                         "directions-undeclared",
                         format!(
@@ -279,8 +297,14 @@ pub fn convert(
                     out.note(
                         "action-code-detail",
                         format!(
-                            "{} becomes {}, with {:?} detail",
-                            action.label, named.code, named.detail
+                            "{} becomes {}, which {}",
+                            action.label,
+                            named.code,
+                            if named.detail == DetailFate::Assumed {
+                                "names a weapon or grip the source did not"
+                            } else {
+                                "carries no grip or weapon of its own"
+                            }
                         ),
                         false,
                     );
@@ -316,7 +340,40 @@ pub fn convert(
         }
     }
     if out.files.is_empty() {
-        return Err(Error::Invalid("This set has no member the target can convert".into()));
+        let labels = |actions: &[&Action]| {
+            actions
+                .iter()
+                .map(|action| action.label.as_str())
+                .collect::<Vec<_>>()
+                .join(", ")
+        };
+        let reason = if !undirectional.is_empty() {
+            format!(
+                "This set's facings are inferred rather than declared, so none of its members can fill the target's rotations: {}.",
+                labels(&undirectional)
+            )
+        } else if !unassemblable.is_empty() {
+            format!(
+                "Every member of this set is drawn from files this cannot assemble: {}.",
+                unassemblable.join(", ")
+            )
+        } else if unmapped.is_empty() {
+            "This set has no member to convert.".into()
+        } else if unmapped
+            .iter()
+            .all(|action| action.action.id == crate::animation_set::ActionId::Unpinned)
+        {
+            format!(
+                "Nothing states what this set's actions depict, so the target can name none of them: {}.",
+                labels(&unmapped)
+            )
+        } else {
+            format!(
+                "The target has no counterpart for any of this set's actions: {}.",
+                labels(&unmapped)
+            )
+        };
+        return Err(Error::Invalid(reason));
     }
     if target.fixed_palette {
         out.note(
@@ -337,6 +394,7 @@ pub fn convert(
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Target {
+    pub label: String,
     pub stored: Vec<Facing>,
     pub shown: Vec<Facing>,
     pub slots: Vec<Facing>,

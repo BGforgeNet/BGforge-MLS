@@ -29,6 +29,11 @@ export interface AnimationIniDeclaration {
     readonly newPalette?: string;
 }
 export type AnimationOperation =
+    | {
+          readonly op: "convert-set";
+          readonly target: AnimationTarget;
+          readonly naming: { readonly scheme: AnimationActionScheme; readonly prefix: string };
+      }
     | { readonly op: "ini-read" }
     | { readonly op: "ini-write"; readonly declaration: AnimationIniDeclaration }
     | { readonly op: "table"; readonly flavour: string }
@@ -59,6 +64,18 @@ export type AnimationOperation =
       };
 
 export type AnimationActionScheme = "character" | "action-codes" | "cycle-numbers" | "fallout-critter";
+export interface AnimationTarget {
+    readonly label: string;
+    readonly stored: readonly string[];
+    readonly shown: readonly string[];
+    readonly files: "ie-blocks" | "frm-rotations";
+    readonly stride?: number;
+    readonly pairEast?: boolean;
+    readonly baseSlots?: number;
+    readonly fixedPalette: boolean;
+    readonly weaponsInArt: boolean;
+    readonly declaration: "infinity-ids" | "fallout-art-list" | "unmodelled";
+}
 export interface AnimationActionRef {
     readonly scheme: AnimationActionScheme;
     readonly id:

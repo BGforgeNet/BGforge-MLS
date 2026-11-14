@@ -57,6 +57,7 @@ export class CoreError extends Error {
 export interface Core {
     /** Engine declarations and set semantics in one call over packed resource bytes. */
     animationCall<T>(bytes: Uint8Array, options: AnimationOperation): T;
+    animationBytes(bytes: Uint8Array, options: AnimationOperation): Uint8Array;
     imageOpenInflated(bytes: Uint8Array, inner: Uint8Array): Outcome<ImageMetadata>;
     imageBamRead(
         bytes: Uint8Array,
@@ -529,6 +530,8 @@ export function createCore(exports: CoreExports): Core {
             unwrap(call([bytes, JSON.stringify(options)], (p, n, o, m) => exports.image_encode(p, n, o, m))),
         animationCall: <T>(bytes: Uint8Array, options: AnimationOperation): T =>
             unwrap(callJson<T>([bytes, JSON.stringify(options)], (p, n, o, m) => exports.animation_call(p, n, o, m))),
+        animationBytes: (bytes, options) =>
+            unwrap(call([bytes, JSON.stringify(options)], (p, n, o, m) => exports.animation_call(p, n, o, m))),
         tlkLayout: { headerBytes: exports.tlk_header_size(), entryBytes: exports.tlk_entry_size() },
         openTlk: (bytes, fileSize) =>
             mapOutcome(

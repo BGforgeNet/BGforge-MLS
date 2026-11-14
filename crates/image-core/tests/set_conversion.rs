@@ -131,6 +131,7 @@ fn action(cycles: Cycles) -> Action {
 }
 fn target() -> Target {
     Target {
+        label: "paired directions".into(),
         stored: vec![Facing::W, Facing::E],
         shown: vec![Facing::W, Facing::E],
         slots: vec![Facing::W, Facing::E],

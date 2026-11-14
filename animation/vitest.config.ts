@@ -12,6 +12,7 @@ export default defineConfig({
             "@bgforge/binary/core": path.resolve(import.meta.dirname, "../binary/src/core/index.ts"),
             "@bgforge/binary": path.resolve(import.meta.dirname, "../binary/src/index.ts"),
             "@bgforge/image/ie-direction": path.resolve(import.meta.dirname, "../image/src/model/ie-direction.ts"),
+            "@bgforge/image/internal": path.resolve(import.meta.dirname, "../image/src/internal.ts"),
             "@bgforge/image": path.resolve(import.meta.dirname, "../image/src/index.ts"),
         },
     },

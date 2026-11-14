@@ -1,4 +1,5 @@
 //! Byte-span transport for declarations. Engine interpretation stays in image-ie.
+mod set;
 
 use formats_ie::store::Failure;
 use image_core::{
@@ -15,6 +16,10 @@ use std::collections::{BTreeMap, BTreeSet};
 #[derive(Debug, Deserialize)]
 #[serde(tag = "op", rename_all = "kebab-case", deny_unknown_fields)]
 enum Operation {
+    ConvertSet {
+        target: set::TargetInput,
+        naming: set::NamingInput,
+    },
     IniRead,
     IniWrite {
         declaration: animation_ini::Declaration,
@@ -103,6 +108,7 @@ struct Resource {
 pub(super) fn call(bytes: &[u8], options: &[u8]) -> Result<Vec<u8>, Failure> {
     let operation: Operation = super::parse(options, "animation options")?;
     match operation {
+        Operation::ConvertSet { target, naming } => set::convert(bytes, target, naming),
         Operation::Groups {
             names,
             count,
