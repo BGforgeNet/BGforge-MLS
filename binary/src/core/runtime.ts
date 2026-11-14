@@ -97,7 +97,8 @@ export function defaultCore(): Core {
                 loaded.imageFree(opened.value.handle);
             }
         }
-        loaded.imageEncode(bmp, { format: "bmp-palette", model: "rgba", palette: null, frames: [] });
+        // Palette extraction shares the image write dispatcher. Compile it on demand so table-only
+        // image opens do not initialize unrelated encoding paths.
         core = loaded;
     }
     return core;
