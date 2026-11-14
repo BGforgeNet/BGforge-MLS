@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { deflateSync } from "node:zlib";
 import { openGame } from "@bgforge/binary";
 import {
     type Animation,
@@ -15,8 +16,22 @@ import { tableForFlavour } from "../src/animation-tables";
 import { type StanceIo } from "../src/set-stances";
 import { type NeutralSet } from "../src/neutral/model";
 import { readNeutralSet } from "../src/neutral/read";
-import { serializeAsFrm, writeNeutralSet } from "../src/neutral/write";
+import { serializeAsFrm, serializeMember, writeNeutralSet } from "../src/neutral/write";
 import { bandedPair, multiCycle } from "../../image/test/bam-fixtures.ts";
+
+it("preserves an unchanged BAMC wrapper with damaged frame references", () => {
+    const inner = multiCycle(1, 1);
+    const view = new DataView(inner.buffer, inner.byteOffset, inner.byteLength);
+    view.setUint16(view.getUint32(20, true), 65535, true);
+    const compressed = deflateSync(inner);
+    const source = new Uint8Array(12 + compressed.length);
+    source.set(new TextEncoder().encode("BAMCV1  "));
+    new DataView(source.buffer).setUint32(8, inner.length, true);
+    source.set(compressed, 12);
+    const animation = loadImage(source, "BODY.BAM");
+    expect(animation.sequences[0]!.frameRefs).toEqual([65535]);
+    expect(serializeMember(animation, "BODY")).toEqual(source);
+});
 
 /** A character set at one armour level - the shape both character layouts resolve through. */
 function characterSet(): AnimationSet {

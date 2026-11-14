@@ -15,7 +15,6 @@ import {
     type LossReport,
     type UnevenRotations,
     convertToFrm,
-    encodeBamc,
     isRgbaAnimation,
     serializeBamV1,
     serializeFrm,
@@ -67,7 +66,7 @@ export function serializeMember(animation: Animation, resref: string, container?
         case "bam":
             return serializeBamV1(animation);
         case "bamc":
-            return encodeBamc(serializeBamV1(animation));
+            return serializeBamV1(animation, true);
         default:
             throw new Error(`${resref}: no writer for source format "${String(format)}".`);
     }
