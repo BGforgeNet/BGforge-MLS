@@ -1,0 +1,10 @@
+{
+  "format": "BMP",
+  "identity": "The two bytes BM identify a BMP, even if the remaining header is damaged. Other signatures are not this format.",
+  "read": "Open after identity and diagnose unsupported or damaged content. Decode Windows DIB headers of at least 40 bytes, uncompressed 4/8/24/32-bit pixels and 32-bit bitfields. Other DIB/depth/compression variants remain recognizable with unreadable pixels.",
+  "geometry": "Signed positive width and nonzero signed height. Positive height stores bottom-up rows; negative height stores top-down rows. Rows are padded to four bytes; 4-bit pixels use the high nibble first.",
+  "palette": "Indexed BGR plus reserved byte, with zero colours-used meaning the depth's full table. Unstored entries retain zero channels. Reserved bytes are never alpha. Expose a palette independently of pixel decoding.",
+  "alpha": "24-bit and BI_RGB 32-bit pixels are opaque. BI_BITFIELDS extracts and scales masks, rounding to the nearest byte. A zero mask yields 255; alpha exists only in DIB headers of at least 56 bytes.",
+  "limits": { "framePixels": 16777216 },
+  "write": "Unchanged documents retain every source byte. Edited RGBA pixels emit top-down 32-bit bitfields with explicit RGBA masks. Validate dimensions, payload length and allocation bounds before output."
+}

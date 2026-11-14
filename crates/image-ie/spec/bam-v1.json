@@ -1,0 +1,15 @@
+{
+  "format": "BAM v1",
+  "identity": "The exact eight bytes BAM V1  identify the format, including a truncated header after the tag. Other tags and versions are not this format.",
+  "byteOrder": "little-endian",
+  "header": "24 bytes: tag[8], frameCount:u16, cycleCount:u8, transparentIndex:u8, frameTable:u32, palette:u32, lookup:u32",
+  "frame": "12 bytes: width:u16, height:u16, centerX:i16, centerY:i16, packedOffset:u32. Bit 31 means raw pixels; bits 0-30 locate the payload.",
+  "cycles": "Four bytes per cycle directly after frame entries: count:u16, lookupStart:u16. Lookup entries are u16 frame indices. Empty cycles do not dereference their start. Preserve invalid references as data and diagnose them.",
+  "palette": "BGRA, up to 256 entries before the lookup offset. Missing entries decode as opaque black. Stored alpha zero decodes as 255; other alpha bytes are literal. Preserve every stored byte on unchanged output.",
+  "rle": "A transparent byte followed by n represents n+1 transparent pixels. Clip the final run to the declared frame area. Retain raw/RLE choice; edited payloads encode according to that choice.",
+  "read": "Open after identity. Keep accessible tables and source bytes; report truncated tables, bad offsets, invalid references and allocation limits as diagnostics. Selected unreadable frames return no pixels. Open decodes no pixels.",
+  "limits": { "framePixels": 16777216, "animationPixels": 67108864, "inflatedBytes": 268435456 },
+  "write": "Unchanged output is the exact input, including aliasing, palette length, alpha bytes, region order and trailing bytes. Edited writes require indexed pixels, 256 palette entries, u16 frame dimensions/count/references and cycle counts/starts, u8 cycle count and signed i16 centres. Reject invalid references and oversized output before emitting bytes.",
+  "anchors": "The stored centre is the drawing anchor. Playback defaults to 15 fps; BAM has no rate field.",
+  "pair": "An inferred eight-slot base has at least one valid west reference per block and only empty or constant east cycles sharing at most one filler. Combine only equal palettes, transparency and cycle counts with a contributing east arc. Keep west slots 0-4 and take companion slots 5-7 with rebased references. Split explicit direction blocks by stride and base-slot count, compacting each frame pool and dropping invalid references. Reject ambiguous or invalid block dimensions."
+}
