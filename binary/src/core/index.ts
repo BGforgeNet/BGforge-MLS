@@ -36,7 +36,7 @@ export type {
     Value,
 } from "./boundary";
 export { CoreError, createCore, instantiateCore } from "./wasm";
-export type { Core, CoreDoc, CoreTlk, Outcome } from "./wasm";
+export type { Core, CoreDoc, CoreTlk, CoreSource, CoreLease, Outcome } from "./wasm";
 export { defaultCore } from "./runtime";
 export type { ImageMetadata, ImageEncode, ImageOperation } from "./image";
 export type { AnimationOperation, AnimationResourceSpan, AnimationTableRow } from "./animation";

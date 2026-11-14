@@ -53,6 +53,23 @@ export class CoreError extends Error {
     }
 }
 
+/** Fills an exact wasm allocation synchronously, for example with a complete disk read. */
+export interface CoreSource {
+    readonly byteLength: number;
+    /** Fill every byte. Do not retain the target, await, or call the core. Throw on a short read. */
+    readInto(target: Uint8Array): void;
+}
+
+/** Borrowed output, valid until another core call or memory growth. Never cache its raw views. */
+export interface CoreLease {
+    /** Checks the lifetime before exposing the current typed view. */
+    readonly bytes: Uint8Array;
+    /** One owned copy for a value that must survive the lease. */
+    copy(): Uint8Array;
+    /** Read synchronously with reentrant core calls blocked. Raw views must not escape the reader. */
+    read<T>(read: (bytes: Uint8Array) => T): T;
+}
+
 /** One instance of the core module. Its documents live in the instance and die with it. */
 export interface Core {
     /** Engine declarations and set semantics in one call over packed resource bytes. */
@@ -63,15 +80,24 @@ export interface Core {
         bytes: Uint8Array,
         inner?: Uint8Array,
     ): { packet: Uint8Array; source: Uint8Array; metadata: ImageMetadata };
+    /** Full IMG1 packet, including source and table spans, borrowed until the next call. */
+    imageBamReadLease(bytes: Uint8Array | CoreSource, inner?: Uint8Array | CoreSource): CoreLease;
     imageDefaultPalette(): Uint8Array;
     imageCombine(handles: readonly (number | null)[]): ImageMetadata;
     imageFrmSource(bytes: Uint8Array): number;
     imageOpen(
-        bytes: Uint8Array,
+        bytes: Uint8Array | CoreSource,
         format: "frm" | "pal" | "png" | "directory" | "fallout-palette" | "bam" | "bmp",
     ): Outcome<ImageMetadata>;
     imageCreate(bytes: Uint8Array, options: ImageEncode): ImageMetadata;
     imageFrames(handle: number, indices: readonly number[], knownRevision?: number): Uint8Array;
+    imageFramesLease(handle: number, indices: readonly number[], knownRevision?: number): CoreLease;
+    withImageFrames<T>(
+        handle: number,
+        indices: readonly number[],
+        read: (packet: Uint8Array) => T,
+        knownRevision?: number,
+    ): T;
     imageCall<T>(handle: number, operation: ImageOperation): T;
     imageData(
         handle: number,
@@ -264,8 +290,8 @@ function imageMetadata(reply: Uint8Array): ImageMetadata {
         diagnostics: word(24) ? parseJson<ImageMetadata["diagnostics"]>(out.subarray(cursor, cursor + word(24))) : [],
     };
 }
-function bamMetadata(reply: Uint8Array): ImageMetadata {
-    return new BamMetadata(reply);
+function bamMetadata(reply: Uint8Array, owned = false): ImageMetadata {
+    return new BamMetadata(reply, owned);
 }
 class BamMetadata implements ImageMetadata {
     readonly format = "bam";
@@ -276,12 +302,12 @@ class BamMetadata implements ImageMetadata {
     private readonly view: DataView;
     private projectedFrames: ImageMetadata["frames"] | undefined;
     private projectedSequences: number[][] | undefined;
-    constructor(reply: Uint8Array) {
-        this.bytes = new Uint8Array(reply);
-        this.view = new DataView(this.bytes.buffer);
+    constructor(reply: Uint8Array, owned: boolean) {
+        this.bytes = owned ? reply : new Uint8Array(reply);
+        this.view = new DataView(this.bytes.buffer, this.bytes.byteOffset, this.bytes.byteLength);
         if (this.word(4) !== 1 || this.word(36) !== 28)
             throw new Error("Unsupported BAM table packet version or stride");
-        this.frameTable = new DataView(this.bytes.buffer, 44, this.word(12) * 28);
+        this.frameTable = new DataView(this.bytes.buffer, this.bytes.byteOffset + 44, this.word(12) * 28);
     }
     private word(at: number): number {
         return this.view.getUint32(at, true);
@@ -349,36 +375,84 @@ function unwrap<T>(outcome: Outcome<T>): T {
 
 /** Wraps an export table that a host instantiated itself. */
 export function createCore(exports: CoreExports): Core {
+    let generation = 0;
+    let reading = false;
+    function synchronous<T>(read: () => T): T {
+        reading = true;
+        try {
+            const value = read();
+            if (value !== null && (typeof value === "object" || typeof value === "function") && "then" in value)
+                throw new Error("A core byte reader must be synchronous");
+            return value;
+        } finally {
+            reading = false;
+        }
+    }
+    function lease(out: Uint8Array): CoreLease {
+        const issued = generation;
+        const buffer = exports.memory.buffer;
+        const check = (): Uint8Array => {
+            if (issued !== generation || exports.memory.buffer !== buffer)
+                throw new Error("The core byte lease has expired");
+            return out;
+        };
+        return {
+            get bytes() {
+                return check();
+            },
+            copy: () => new Uint8Array(check()),
+            read: (read) => {
+                if (reading) throw new Error("A core byte read is already active");
+                const bytes = check();
+                return synchronous(() => read(bytes));
+            },
+        };
+    }
     /**
      * Copies each input into module memory, calls with each one's address and length in turn, frees the inputs and
      * copies the output out: the next call replaces the output, and memory growth detaches every view over it.
      */
-    function call(inputs: readonly (Uint8Array | string)[], run: (...args: number[]) => Status): Outcome<Uint8Array>;
+    function call(
+        inputs: readonly (Uint8Array | string | CoreSource)[],
+        run: (...args: number[]) => Status,
+    ): Outcome<Uint8Array>;
     function call<T>(
-        inputs: readonly (Uint8Array | string)[],
+        inputs: readonly (Uint8Array | string | CoreSource)[],
         run: (...args: number[]) => Status,
         read: (out: Uint8Array) => T,
         consumeInput?: boolean | number,
     ): Outcome<T>;
     function call<T>(
-        inputs: readonly (Uint8Array | string)[],
+        inputs: readonly (Uint8Array | string | CoreSource)[],
         run: (...args: number[]) => Status,
         read?: (out: Uint8Array) => T,
         consumeInput: boolean | number = false,
     ): Outcome<Uint8Array | T> {
-        const blocks = inputs.map((input): [number, number, number] => {
-            // UTF-8 needs at most three bytes per UTF-16 unit, including replacement of lone surrogates.
-            const capacity = typeof input === "string" ? input.length * 3 : input.length;
-            const at = exports.alloc(capacity);
-            if (at === 0 && capacity > 0) {
-                throw new Error(`the core could not allocate ${capacity} bytes for an input`);
+        if (reading) throw new Error("Cannot call the core during an input or lease read");
+        generation++;
+        const blocks: [number, number, number][] = [];
+        try {
+            for (const input of inputs) {
+                // UTF-8 needs at most three bytes per UTF-16 unit, including replacement of lone surrogates.
+                const capacity = typeof input === "string" ? input.length * 3 : input.byteLength;
+                if (!Number.isSafeInteger(capacity) || capacity < 0 || capacity > 0xffffffff)
+                    throw new Error("Invalid core input byte length");
+                const at = exports.alloc(capacity);
+                if (at === 0 && capacity > 0) {
+                    throw new Error(`the core could not allocate ${capacity} bytes for an input`);
+                }
+                // A fresh view per input: an earlier alloc may have grown memory and detached the previous one.
+                const view = new Uint8Array(exports.memory.buffer, at, capacity);
+                const block: [number, number, number] = [at, capacity, capacity];
+                blocks.push(block);
+                if (typeof input === "string") block[2] = encoder.encodeInto(input, view).written;
+                else if (input instanceof Uint8Array) view.set(input);
+                else synchronous(() => input.readInto(view));
             }
-            // A fresh view per input: an earlier alloc may have grown memory and detached the previous one.
-            const view = new Uint8Array(exports.memory.buffer, at, capacity);
-            if (typeof input === "string") return [at, capacity, encoder.encodeInto(input, view).written];
-            view.set(input);
-            return [at, capacity, input.length];
-        });
+        } catch (error) {
+            for (const [at, length] of blocks) exports.dealloc(at, length);
+            throw error;
+        }
         // No finally around the call: an export that throws has trapped, and the instance is lost with its heap.
         const status = run(...blocks.flatMap(([at, , length]) => [at, length]));
         // Consuming image calls take their leading allocations even on refusal; other inputs remain borrowed.
@@ -403,6 +477,22 @@ export function createCore(exports: CoreExports): Core {
     const callJson = <T>(inputs: readonly (Uint8Array | string)[], run: (...args: number[]) => Status): Outcome<T> =>
         call(inputs, run, parseJson<T>);
     const nothing = (): undefined => undefined;
+    function frameLease(handle: number, indices: readonly number[], knownRevision = 0): CoreLease {
+        const source: CoreSource = {
+            byteLength: indices.length * 4,
+            readInto: (bytes) => {
+                const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+                indices.forEach((index, i) => view.setUint32(i * 4, index, true));
+            },
+        };
+        return unwrap(call([source], (p, n) => exports.image_frames(handle, p, n, knownRevision), lease));
+    }
+    function bamReadLease(
+        bytes: Uint8Array | CoreSource,
+        inner: Uint8Array | CoreSource = new Uint8Array(),
+    ): CoreLease {
+        return unwrap(call([bytes, inner], (p, n, q, m) => exports.image_bam_read(p, n, q, m), lease, 2));
+    }
     // TLK lookups share the once-per-instance initialization used by the binary document paths.
     unwrap(call([], () => exports.tlk_warm()));
 
@@ -458,26 +548,19 @@ export function createCore(exports: CoreExports): Core {
         imageOpenInflated: (bytes, inner) =>
             call([bytes, inner], (p, n, q, m) => exports.image_open_inflated(p, n, q, m), imageMetadata, 2),
         imageDefaultPalette: () => unwrap(call([], () => exports.image_default_palette())),
-        imageBamRead: (bytes, inner = new Uint8Array()) =>
-            unwrap(
-                call(
-                    [bytes, inner],
-                    (p, n, q, m) => exports.image_bam_read(p, n, q, m),
-                    (out) => {
-                        const packet = new Uint8Array(out);
-                        const view = new DataView(packet.buffer);
-                        const metadataAt = view.getUint32(packet.length - 4, true);
-                        const sourceAt = view.getUint32(metadataAt - 8, true);
-                        const sourceLength = view.getUint32(metadataAt - 4, true);
-                        return {
-                            packet,
-                            source: packet.subarray(sourceAt, sourceAt + sourceLength),
-                            metadata: bamMetadata(packet.subarray(metadataAt, -4)),
-                        };
-                    },
-                    2,
-                ),
-            ),
+        imageBamReadLease: bamReadLease,
+        imageBamRead: (bytes, inner) => {
+            const packet = bamReadLease(bytes, inner).copy();
+            const view = new DataView(packet.buffer);
+            const metadataAt = view.getUint32(packet.length - 4, true);
+            const sourceAt = view.getUint32(metadataAt - 8, true);
+            const sourceLength = view.getUint32(metadataAt - 4, true);
+            return {
+                packet,
+                source: packet.subarray(sourceAt, sourceAt + sourceLength),
+                metadata: bamMetadata(packet.subarray(metadataAt, -4), true),
+            };
+        },
         imageFrmSource: (bytes) =>
             unwrap(
                 call(
@@ -511,12 +594,10 @@ export function createCore(exports: CoreExports): Core {
                     exports.image_create(p, n, o, m),
                 ),
             ),
-        imageFrames: (handle, indices, knownRevision = 0) => {
-            const bytes = new Uint8Array(indices.length * 4);
-            const view = new DataView(bytes.buffer);
-            indices.forEach((index, i) => view.setUint32(i * 4, index, true));
-            return unwrap(call([bytes], (p, n) => exports.image_frames(handle, p, n, knownRevision)));
-        },
+        imageFrames: (handle, indices, knownRevision) => frameLease(handle, indices, knownRevision).copy(),
+        imageFramesLease: frameLease,
+        withImageFrames: (handle, indices, read, knownRevision) =>
+            frameLease(handle, indices, knownRevision).read(read),
         imageCall: <T>(handle: number, operation: ImageOperation): T =>
             unwrap(callJson<T>([JSON.stringify(operation)], (p, n) => exports.image_call(handle, p, n))),
         imageData: (handle, operation) =>

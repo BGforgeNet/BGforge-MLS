@@ -7,9 +7,11 @@
  * Conventions:
  *
  * - Raw C ABI, no bindgen glue. The module exports `memory` and takes no imports.
- * - Bytes in: the host calls `alloc(n)`, copies into `memory` at the returned address, calls, then `dealloc(p, n)`.
+ * - Bytes in: the host calls `alloc(n)`, fills `memory` at the returned address, calls, then `dealloc(p, n)`.
+ *   A read-into source can fill the allocation directly. Consuming image opens take ownership instead of dealloc.
  * - Output: one buffer per instance, read through `out_ptr()` and `out_len()`, replaced by the next call. The host
- *   copies it out before its next call: memory growth detaches every view over `memory.buffer`.
+ *   reads it under a checked lease or copies once for retained values. The lease expires before the next core
+ *   call or memory growth. Scoped readers must be synchronous and cannot call the core or retain raw views.
  * - Every `core_*` and `doc_*` export returns a `Status`. What the output buffer holds depends on it: on `Refused`
  *   a JSON `Diagnostic[]`, on `BadHandle` and `BadInput` a UTF-8 message, on `Ok` what the export's row says.
  * - Text and JSON cross as UTF-8. A string field's value crosses as its bytes (`chars`), never as text: a resource

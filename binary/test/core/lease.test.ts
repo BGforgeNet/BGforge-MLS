@@ -1,0 +1,126 @@
+import fs from "node:fs";
+import path from "node:path";
+import { beforeAll, describe, expect, test } from "vitest";
+import { instantiateCore, type Core } from "@bgforge/binary/core";
+
+const root = path.resolve(import.meta.dirname, "../../..");
+const vector = new Uint8Array(
+    Buffer.from(
+        fs
+            .readFileSync(path.join(root, "crates/image-fallout/tests/fixtures/aliased-tail.frm.hex"), "utf8")
+            .replaceAll(/\s/g, ""),
+        "hex",
+    ),
+);
+let core: Core;
+beforeAll(async () => {
+    core = await instantiateCore(fs.readFileSync(path.join(root, "binary/wasm/formats-ie.wasm")));
+});
+
+function open(): number {
+    const result = core.imageOpen(vector, "frm");
+    if (!result.ok) throw new Error("Expected valid FRM");
+    return result.value.handle;
+}
+
+describe("wasm byte leases", () => {
+    test("reads a file straight into the allocation consumed by the document", () => {
+        const file = path.join(root, "crates/formats-ie/tests/fixtures/two-abilities.itm");
+        const expected = fs.readFileSync(file);
+        let target: Uint8Array | undefined;
+        const result = core.imageOpen(
+            {
+                byteLength: vector.length,
+                readInto(bytes) {
+                    target = bytes;
+                    bytes.set(vector);
+                    expect(() => core.info()).toThrow(/input|read/i);
+                },
+            },
+            "frm",
+        );
+        expect(result.ok).toBe(true);
+        expect(target?.byteOffset).toBeGreaterThan(0);
+        if (!result.ok) return;
+        try {
+            expect(core.imageFrames(result.value.handle, [0]).length).toBeGreaterThan(32);
+            // The same source contract accepts a disk read without an intermediate byte buffer.
+            const fd = fs.openSync(file, "r");
+            try {
+                const refused = core.imageOpen(
+                    {
+                        byteLength: expected.length,
+                        readInto(bytes) {
+                            let offset = 0;
+                            while (offset < bytes.length) {
+                                const count = fs.readSync(fd, bytes, offset, bytes.length - offset, offset);
+                                if (count === 0) throw new Error("Unexpected end of file");
+                                offset += count;
+                            }
+                            expect(bytes).toEqual(new Uint8Array(expected));
+                        },
+                    },
+                    "frm",
+                );
+                expect(refused.ok).toBe(false);
+            } finally {
+                fs.closeSync(fd);
+            }
+        } finally {
+            core.imageFree(result.value.handle);
+        }
+    });
+
+    test("invalidates a borrowed frame packet before the next call", () => {
+        const handle = open();
+        try {
+            const lease = core.imageFramesLease(handle, [0]);
+            expect(lease.bytes.byteOffset).toBeGreaterThan(0);
+            const owned = lease.copy();
+            expect(owned.buffer).not.toBe(lease.bytes.buffer);
+            expect(owned).toEqual(lease.bytes);
+            core.info();
+            expect(() => lease.bytes).toThrow(/expired/i);
+            expect(() => lease.copy()).toThrow(/expired/i);
+            expect(new DataView(owned.buffer).getUint32(8, true)).toBe(1);
+        } finally {
+            core.imageFree(handle);
+        }
+    });
+
+    test("guards scoped reads and leaves the core usable after a reader throws", () => {
+        const handle = open();
+        try {
+            const length = core.withImageFrames(handle, [0], (packet) => {
+                expect(() => core.imageFree(handle)).toThrow(/read|lease/i);
+                return new DataView(packet.buffer, packet.byteOffset, packet.byteLength).getUint32(8, true);
+            });
+            expect(length).toBe(1);
+            expect(() =>
+                core.withImageFrames(handle, [0], () => {
+                    throw new Error("stop reading");
+                }),
+            ).toThrow("stop reading");
+            expect(() => core.withImageFrames(handle, [0], () => Promise.resolve(1))).toThrow(/synchronous/i);
+            expect(core.imageFrames(handle, [0]).length).toBeGreaterThan(32);
+        } finally {
+            core.imageFree(handle);
+        }
+    });
+
+    test("cleans up input allocations when filling fails", () => {
+        expect(() =>
+            core.imageOpen(
+                {
+                    byteLength: 1024,
+                    readInto() {
+                        throw new Error("read failed");
+                    },
+                },
+                "frm",
+            ),
+        ).toThrow("read failed");
+        const handle = open();
+        core.imageFree(handle);
+    });
+});
