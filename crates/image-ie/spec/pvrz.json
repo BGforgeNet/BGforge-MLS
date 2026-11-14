@@ -1,0 +1,11 @@
+{
+    "format": "PVRZ",
+    "identity": "A little-endian u32 inflated length followed by a zlib stream whose first four inflated bytes are PVR version 3 (50 56 52 03). An explicit PVRZ hint opens a damaged or truncated wrapper with diagnostics. A successfully inflated other magic is not PVRZ.",
+    "header": "The 52-byte PVR v3 header stores pixel format as u64 at 8, height at 24, width at 28 and metadata byte count at 48. Data starts at 52 plus metadata length. Preserve all original bytes.",
+    "formats": "Pixel formats 7 and 11 decode BC1 and BC3 respectively. Unsupported formats and surfaces remain opened with diagnostics and no pixels.",
+    "bc": "Blocks are row-major 4x4 pixels. BC1 stores two little-endian RGB565 endpoints and 16 little-endian two-bit indices. Expand endpoints by bit replication. Interpolation rounds to nearest, with halves upward. c0 greater than c1 selects four opaque colours; otherwise use a rounded midpoint and transparent black. BC3 always uses four colours plus its independent alpha ramp and 48-bit little-endian indices. Alpha uses seven intervals when a0 greater than a1, otherwise five intervals followed by 0 and 255. Clip partial edge blocks to image bounds.",
+    "encode": "Changed textures encode BC3. Select the first farthest RGB pair in row-major order; quantize to RGB565 and sort descending. Choose the first nearest colour by squared RGB distance and first nearest alpha by absolute distance. Alpha endpoints are maximum and minimum; pad edge blocks by clamping to the nearest input pixel. Emit one surface, face, depth and mip level with no metadata.",
+    "read": "Identity is the only refusal. Preserve source bytes and report damaged wrappers, lengths, unsupported fields, truncated blocks and limits as diagnostics. Decode allocates only within the shared frame and inflate caps.",
+    "write": "Unchanged output preserves the complete PVRZ stream verbatim. Changed output requires positive representable dimensions and exactly width times height times four RGBA bytes before producing any output.",
+    "limits": { "framePixels": 16777216, "animationPixels": 67108864, "inflatedBytes": 268435456 }
+}
