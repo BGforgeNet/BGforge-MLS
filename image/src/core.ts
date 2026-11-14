@@ -34,13 +34,14 @@ export function packetPalette(packet: Uint8Array): Rgba[] | undefined {
         });
     return palette;
 }
-export function packetFrames(packet: Uint8Array): Frame[] {
+export function packetFrames(packet: Uint8Array, allowUnreadable = false): Frame[] {
     const view = new DataView(packet.buffer, packet.byteOffset, packet.byteLength);
     const frames: Frame[] = [];
     const count = view.getUint32(8, true);
     for (let i = 0; i < count; i++) {
         const at = 32 + i * 40;
-        if (view.getUint32(at + 28, true) === 0) throw new Error(`Frame ${view.getUint32(at, true)} is unreadable`);
+        if (!allowUnreadable && view.getUint32(at + 28, true) === 0)
+            throw new Error(`Frame ${view.getUint32(at, true)} is unreadable`);
         const offset = view.getUint32(at + 32, true);
         const length = view.getUint32(at + 36, true);
         const pixels = packet.subarray(offset, offset + length);

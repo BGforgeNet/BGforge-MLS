@@ -14,4 +14,5 @@ export interface PvrTexture {
     height: number;
     format: PvrFormat;
     rgba: Uint8Array;
+    diagnostics?: readonly { code: string; frame: number | null; message: string }[];
 }

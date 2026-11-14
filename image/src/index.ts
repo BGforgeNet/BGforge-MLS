@@ -78,6 +78,13 @@ export {
 } from "./bam/v2-parse.ts";
 export { type BamV2PageWrite, serializeBamV2 } from "./bam/v2-serialize.ts";
 export { serializeBamV1 } from "./bam/serialize.ts";
+export {
+    decodeBamV2Core,
+    decodeBamV2FramesCore,
+    readBamV2StructureCore,
+    serializeBamV2Core,
+    createPvrzCoreCache,
+} from "./ie-v2-core.ts";
 export { type PairBlocks, combineIeBamPair, splitIeBamBlocks, splitIeBamPair } from "./bam/pair.ts";
 export { isBamc, decodeBamc, encodeBamc } from "./bam/bamc.ts";
 export { encodeIndexedPng, encodeTruecolourPng } from "./png/encode.ts";

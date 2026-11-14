@@ -52,7 +52,26 @@ export interface ImageEncode {
         | "bamc-inner"
         | "bamc-header"
         | "gradients"
-        | "creature-colours";
+        | "creature-colours"
+        | "pvrz-read"
+        | "pvrz"
+        | "bamv2-tables"
+        | "bamv2-frames"
+        | "bamv2"
+        | "bc1-read"
+        | "bc3-read"
+        | "bc3";
+    readonly basePage?: number;
+    readonly sourceBlocks?: readonly (readonly {
+        readonly page: number;
+        readonly sourceX: number;
+        readonly sourceY: number;
+        readonly width: number;
+        readonly height: number;
+        readonly targetX: number;
+        readonly targetY: number;
+    }[])[];
+    readonly indices?: readonly number[];
     readonly transparentIndex?: number;
     readonly rle?: readonly boolean[];
     readonly colors?: readonly number[];

@@ -1039,6 +1039,7 @@ version = "0.0.0"
 dependencies = [
  "image-core",
  "miniz_oxide",
+ "serde",
 ]
 
 [[package]]

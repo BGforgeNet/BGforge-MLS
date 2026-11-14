@@ -8,6 +8,7 @@ publish.workspace = true
 [dependencies]
 image-core = { path = "../image-core" }
 miniz_oxide = "=0.9.1"
+serde = { version = "=1.0.229", features = ["derive"] }
 
 [lints]
 workspace = true

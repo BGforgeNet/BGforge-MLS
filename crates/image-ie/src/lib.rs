@@ -1,9 +1,12 @@
 //! Infinity Engine image documents and creature palettes.
 pub mod bam;
+pub mod bam_v2;
 pub mod bamc;
+pub mod bc;
 pub mod bmp;
 pub mod colours;
 pub mod pair;
+pub mod pvrz;
 
 mod bytes {
     use image_core::Error;

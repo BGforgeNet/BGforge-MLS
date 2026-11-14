@@ -27,19 +27,21 @@ export function walk(dir: string): string[] {
         })
         .sort();
 }
-const wanted = (ext: string | undefined): boolean => ext !== undefined && ["bam", "bamc", "bmp"].includes(ext);
+const wanted = (ext: string | undefined, extensions: readonly string[]): boolean =>
+    ext !== undefined && extensions.includes(ext);
 export function enumerate(
     root: string,
     consume: (member: Member) => void,
     excluded: Exclusion[],
     progress: (line: string) => void,
+    extensions: readonly string[] = ["bam", "bamc", "bmp"],
 ): void {
     const games = path.join(root, "tmp/games");
     const external = path.join(root, "external");
     for (const area of [games, external])
         for (const file of walk(area)) {
             const ext = path.extname(file).slice(1).toLowerCase();
-            if (wanted(ext))
+            if (wanted(ext, extensions))
                 consume({
                     group: `loose:${path.relative(root, area)}/${path.relative(area, file).split(path.sep)[0]}`,
                     name: path.relative(root, file),
@@ -76,7 +78,7 @@ export function enumerate(
             try {
                 for (const [ordinal, e] of archive.fileEntries.entries()) {
                     const ext = resourceTypeExt(e.type);
-                    if (wanted(ext))
+                    if (wanted(ext, extensions))
                         consume({
                             group: `stored:${entry.name}`,
                             name: `${path.relative(root, file)}#${ordinal}:${e.fileIndex}.${ext}`,
@@ -93,7 +95,7 @@ export function enumerate(
             const group = `key:${path.relative(root, file)}`;
             const byArchive = new Map<number, (typeof key.resources)[number][]>();
             for (const resource of key.resources)
-                if (wanted(resource.ext)) {
+                if (wanted(resource.ext, extensions)) {
                     const list = byArchive.get(resource.bifIndex) ?? [];
                     list.push(resource);
                     byArchive.set(resource.bifIndex, list);
@@ -151,12 +153,19 @@ export function enumerate(
                 });
                 continue;
             }
-            dat(file, root, entry.name, consume, excluded);
+            dat(file, root, entry.name, consume, excluded, extensions);
             progress(`dat ${path.relative(root, file)}`);
         }
     }
 }
-function dat(file: string, root: string, game: string, consume: (member: Member) => void, excluded: Exclusion[]): void {
+function dat(
+    file: string,
+    root: string,
+    game: string,
+    consume: (member: Member) => void,
+    excluded: Exclusion[],
+    extensions: readonly string[],
+): void {
     const fd = fs.openSync(file, "r");
     function read(at: number, length: number): Buffer {
         const bytes = Buffer.alloc(length);
@@ -214,7 +223,7 @@ function dat(file: string, root: string, game: string, consume: (member: Member)
                 start = table.readUInt32LE(at + 9);
                 at += 13;
             }
-            if (directory || !wanted(path.extname(name).slice(1).toLowerCase())) continue;
+            if (directory || !wanted(path.extname(name).slice(1).toLowerCase(), extensions)) continue;
             const payload = read(start, compressed ? packed : real);
             const bytes = compressed ? zlib.inflateSync(payload, { maxOutputLength: Math.max(real, 1) }) : payload;
             if (bytes.length !== real) throw new Error(`DAT entry size differs: ${name}`);

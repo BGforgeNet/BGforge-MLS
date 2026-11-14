@@ -7,5 +7,6 @@
     "encode": "Changed textures encode BC3. Select the first farthest RGB pair in row-major order; quantize to RGB565 and sort descending. Choose the first nearest colour by squared RGB distance and first nearest alpha by absolute distance. Alpha endpoints are maximum and minimum; pad edge blocks by clamping to the nearest input pixel. Emit one surface, face, depth and mip level with no metadata.",
     "read": "Identity is the only refusal. Preserve source bytes and report damaged wrappers, lengths, unsupported fields, truncated blocks and limits as diagnostics. Decode allocates only within the shared frame and inflate caps.",
     "write": "Unchanged output preserves the complete PVRZ stream verbatim. Changed output requires positive representable dimensions and exactly width times height times four RGBA bytes before producing any output.",
+    "transport": "image_encode pvrz-read returns ART1 metadata.json and texture.rgba. pvrz writes one supplied RGBA frame. bc1-read and bc3-read accept raw blocks and one frame geometry and return owned RGBA bytes; bc3 writes raw blocks from one RGBA frame. These calls use the existing model descriptors and byte boundary.",
     "limits": { "framePixels": 16777216, "animationPixels": 67108864, "inflatedBytes": 268435456 }
 }

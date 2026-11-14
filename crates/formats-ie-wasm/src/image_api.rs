@@ -1,4 +1,5 @@
 //! Image handle ownership and byte transport at the raw module boundary.
+mod ie;
 use formats_ie::{
     diagnostic::{Code, Diagnostic, Severity},
     store::Failure,
@@ -1000,6 +1001,9 @@ struct Encode {
     #[serde(default)]
     rle: Vec<bool>,
     colors: Option<[u8; 7]>,
+    base_page: Option<u32>,
+    source_blocks: Option<Vec<Vec<image_ie::bam_v2::Block>>>,
+    indices: Option<Vec<usize>>,
 }
 fn model(bytes: &[u8], options: &mut Encode) -> Result<Animation, Failure> {
     let result = model_payload(bytes, options)?;
@@ -1059,6 +1063,9 @@ fn model_payload(bytes: &[u8], o: &mut Encode) -> Result<Animation, Failure> {
     Ok(a)
 }
 fn encode(bytes: &[u8], mut extra: Encode) -> Result<Vec<u8>, Failure> {
+    if let Some(result) = ie::special(bytes, &mut extra) {
+        return result;
+    }
     match extra.format.as_str() {
         "bmp-palette" => {
             let Ok(bmp) = Bmp::open(bytes.to_vec()) else {
