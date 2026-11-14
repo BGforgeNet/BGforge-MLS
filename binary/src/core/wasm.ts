@@ -60,7 +60,7 @@ export interface CoreSource {
     readInto(target: Uint8Array): void;
 }
 
-/** Borrowed output, valid until another core call or memory growth. Never cache its raw views. */
+/** Read-only borrowed output, valid until another core call or memory growth. Never cache or mutate its views. */
 export interface CoreLease {
     /** Checks the lifetime before exposing the current typed view. */
     readonly bytes: Uint8Array;

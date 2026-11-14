@@ -163,6 +163,7 @@ function rgbaFromBackup(backup: DocumentBackup): RgbaAnimation {
  */
 export class ImageDocumentModel {
     private animationValue: Animation;
+    private readonly retainedAnimations = new Set<Animation>();
     private readonly basename: string;
     private sidecarPalette: Rgba[] | undefined;
     private sidecarSource: Uint8Array | undefined;
@@ -195,6 +196,7 @@ export class ImageDocumentModel {
 
     private constructor(animation: Animation, basename: string, sidecarPalette?: Rgba[], sidecarSource?: Uint8Array) {
         this.animationValue = animation;
+        this.retainedAnimations.add(animation);
         this.basename = basename;
         this.setSidecar(sidecarPalette);
         this.sidecarSource = sidecarSource === undefined ? undefined : new Uint8Array(sidecarSource);
@@ -397,8 +399,10 @@ export class ImageDocumentModel {
 
     private snapshot(): DocumentSnapshot {
         prepareFrmPixels(this.animationValue);
+        const animation = cloneBamAnimation(this.animationValue) ?? cloneImageAnimation(this.animationValue);
+        this.retainedAnimations.add(animation);
         return {
-            animation: cloneBamAnimation(this.animationValue) ?? cloneImageAnimation(this.animationValue),
+            animation,
             externalEnabled: this.externalEnabled,
             basePage: this.basePage,
         };
@@ -413,6 +417,21 @@ export class ImageDocumentModel {
     private snapshotForUndo(): void {
         this.undoStack.push(this.snapshot());
         this.redoStack = [];
+        this.releaseUnusedAnimations();
+    }
+
+    private releaseUnusedAnimations(): void {
+        const live = new Set([
+            this.animationValue,
+            ...this.undoStack.map((s) => s.animation),
+            ...this.redoStack.map((s) => s.animation),
+        ]);
+        for (const animation of this.retainedAnimations) {
+            if (live.has(animation)) continue;
+            freeFrmPixels(animation);
+            freeBamPixels(animation);
+            this.retainedAnimations.delete(animation);
+        }
     }
 
     /**
@@ -437,21 +456,15 @@ export class ImageDocumentModel {
             patch.transparentIndex !== undefined &&
             patch.transparentIndex !== indexed.meta.transparentIndex;
         if (indexed !== undefined && dropsRawEncoding) {
-            this.animationValue = {
-                ...indexed,
-                frames: indexed.frames.map((f) => ({
-                    width: f.width,
-                    height: f.height,
-                    pixels: f.pixels,
-                    offsetX: f.offsetX,
-                    offsetY: f.offsetY,
-                })),
-                meta: { ...indexed.meta, ...patch },
-            };
+            for (const frame of indexed.frames) {
+                frame.rleEncoded = false;
+                frame.rawEncoding = undefined;
+            }
+            indexed.meta = { ...indexed.meta, ...patch };
         } else if (indexed !== undefined) {
-            this.animationValue = { ...indexed, meta: { ...indexed.meta, ...patch } };
+            indexed.meta = { ...indexed.meta, ...patch };
         } else if (isRgbaAnimation(this.animationValue)) {
-            this.animationValue = { ...this.animationValue, meta: { ...this.animationValue.meta, ...patch } };
+            this.animationValue.meta = { ...this.animationValue.meta, ...patch };
         }
         this.onChange?.();
         return persists;
@@ -484,7 +497,9 @@ export class ImageDocumentModel {
     /** Undo point plus the swap. Separate so the two colour-model arms above share it verbatim. */
     private commitSplice(animation: Animation): void {
         this.snapshotForUndo();
-        this.animationValue = animation;
+        this.animationValue = cloneBamAnimation(animation) ?? animation;
+        this.retainedAnimations.add(this.animationValue);
+        this.releaseUnusedAnimations();
         this.onChange?.();
     }
 
@@ -507,6 +522,7 @@ export class ImageDocumentModel {
         if (previous === undefined) return;
         this.redoStack.push(this.snapshot());
         this.restore(previous);
+        this.releaseUnusedAnimations();
         this.onChange?.();
     }
 
@@ -515,6 +531,7 @@ export class ImageDocumentModel {
         if (next === undefined) return;
         this.undoStack.push(this.snapshot());
         this.restore(next);
+        this.releaseUnusedAnimations();
         this.onChange?.();
     }
 
@@ -570,9 +587,9 @@ export class ImageDocumentModel {
 
     // Reload from an already-combined animation (the FR-split path), skipping byte sniffing.
     reloadAnimation(animation: IndexedAnimation, sidecarBytes?: Uint8Array): void {
-        freeFrmPixels(this.animationValue);
-        freeBamPixels(this.animationValue);
+        this.dispose();
         this.animationValue = animation;
+        this.retainedAnimations.add(animation);
         this.sidecarSource = sidecarBytes === undefined ? undefined : new Uint8Array(sidecarBytes);
         this.setSidecar(sidecarBytes !== undefined ? parsePal(sidecarBytes) : undefined);
         this.undoStack = [];
@@ -580,7 +597,10 @@ export class ImageDocumentModel {
     }
 
     dispose(): void {
-        freeFrmPixels(this.animationValue);
-        freeBamPixels(this.animationValue);
+        for (const animation of this.retainedAnimations) {
+            freeFrmPixels(animation);
+            freeBamPixels(animation);
+        }
+        this.retainedAnimations.clear();
     }
 }

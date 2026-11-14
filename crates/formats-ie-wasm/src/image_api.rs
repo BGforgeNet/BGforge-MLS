@@ -34,6 +34,14 @@ pub(super) struct Images {
     next: u32,
     documents: BTreeMap<u32, Document>,
     manifests: BTreeMap<u32, Manifest>,
+    frame_packets: BTreeMap<u32, CachedFrames>,
+}
+/// One immutable batch per document bounds retained decode storage by its latest request.
+#[derive(Debug)]
+struct CachedFrames {
+    indices: Vec<u8>,
+    revision: u32,
+    packet: Rc<Vec<u8>>,
 }
 fn failure(e: Error) -> Failure {
     Failure::Refused(vec![Diagnostic {
@@ -514,6 +522,7 @@ impl Images {
     pub(super) fn free(&mut self, h: u32) -> Result<Vec<u8>, Failure> {
         self.documents.remove(&h).ok_or(Failure::BadHandle(h))?;
         self.manifests.remove(&h);
+        self.frame_packets.remove(&h);
         Ok(Vec::new())
     }
     pub(super) fn combine_tables(&mut self, handles: &[u8]) -> Result<Vec<u8>, Failure> {
@@ -540,6 +549,7 @@ impl Images {
         self.insert(Document::Edited(animation))
     }
     pub(super) fn call(&mut self, h: u32, options: &[u8]) -> Result<Vec<u8>, Failure> {
+        self.frame_packets.remove(&h);
         let op: Op = parse(options)?;
         if let Op::BamCombine { east } = op {
             let Document::Bam(base) = self.documents.get(&h).ok_or(Failure::BadHandle(h))? else {
@@ -723,7 +733,25 @@ impl Images {
             }
         }
     }
-    pub(super) fn frames(&mut self, h: u32, indices: &[u8], known: u32) -> Result<Vec<u8>, Failure> {
+    pub(super) fn frames(&mut self, h: u32, indices: &[u8], known: u32) -> Result<Rc<Vec<u8>>, Failure> {
+        if let Some(cached) = self.frame_packets.get(&h)
+            && cached.indices == indices
+            && cached.revision == known
+        {
+            return Ok(Rc::clone(&cached.packet));
+        }
+        let packet = Rc::new(self.decode_frames(h, indices, known)?);
+        self.frame_packets.insert(
+            h,
+            CachedFrames {
+                indices: indices.to_vec(),
+                revision: known,
+                packet: Rc::clone(&packet),
+            },
+        );
+        Ok(packet)
+    }
+    fn decode_frames(&mut self, h: u32, indices: &[u8], known: u32) -> Result<Vec<u8>, Failure> {
         if !indices.len().is_multiple_of(4) {
             return Err(Failure::BadInput("Image frame indices require u32 words".into()));
         }
@@ -1207,5 +1235,33 @@ fn encode_bam(a: &Animation, options: &Encode, source: Option<&Bam>) -> Result<V
         image_ie::bamc::encode(&encoded).map_err(failure)
     } else {
         Ok(encoded)
+    }
+}
+
+#[cfg(test)]
+mod retained_tests {
+    use super::Images;
+
+    #[test]
+    fn repeated_frame_batches_share_core_storage() {
+        let bytes = include_str!("../../image-fallout/tests/fixtures/aliased-tail.frm.hex")
+            .split_whitespace()
+            .flat_map(|word| {
+                (0..word.len())
+                    .step_by(2)
+                    .map(move |i| u8::from_str_radix(&word[i..i + 2], 16).unwrap())
+            })
+            .collect();
+        let mut images = Images::default();
+        images.open_owned(bytes, 1).unwrap();
+        let handle = images.next;
+        let first = images.frames(handle, &0_u32.to_le_bytes(), 0).unwrap();
+        let second = images.frames(handle, &0_u32.to_le_bytes(), 0).unwrap();
+        assert_eq!(first.as_ptr(), second.as_ptr());
+        let revised = images.frames(handle, &0_u32.to_le_bytes(), 1).unwrap();
+        assert_ne!(first.as_ptr(), revised.as_ptr());
+        images.free(handle).unwrap();
+        assert!(images.frame_packets.is_empty());
+        assert!(images.frames(handle, &0_u32.to_le_bytes(), 0).is_err());
     }
 }

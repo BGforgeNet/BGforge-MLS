@@ -24,7 +24,11 @@ TypeScript PNG encoding remains available to BAM thumbnails; the FRM thumbnail p
 The image editor's BAM v1/BAMC path, BMP previews and replacement palettes, and creature colours use
 `crates/image-ie` through the same boundary. BAM sources retain their tables and one inflated BAMC
 payload until disposal. The host reads geometry from an owned binary table packet and requests selected
-frames in one pixel packet. Full materialization is deferred until editing or interchange needs it.
+frames under checked, read-only leases. Geometry and undo snapshots share immutable source handles.
+Reading a frame's editable pixels makes one owned copy for that frame. Display messages and saves
+copy their selected pixels into temporary owned buffers without materializing the document's frames.
+The core retains the latest decoded batch per image; another selection replaces it, and disposal
+releases it. Undo branches release their source references when discarded.
 Pair composition and splitting also use the core; direction labels remain part of the shared image model.
 Node hosts inflate BAMC with native zlib and transfer the original and inflated bytes to the core for
 validation. Native callers retain Rust inflation. Full BAM reads return one owned packet with deferred

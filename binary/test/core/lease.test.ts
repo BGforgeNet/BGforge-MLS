@@ -132,6 +132,24 @@ describe.skipIf(!builtArtifactsPresent([moduleFile], "pnpm core:build"))("wasm b
         }
     });
 
+    test("retains the latest frame batch in the core without exposing owned edits", () => {
+        const handle = open();
+        try {
+            const first = core.imageFramesLease(handle, [0]);
+            const address = first.bytes.byteOffset;
+            const expected = first.copy();
+            const owned = core.imageFrames(handle, [0]);
+            owned.fill(0);
+            core.info();
+            const next = core.imageFramesLease(handle, [0]);
+            expect(next.bytes.byteOffset).toBe(address);
+            expect(next.bytes).toEqual(expected);
+            expect(() => first.bytes).toThrow(/expired/i);
+        } finally {
+            core.imageFree(handle);
+        }
+    });
+
     test("guards scoped reads and leaves the core usable after a reader throws", () => {
         const handle = open();
         try {

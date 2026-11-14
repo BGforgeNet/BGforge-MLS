@@ -18,6 +18,7 @@
 use std::alloc::Layout;
 use std::cell::RefCell;
 use std::collections::BTreeMap;
+use std::rc::Rc;
 
 use formats_ie::diagnostic::{Diagnostic, Severity};
 use formats_ie::itm::{SectionState, Value, decode};
@@ -145,7 +146,13 @@ pub extern "C" fn image_free(handle: u32) -> u32 {
 pub unsafe extern "C" fn image_frames(handle: u32, indices: *const u8, len: usize, known_revision: u32) -> u32 {
     // SAFETY: the host initialized this live allocation through alloc.
     let indices = unsafe { input(indices, len) };
-    reply(IMAGES.with(|s| s.borrow_mut().frames(handle, indices, known_revision)))
+    match IMAGES.with(|s| s.borrow_mut().frames(handle, indices, known_revision)) {
+        Ok(packet) => {
+            OUT.with(|out| *out.borrow_mut() = packet);
+            OK
+        }
+        Err(failure) => reply(Err(failure)),
+    }
 }
 
 /// Runs an image document operation with compact JSON options.
@@ -294,7 +301,7 @@ pub unsafe extern "C" fn text_edit(bytes: *const u8, len: usize, options: *const
 }
 
 thread_local! {
-    static OUT: RefCell<Vec<u8>> = const { RefCell::new(Vec::new()) };
+    static OUT: RefCell<Rc<Vec<u8>>> = RefCell::default();
     static STORE: RefCell<Store> = const { RefCell::new(Store::new()) };
     static TLKS: RefCell<tlk_api::Tables> = RefCell::default();
     static IMAGES: RefCell<image_api::Images> = RefCell::default();
@@ -386,7 +393,7 @@ pub unsafe extern "C" fn itm_decode(p: *const u8, n: usize) -> i32 {
         Ok((doc, diagnostics)) => (1, doc.to_json(&diagnostics).into_bytes()),
         Err(refused) => (0, refused.to_string().into_bytes()),
     };
-    OUT.with(|out| *out.borrow_mut() = output);
+    OUT.with(|out| *out.borrow_mut() = Rc::new(output));
     status
 }
 
@@ -692,7 +699,7 @@ fn reply_format(format: &str, result: Result<Vec<u8>, Failure>) -> u32 {
         Err(failure @ Failure::BadHandle(_)) => (BAD_HANDLE, failure.to_string().into_bytes()),
         Err(failure @ Failure::BadInput(_)) => (BAD_INPUT, failure.to_string().into_bytes()),
     };
-    OUT.with(|out| *out.borrow_mut() = output);
+    OUT.with(|out| *out.borrow_mut() = Rc::new(output));
     status
 }
 

@@ -9,6 +9,7 @@ import {
     cloneBamAnimation,
     freeBamPixels,
     writeBamLazy,
+    withBamFrames,
 } from "../src/ie-lazy.ts";
 import { parseBamCore } from "../src/ie-core.ts";
 import type { IndexedAnimation } from "../src/model/animation.ts";
@@ -32,7 +33,7 @@ test("direct BAMC reads use host inflate and preserve the compressed source", ()
     }
 });
 test("opens BAM tables without pixel calls and owns selected packet views", () => {
-    const spy = vi.spyOn(defaultCore(), "imageFrames");
+    const spy = vi.spyOn(defaultCore(), "withImageFrames");
     const a = openBamLazy(bytes);
     try {
         expect(spy).toHaveBeenCalledTimes(0);
@@ -51,18 +52,60 @@ test("opens BAM tables without pixel calls and owns selected packet views", () =
 });
 test("preserves raw bytes across clones and serializes changed indexed pixels", () => {
     const a = openBamLazy(bytes);
+    let clone: IndexedAnimation | undefined;
     try {
         prepareBamPixels(a, new Set([1]));
         expect(a.frames[1]!.rleEncoded).toBe(true);
         expect(a.frames[1]!.rawEncoding).toEqual(new Uint8Array([7, 1, 1, 7, 255]));
         expect(writeBamLazy(a, false)).toEqual(bytes);
-        const clone = cloneBamAnimation(a) as IndexedAnimation;
+        clone = cloneBamAnimation(a) as IndexedAnimation;
         expect(writeBamLazy(clone, false)).toEqual(bytes);
         clone.frames[1]!.pixels[0] = 5;
         const encoded = writeBamLazy(clone, true)!;
         const reopened = parseBamCore(encoded);
         expect(reopened.frames[1]!.pixels).toEqual(new Uint8Array([5, 7, 1, 7]));
         expect(reopened.frames[1]!.rleEncoded).toBe(true);
+    } finally {
+        freeBamPixels(a);
+        if (clone) freeBamPixels(clone);
+    }
+});
+test("geometry and undo copies keep unedited frames in the core", () => {
+    const a = openBamLazy(bytes);
+    let copy: IndexedAnimation | undefined;
+    const spy = vi.spyOn(defaultCore(), "imageFrames");
+    try {
+        expect(a.frames[1]!.width).toBe(4);
+        copy = cloneBamAnimation(a) as IndexedAnimation;
+        expect(spy).toHaveBeenCalledTimes(0);
+        const view = bamPacketView(copy, new Set([1]))!;
+        const span = view.frames[1]!.span!;
+        expect(new Uint8Array(view.pixels, span.start, span.length)).toEqual(new Uint8Array([7, 7, 1, 7]));
+        expect(Object.hasOwn(copy.frames[0]!, "pixels")).toBe(false);
+        freeBamPixels(a);
+        expect(copy.frames[1]!.pixels).toEqual(new Uint8Array([7, 7, 1, 7]));
+        copy.frames[1]!.pixels[0] = 5;
+        expect(parseBamCore(writeBamLazy(copy, false)!).frames[1]!.pixels[0]).toBe(5);
+    } finally {
+        freeBamPixels(a);
+        if (copy) freeBamPixels(copy);
+        spy.mockRestore();
+    }
+});
+test("leased batches reject core reentry and preserve lazy frames across saves", () => {
+    const a = openBamLazy(bytes);
+    try {
+        withBamFrames(a, [1], (frames) => {
+            if (!frames.size) return;
+            expect(() => defaultCore().info()).toThrow(/input|lease|read/i);
+            expect(frames.get(1)!.pixels).toEqual(new Uint8Array([7, 7, 1, 7]));
+        });
+        expect(writeBamLazy(a, false)).toEqual(bytes);
+        expect(a.frames.every((frame) => !Object.hasOwn(frame, "pixels"))).toBe(true);
+        a.frames[1]!.pixels[0] = 42;
+        expect(Object.hasOwn(a.frames[0]!, "pixels")).toBe(false);
+        expect(parseBamCore(writeBamLazy(a, false)!).frames[1]!.pixels[0]).toBe(42);
+        expect(Object.hasOwn(a.frames[0]!, "pixels")).toBe(false);
     } finally {
         freeBamPixels(a);
     }

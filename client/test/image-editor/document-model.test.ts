@@ -11,6 +11,59 @@ import {
 import { ImageDocumentModel } from "../../src/image-editor/document-model";
 import { makeMiniBam, makeMiniFrm, asIndexedView } from "./fixtures";
 
+test("BAM views, saves and undo retain source frames until a pixel edit", () => {
+    const model = ImageDocumentModel.fromBytes(serializeBamV1(makeMiniBam()), "image.bam");
+    try {
+        const original = model.getBytes();
+        model.toView();
+        expect(Object.hasOwn(model.animation.frames[0]!, "pixels")).toBe(false);
+        model.applyMetaPatch({ transparentIndex: 12 });
+        expect(Object.hasOwn(model.animation.frames[0]!, "pixels")).toBe(false);
+        model.getBytes();
+        model.undo();
+        expect(model.getBytes()).toEqual(original);
+        model.redo();
+        expect(model.animation.meta.transparentIndex).toBe(12);
+        model.undo();
+        model.applyMetaPatch({ transparentIndex: 13 });
+        model.redo();
+        expect(model.animation.meta.transparentIndex).toBe(13);
+        const restored = ImageDocumentModel.fromBackup(model.backup(), "image.bam");
+        try {
+            expect(restored.animation.meta.transparentIndex).toBe(13);
+            expect(restored.animation.frames[0]!.pixels).toEqual(makeMiniBam().frames[0]!.pixels);
+        } finally {
+            restored.dispose();
+        }
+    } finally {
+        model.dispose();
+    }
+});
+
+test("imported lazy BAM frames survive their source document and undo branches", () => {
+    const original = serializeBamV1(makeMiniBam());
+    const model = ImageDocumentModel.fromBytes(original, "image.bam");
+    const imported = ImageDocumentModel.fromBytes(original, "other.bam");
+    try {
+        model.replaceSequences(imported.animation, "append");
+        imported.dispose();
+        expect(model.toView().frames).toHaveLength(2);
+        expect(Object.hasOwn(model.animation.frames[1]!, "pixels")).toBe(false);
+        model.undo();
+        model.redo();
+        const restored = ImageDocumentModel.fromBytes(model.getBytes(), "saved.bam");
+        try {
+            expect(restored.animation.frames).toHaveLength(2);
+            expect(restored.animation.frames[1]!.pixels).toEqual(makeMiniBam().frames[0]!.pixels);
+        } finally {
+            restored.dispose();
+        }
+    } finally {
+        imported.dispose();
+        model.dispose();
+    }
+});
+
 test("toView trims frames and carries the active palette", () => {
     const model = ImageDocumentModel.fromBytes(serializeFrm(makeMiniFrm()), "hero.frm");
     const view = asIndexedView(model.toView());

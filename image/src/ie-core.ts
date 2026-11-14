@@ -24,13 +24,16 @@ function open(bytes: Uint8Array | CoreSource, format: "bam" | "bmp"): ImageMetad
               bytes,
               format,
               format === "bam" && !(bytes instanceof Uint8Array)
-                  ? (source) => {
-                        if (source[3] !== 0x43) return;
-                        try {
-                            return inflateSync(source.subarray(12), { maxOutputLength: MAX_INFLATED_BYTES });
-                        } catch {
-                            // Let the core produce the same diagnostics for damaged wrappers and streams.
+                  ? (source): Uint8Array | undefined => {
+                        let inflated: Uint8Array | undefined;
+                        if (source[3] === 0x43) {
+                            try {
+                                inflated = inflateSync(source.subarray(12), { maxOutputLength: MAX_INFLATED_BYTES });
+                            } catch {
+                                // Let the core produce the same diagnostics for damaged wrappers and streams.
+                            }
                         }
+                        return inflated;
                     }
                   : undefined,
           );
