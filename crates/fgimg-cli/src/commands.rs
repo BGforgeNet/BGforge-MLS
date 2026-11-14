@@ -16,6 +16,45 @@ use std::{collections::BTreeMap, path::Path, rc::Rc};
 
 pub(crate) fn run(args: &[&str]) -> Result<(Value, bool)> {
     let value = match args {
+        ["inspect", "--game", root] => {
+            let root = Path::new(root);
+            let entries = std::fs::read_dir(root)?.collect::<std::io::Result<Vec<_>>>()?;
+            let (family, resources) = if entries
+                .iter()
+                .any(|entry| entry.file_name().to_string_lossy().eq_ignore_ascii_case("chitin.key"))
+            {
+                let session = session_ie::Session::open(root)?;
+                (
+                    "ie",
+                    session
+                        .list("bam")?
+                        .into_iter()
+                        .map(|name| format!("{name}.BAM"))
+                        .collect::<Vec<_>>(),
+                )
+            } else {
+                let game = crate::fallout::FalloutGame::open(root)?;
+                (
+                    "fallout",
+                    game.list()
+                        .into_iter()
+                        .filter(|name| crate::fallout::is_frame(name))
+                        .collect(),
+                )
+            };
+            json!({"format":"game","family":family,"resources":resources,"diagnostics":[]})
+        }
+        [command @ ("inspect" | "validate"), name, "--game", root] => {
+            let source = Asset::from_game(Path::new(root), name)?;
+            let valid = *command != "validate" || source.diagnostics.is_empty();
+            return Ok((source.info(), valid));
+        }
+        ["export", name, directory, "--game", root] => {
+            let source = Asset::from_game(Path::new(root), name)?;
+            let artifacts = source.export()?;
+            files::save(Path::new(directory), &artifacts)?;
+            json!({"directory":directory,"files":artifacts.keys().collect::<Vec<_>>()})
+        }
         [command @ ("inspect" | "validate"), input] => {
             let info = asset::inspect(Path::new(input))?;
             let valid = *command != "validate" || info["diagnostics"].as_array().is_some_and(Vec::is_empty);

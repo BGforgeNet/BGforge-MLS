@@ -1,13 +1,15 @@
 # fgimg
 
 Native image and animation commands over the shared Rust image codecs. No external
-runtime is required. Build with `cargo build --release -p fgimg-cli`; the binary is
+runtime is required. After the [repository prerequisites](../../docs/development.md),
+build with `cargo build --release -p fgimg-cli`; the binary is
 `target/release/fgimg`.
 
 ```text
-fgimg inspect INPUT [--json]
-fgimg validate INPUT [--json]
-fgimg export INPUT DIRECTORY [--json]
+fgimg inspect INPUT [--game GAME] [--json]
+fgimg inspect --game GAME [--json]
+fgimg validate INPUT [--game GAME] [--json]
+fgimg export INPUT DIRECTORY [--game GAME] [--json]
 fgimg export-set GAME FLAVOUR HEX-ID DIRECTORY [--json]
 fgimg import DIRECTORY frm|fr0-fr5|bam|bamc|bamv2 OUTPUT [--json]
 fgimg convert INPUT frm|bam|bamc|bamv2 OUTPUT [--json]
@@ -29,7 +31,13 @@ exporter is also used by the editor. `export-set` reads an IE install through th
 shared session and archive layer. Supply the game flavour (for example `bgee` or
 `tob`) and hexadecimal animation id. It writes [set.json v1](../../animation/src/io/set-manifest.ts)
 and one interchange directory per member and armour variant. Missing members
-cause failure. Native Fallout DAT access is not available.
+cause failure.
+
+`--game` reads an animation from its install namespace: a BAM resource name for IE
+or a relative archive path for Fallout. `inspect --game GAME` lists animation resource
+paths. IE uses the existing session and KEY/BIF/override reader. Fallout uses
+`dat3-core` for DAT files, configured master/critter archives, the high-resolution
+archive, consecutive numbered patches and configured loose patch directories.
 
 `import` accepts either an animation or set directory. For a set, OUTPUT is a new
 directory. For one animation, OUTPUT is a new file, except `fr0-fr5`, where it is
@@ -61,4 +69,4 @@ use eight-direction blocks with five base slots and three eastern slots.
 Run `cargo test -p fgimg-cli`. Set `BGFORGE_IMAGE_TEST_OUTPUT` to an absolute
 scratch directory to select the output root. Install tests additionally require
 `BGFORGE_IE_GAME`; they only read the game install. `BGFORGE_FALLOUT_GAME` enables
-the loose-file Fallout checks. DAT resources are not enumerated by that check.
+the Fallout DAT and loose-file checks.

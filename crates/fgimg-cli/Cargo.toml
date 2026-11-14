@@ -10,6 +10,8 @@ name = "fgimg"
 path = "src/main.rs"
 
 [dependencies]
+dat3-core = { git = "https://github.com/BGforgeNet/dat3", rev = "113eaa6b96a5c4b21b19d317a09f5f62b4548a4b" }
+formats-ie = { path = "../formats-ie" }
 image-core = { path = "../image-core" }
 image-fallout = { path = "../image-fallout" }
 image-ie = { path = "../image-ie" }

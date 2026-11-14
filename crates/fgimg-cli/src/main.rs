@@ -5,11 +5,23 @@ use std::{
 
 mod asset;
 mod commands;
+mod fallout;
 mod files;
 
 type Result<T> = std::result::Result<T, Box<dyn std::error::Error + Send + Sync>>;
 
-const HELP: &str = "fgimg inspect|validate INPUT [--json]\nfgimg export INPUT DIRECTORY [--json]\nfgimg export-set GAME FLAVOUR HEX-ID DIRECTORY [--json]\nfgimg import DIRECTORY frm|fr0-fr5|bam|bamc|bamv2 OUTPUT [--json]\nfgimg convert INPUT frm|bam|bamc|bamv2 OUTPUT [--json]\nfgimg compose frm OUTPUT PART0 PART1 PART2 PART3 PART4 PART5 [--json]\nfgimg compose bam OUTPUT BASE EAST [--json]\nfgimg split frm INPUT STEM [--json]\nfgimg split bam INPUT BASE EAST [--json]";
+const HELP: &str = concat!(
+    "fgimg inspect|validate INPUT [--game GAME] [--json]\n",
+    "fgimg inspect --game GAME [--json]\n",
+    "fgimg export INPUT DIRECTORY [--game GAME] [--json]\n",
+    "fgimg export-set GAME FLAVOUR HEX-ID DIRECTORY [--json]\n",
+    "fgimg import DIRECTORY frm|fr0-fr5|bam|bamc|bamv2 OUTPUT [--json]\n",
+    "fgimg convert INPUT frm|bam|bamc|bamv2 OUTPUT [--json]\n",
+    "fgimg compose frm OUTPUT PART0 PART1 PART2 PART3 PART4 PART5 [--json]\n",
+    "fgimg compose bam OUTPUT BASE EAST [--json]\n",
+    "fgimg split frm INPUT STEM [--json]\n",
+    "fgimg split bam INPUT BASE EAST [--json]"
+);
 
 fn write(mut out: impl Write, bytes: &[u8]) -> io::Result<()> {
     match out.write_all(bytes) {

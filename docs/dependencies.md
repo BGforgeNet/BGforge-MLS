@@ -9,6 +9,11 @@ small enough that we gain little from being on the absolute newest release of ev
 Each entry below documents why a dependency is held at a specific version or range rather than left to float.
 Consult this list before any dependency bump.
 
+`fgimg` pins `dat3-core` to the v0.11.4 revision of
+[dat3](https://github.com/BGforgeNet/dat3/tree/v0.11.4). The library is consumed as a
+Git dependency and is not published to crates.io. This reuses the Fallout DAT
+reader without a separate executable or a second archive implementation.
+
 ## After a bump, read the output - a green gate is not the check
 
 Tools announce their own changes through build and test output: a deprecation, a default they plan to adopt in the

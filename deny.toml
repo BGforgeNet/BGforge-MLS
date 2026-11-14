@@ -28,3 +28,7 @@ allow = [
 multiple-versions = "warn"
 # Highlight both the lowest-versioned and the shortest path to a duplicate.
 highlight = "all"
+
+[sources]
+# Fallout DAT access uses the shared library's pinned Git release.
+allow-git = ["https://github.com/BGforgeNet/dat3"]

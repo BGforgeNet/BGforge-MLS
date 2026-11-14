@@ -304,6 +304,49 @@ fn exports_declared_set_from_override_and_imports_members() {
 }
 
 #[test]
+fn game_export_resolves_bam_v2_pages_through_the_ie_namespace() {
+    let s = Scratch::new();
+    s.fixture("chitin.key", "tests/fixtures/empty.key.hex");
+    let png = s.fixture("rgba.png", "../image-core/tests/fixtures/rgba-stored.png.hex");
+    let decoded = image_core::png::Png::open(fs::read(png).unwrap())
+        .unwrap()
+        .decode()
+        .unwrap();
+    let animation = image_core::Animation {
+        model: image_core::ColourModel::Rgba,
+        palette: None,
+        frames: vec![decoded.frame],
+        sequences: vec![vec![0]],
+        ..image_core::Animation::default()
+    };
+    let encoded = image_ie::bam_v2::encode(
+        &animation,
+        image_ie::bam_v2::WriteOptions {
+            base_page: Some(4200),
+            source_blocks: None,
+        },
+    )
+    .unwrap();
+    let overrides = s.0.join("override");
+    fs::create_dir(&overrides).unwrap();
+    let input = overrides.join("SPRITE.BAM");
+    fs::write(&input, encoded.bam).unwrap();
+    for (page, bytes) in encoded.pages {
+        fs::write(overrides.join(format!("MOS{page:04}.PVRZ")), bytes).unwrap();
+    }
+    let direct = s.0.join("direct");
+    let game = s.0.join("game-export");
+    success(&["export", text(&input), text(&direct), "--json"]);
+    success(&["export", "SPRITE.BAM", text(&game), "--game", text(&s.0), "--json"]);
+    for name in ["manifest.json", "00/000.png"] {
+        assert_eq!(fs::read(direct.join(name)).unwrap(), fs::read(game.join(name)).unwrap());
+    }
+    let inventory = success(&["inspect", "--game", text(&s.0), "--json"]);
+    assert_eq!(inventory["family"], "ie");
+    assert_eq!(inventory["resources"], serde_json::json!(["SPRITE.BAM"]));
+}
+
+#[test]
 fn closed_output_pipes_preserve_exit_status_and_exports() {
     let s = Scratch::new();
     let input = s.fixture("test.frm", "../image-fallout/tests/fixtures/aliased-tail.frm.hex");

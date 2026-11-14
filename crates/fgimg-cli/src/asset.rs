@@ -24,6 +24,31 @@ pub(crate) fn fallout_palette() -> Result<image_core::Palette> {
 }
 
 impl Asset {
+    pub fn from_game(root: &Path, name: &str) -> Result<Self> {
+        if crate::fallout::is_frame(name) {
+            let game = crate::fallout::FalloutGame::open(root)?;
+            return Self::from_bytes(game.read(name)?, &BTreeMap::new());
+        }
+        let file = Path::new(name);
+        if !file.extension().is_some_and(|ext| ext.eq_ignore_ascii_case("bam")) {
+            return Err("game resources must name an FRM, FR0-FR5 or BAM".into());
+        }
+        let resref = file
+            .file_stem()
+            .and_then(|s| s.to_str())
+            .ok_or("BAM resource needs a name")?;
+        let session = session_ie::Session::open(root)?;
+        let bytes = session.read(resref, "bam")?;
+        let mut pages = BTreeMap::new();
+        if bytes.starts_with(b"BAM V2  ") {
+            for page in bam_v2::BamV2::open(bytes.clone())?.required_pages(None) {
+                let name = format!("MOS{page:04}");
+                pages.insert(format!("{name}.PVRZ"), session.read(&name, "pvrz")?);
+            }
+        }
+        Self::from_bytes(bytes, &pages)
+    }
+
     pub fn from_bytes(bytes: Vec<u8>, resources: &BTreeMap<String, Vec<u8>>) -> Result<Self> {
         if bytes.starts_with(&4_u32.to_be_bytes()) {
             let source = frm::Frm::open(bytes)?;
