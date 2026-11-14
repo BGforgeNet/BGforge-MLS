@@ -1,0 +1,57 @@
+# fgimg
+
+Native image and animation commands over the shared Rust image codecs. No external
+runtime is required. Build with `cargo build --release -p fgimg-cli`; the binary is
+`target/release/fgimg`.
+
+```text
+fgimg inspect INPUT [--json]
+fgimg validate INPUT [--json]
+fgimg export INPUT DIRECTORY [--json]
+fgimg export-set GAME FLAVOUR HEX-ID DIRECTORY [--json]
+fgimg import DIRECTORY frm|fr0-fr5|bam|bamc|bamv2 OUTPUT [--json]
+fgimg convert INPUT frm|bam|bamc|bamv2 OUTPUT [--json]
+fgimg compose frm OUTPUT PART0 PART1 PART2 PART3 PART4 PART5 [--json]
+fgimg compose bam OUTPUT BASE EAST [--json]
+fgimg split frm INPUT STEM [--json]
+fgimg split bam INPUT BASE EAST [--json]
+```
+
+`inspect` identifies FRM, BAM v1/BAMC/v2, PNG, BMP, PAL and PVRZ. It reports
+frames, cycles, palettes and diagnostics. `validate` exits with failure for any
+diagnostic. Interchange directories are also accepted. `--help` and `--version`
+write to stdout. Results use JSON, indented unless `--json` is given. Errors go
+to stderr; failures exit with status 1. Commands never prompt or emit colour.
+
+`export` writes the [animation interchange format](../../image/src/io/manifest.ts):
+`manifest.json` v1 and indexed or RGBA PNGs in sequence directories. The shared
+exporter is also used by the editor. `export-set` reads an IE install through the
+shared session and archive layer. Supply the game flavour (for example `bgee` or
+`tob`) and hexadecimal animation id. It writes [set.json v1](../../animation/src/io/set-manifest.ts)
+and one interchange directory per member and armour variant. Missing members
+cause failure. Native Fallout DAT access is not available.
+
+`import` accepts either an animation or set directory. For a set, OUTPUT is a new
+directory. For one animation, OUTPUT is a new file, except `fr0-fr5`, where it is
+a stem for six files. BAM v2 writes new `MOSNNNN.PVRZ` pages beside the BAM, starting
+at page zero; a set allocates disjoint pages to its members. Existing destinations
+are refused. Parent directories must exist. A failed multi-file write can leave
+partial output; remove those files before retrying.
+
+FRM output requires six equal-length indexed cycles. BAM v1/BAMC requires indexed
+pixels. BAM v2 accepts indexed or RGBA pixels and uses lossy BC3 compression.
+Interchange retains sequence content, offsets and playback metadata; it does not
+retain container padding, unused frames, aliases or compression choices.
+
+`convert` uses the neutral conversion planner and returns a loss report. Declared
+FRM directions and a detected single IE8 block are interpreted; other inputs keep
+ordered cycles. Missing target directions are refused. FRM conversion requires the
+Fallout palette. Palette quantization and remapping are not available in the native
+core. No action semantics are inferred from a lone file.
+
+`compose frm` accepts `-` for an absent direction. `split bam` and `compose bam`
+use eight-direction blocks with five base slots and three eastern slots.
+
+Run `cargo test -p fgimg-cli`. Set `BGFORGE_IMAGE_TEST_OUTPUT` to an absolute
+scratch directory to select the output root. Install tests additionally require
+`BGFORGE_IE_GAME`; they only read the game install.

@@ -265,6 +265,11 @@ that package's README is the reference for usage and flags.
 
 `fgbin`, in `@bgforge/binary` - see [binary/README.md](../binary/README.md).
 
+### Image CLI
+
+`fgimg`, in `crates/fgimg-cli`, uses the shared Rust image codecs for inspection,
+interchange directories, conversion and composition - see [its commands](../crates/fgimg-cli/README.md).
+
 ### SSL and TSSL CLIs
 
 `ssl` in `@bgforge/ssl` and `tssl` in `@bgforge/tssl` - see [compilers/README.md](../compilers/README.md). Both are

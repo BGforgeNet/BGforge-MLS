@@ -597,6 +597,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "fgimg-cli"
+version = "0.0.0"
+dependencies = [
+ "image-core",
+ "image-fallout",
+ "image-ie",
+ "serde_json",
+ "session-ie",
+]
+
+[[package]]
 name = "fginstall"
 version = "0.0.0"
 dependencies = [

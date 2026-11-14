@@ -1,0 +1,20 @@
+[package]
+name = "fgimg-cli"
+version = "0.0.0"
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "fgimg"
+path = "src/main.rs"
+
+[dependencies]
+image-core = { path = "../image-core" }
+image-fallout = { path = "../image-fallout" }
+image-ie = { path = "../image-ie" }
+session-ie = { path = "../session-ie" }
+serde_json = "=1.0.154"
+
+[lints]
+workspace = true
