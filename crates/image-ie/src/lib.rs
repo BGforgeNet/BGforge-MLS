@@ -6,6 +6,7 @@ pub mod animation_groups;
 pub mod animation_index;
 pub mod animation_ini;
 pub mod animation_members;
+pub mod animation_set;
 pub mod bam;
 pub mod bam_v2;
 pub mod bamc;
