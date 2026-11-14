@@ -101,7 +101,7 @@ describe("setStances records a member whose tables will not parse", () => {
         expect(stances).toHaveLength(1);
         expect(io.skipped).toHaveLength(1);
         expect(io.skipped[0]?.resource).toBe("CDMB1G12.BAM");
-        expect(io.skipped[0]?.reason).toMatch(/BAM/);
+        expect(io.skipped[0]?.reason).toMatch(/do not identify the selected image format/);
     });
 });
 

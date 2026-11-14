@@ -5,7 +5,7 @@ import { modelInput, packetFrames } from "./core.ts";
 import type { RgbaAnimation, RgbaFrame } from "./model/animation.ts";
 import { directionLayoutOf, interpretIeDirections } from "./model/ie-direction.ts";
 import type { BamV2Structure } from "./bam/v2-structure.ts";
-import type { PvrzResolver, PvrzPageCache } from "./bam/v2-parse.ts";
+import { pvrzResourceName, type PvrzResolver, type PvrzPageCache } from "./bam/v2-parse.ts";
 import type { BamV2SaveOptions, BamV2SaveResult } from "./bam/v2-serialize.ts";
 import type { PvrTexture } from "./pvrz/texture.ts";
 import { MAX_ANIMATION_PIXELS, MAX_INFLATED_BYTES } from "./limits.ts";
@@ -133,7 +133,14 @@ function decodeFrames(
     for (const page of limited ? [] : structure.requiredPages) {
         try {
             const source = resolve(page);
-            if (!source) continue;
+            if (!source) {
+                hostIssues.push({
+                    code: "missing-page",
+                    frame: null,
+                    message: `Cannot resolve PVRZ page ${page} (${pvrzResourceName(page)})`,
+                });
+                continue;
+            }
             sourcePages.set(page, new Uint8Array(source));
             const texture = cache ? cache.decode(source) : decodePvrzCore(source);
             hostIssues.push(

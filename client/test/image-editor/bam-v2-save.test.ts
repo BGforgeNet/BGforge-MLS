@@ -5,7 +5,7 @@
  */
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import type * as vscode from "vscode";
-import { decodeBamV2, readBamV2Structure, serializeBamV1, serializeBamV2, type RgbaAnimation } from "@bgforge/image";
+import { decodeBamV2, serializeBamV1, serializeBamV2, type RgbaAnimation } from "@bgforge/image";
 import { decodeBackup, encodeBackup } from "../../src/image-editor/backup";
 import { makeMiniBam } from "./fixtures";
 
@@ -293,7 +293,7 @@ describe("saving another format as a BAM v2", () => {
 
         const [bamBytes, pageBytes] = writeFileMock.mock.calls.map((call: unknown[]) => call[1] as Uint8Array);
         if (!bamBytes || !pageBytes) throw new Error("expected two writes");
-        const decoded = decodeBamV2(readBamV2Structure(bamBytes), () => pageBytes);
+        const decoded = decodeBamV2(bamBytes, () => pageBytes);
         const original = makeMiniBam();
         const sourceFrame = original.frames[0];
         const frame = decoded.frames[0];

@@ -35,17 +35,17 @@ function v2Header(counts: {
 
 describe("readBamV2Structure", () => {
     it("rejects a file whose header is truncated", () => {
-        expect(() => readBamV2Structure(new Uint8Array(16))).toThrow(/header truncated/);
+        expect(() => readBamV2Structure(new Uint8Array(16))).toThrow(/do not identify/);
     });
 
     it("rejects a file that is not BAM V2", () => {
         const bytes = new Uint8Array(0x20);
         bytes.set(new TextEncoder().encode("BAM V1  "), 0);
 
-        expect(() => readBamV2Structure(bytes)).toThrow(/not a BAM V2 file/);
+        expect(() => readBamV2Structure(bytes)).toThrow(/do not identify/);
     });
 
-    it("rejects a frame entry table that runs past end of file", () => {
+    it("reports a frame entry table that runs past end of file", () => {
         const bytes = v2Header({
             frames: 100,
             cycles: 0,
@@ -55,10 +55,10 @@ describe("readBamV2Structure", () => {
             blockOffset: 0x20,
         });
 
-        expect(() => readBamV2Structure(bytes)).toThrow(/frame entry table out of range/);
+        expect(readBamV2Structure(bytes).diagnostics.map((d) => d.code)).toContain("frame-table");
     });
 
-    it("rejects a cycle entry table that runs past end of file", () => {
+    it("reports a cycle entry table that runs past end of file", () => {
         const bytes = v2Header({
             frames: 0,
             cycles: 200,
@@ -68,10 +68,10 @@ describe("readBamV2Structure", () => {
             blockOffset: 0x20,
         });
 
-        expect(() => readBamV2Structure(bytes)).toThrow(/cycle entry table out of range/);
+        expect(readBamV2Structure(bytes).diagnostics.map((d) => d.code)).toContain("cycle-table");
     });
 
-    it("rejects a data block table that runs past end of file", () => {
+    it("reports a data block table that runs past end of file", () => {
         const bytes = v2Header({
             frames: 0,
             cycles: 0,
@@ -81,7 +81,7 @@ describe("readBamV2Structure", () => {
             blockOffset: 0x20,
         });
 
-        expect(() => readBamV2Structure(bytes)).toThrow(/data block table out of range/);
+        expect(readBamV2Structure(bytes).diagnostics.map((d) => d.code)).toContain("block-table");
     });
 });
 

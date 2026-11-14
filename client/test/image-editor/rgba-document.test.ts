@@ -5,7 +5,6 @@ import {
     convertToRgba,
     decodeBamV2,
     emptyPalette,
-    readBamV2Structure,
     serializeBamV2,
 } from "@bgforge/image";
 import { ImageDocumentModel } from "../../src/image-editor/document-model";
@@ -33,7 +32,7 @@ function openedV2(): { animation: RgbaAnimation; bytes: Uint8Array } {
     const written = serializeBamV2(rgbaAnimation(), { basePage: 4200 });
     const page = written.pages[0];
     if (page === undefined) throw new Error("expected one page");
-    const animation = decodeBamV2(readBamV2Structure(written.bam), () => page.bytes, written.bam);
+    const animation = decodeBamV2(written.bam, () => page.bytes);
     return { animation, bytes: written.bam };
 }
 

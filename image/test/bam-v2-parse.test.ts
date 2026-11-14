@@ -1,7 +1,8 @@
+import { decodeV2Fixture as decodeBamV2 } from "./bam-v2-fixtures.ts";
 import { describe, expect, it } from "vitest";
 import fs from "fs";
 import path from "path";
-import { createPvrzPageCache, decodeBamV2, pvrzResourceName } from "../src/bam/v2-parse.ts";
+import { createPvrzPageCache, pvrzResourceName } from "../src/bam/v2-parse.ts";
 import { type BamV2Structure, readBamV2Structure } from "../src/bam/v2-structure.ts";
 import { MAX_ANIMATION_PIXELS } from "../src/limits.ts";
 import { encodePvrz } from "../src/pvrz/container.ts";
@@ -133,18 +134,24 @@ describe("decodeBamV2", () => {
 
     it("names the page and its resource when the resolver cannot supply one", () => {
         // A silently blank frame would be indistinguishable from a legitimately transparent one.
-        expect(() => decodeBamV2(oneBlockStructure(), () => undefined)).toThrow(/page 7 .*MOS0007\.PVRZ|MOS0007\.PVRZ/);
+        const animation = decodeBamV2(oneBlockStructure(), () => undefined);
+        expect(animation.diagnostics.some((d) => d.code === "missing-page" && d.message.includes("MOS0007.PVRZ"))).toBe(
+            true,
+        );
+        expect(animation.frames[0]!.pixels.length).toBe(0);
     });
 
-    it("rejects a frame whose declared size is implausible for a sprite", () => {
+    it("reports a frame whose declared size exceeds the pixel limit", () => {
         // A crafted header claiming a huge frame would otherwise allocate before anything checks it.
         const structure = oneBlockStructure();
         structure.frames = [{ width: 40000, height: 40000, centerX: 0, centerY: 0, blockStart: 0, blockCount: 0 }];
 
-        expect(() => decodeBamV2(structure, () => solidPage(0, 0, 0))).toThrow(/implausibly large/);
+        expect(decodeBamV2(structure, () => solidPage(0, 0, 0)).diagnostics.map((d) => d.code)).toContain(
+            "frame-limit",
+        );
     });
 
-    it("rejects an animation whose frames are individually legal but ruinous in total", () => {
+    it("reports an animation whose frames exceed the aggregate limit", () => {
         // The per-frame bound alone leaves the aggregate open, and a v2 frame is zero-filled rather
         // than backed by file bytes: a 320-byte header declaring 24 maximal frames allocated 1.5 GiB
         // before this bound existed, and frame count is limited only by file size / 12.
@@ -158,7 +165,9 @@ describe("decodeBamV2", () => {
             blockCount: 0,
         }));
 
-        expect(() => decodeBamV2(structure, () => solidPage(0, 0, 0))).toThrow(/whole animation|in total/);
+        expect(decodeBamV2(structure, () => solidPage(0, 0, 0)).diagnostics.map((d) => d.code)).toContain(
+            "animation-limit",
+        );
     });
 
     // A crafted structure, not a file seen in the wild: its pages are decoded - up to 64 MiB each - only to
@@ -168,12 +177,11 @@ describe("decodeBamV2", () => {
         structure.frames = [{ width: 40000, height: 40000, centerX: 0, centerY: 0, blockStart: 0, blockCount: 0 }];
         let resolved = 0;
 
-        expect(() =>
-            decodeBamV2(structure, () => {
-                resolved++;
-                return solidPage(0, 0, 0);
-            }),
-        ).toThrow(/implausibly large/);
+        const animation = decodeBamV2(structure, () => {
+            resolved++;
+            return solidPage(0, 0, 0);
+        });
+        expect(animation.diagnostics.map((d) => d.code)).toContain("frame-limit");
         expect(resolved).toBe(0);
     });
 
@@ -185,26 +193,35 @@ describe("decodeBamV2", () => {
         const page = solidPage(0, 0, 0, 255, size);
         const structure = oneBlockStructure();
         const pageCount = Math.floor(MAX_ANIMATION_PIXELS / (size * size)) + 1;
-        structure.requiredPages = Array.from({ length: pageCount }, (_, i) => i);
+        structure.blocks = Array.from({ length: pageCount }, (_, pageIndex) => ({
+            ...structure.blocks[0]!,
+            page: pageIndex,
+        }));
 
         // The cache decodes the one byte array once; every required page still adds its pixels to the total.
-        expect(() => decodeBamV2(structure, () => page, undefined, createPvrzPageCache())).toThrow(
-            /pages decode to more than/,
-        );
+        expect(
+            decodeBamV2(structure, () => page, undefined, createPvrzPageCache()).diagnostics.map((d) => d.code),
+        ).toContain("page-limit");
     });
 
-    it("rejects a block naming a page the structure never listed as required", () => {
-        // requiredPages drives which pages get resolved, so a block outside it would otherwise read
-        // an undefined page. Reachable only for a hand-built structure, which is exactly this case.
+    it("discovers required pages from the on-disk blocks", () => {
+        // A caller's cached requiredPages cannot override the on-disk block references.
         const structure = oneBlockStructure({ page: 99 });
 
-        expect(() => decodeBamV2(structure, () => solidPage(0, 0, 0))).toThrow(/unlisted PVRZ page 99/);
+        const resolved: number[] = [];
+        decodeBamV2(structure, (page) => {
+            resolved.push(page);
+            return solidPage(0, 0, 0);
+        });
+        expect(resolved).toEqual([99]);
     });
 
-    it("rejects a block whose source rectangle runs outside its page", () => {
+    it("reports an unreadable block whose source rectangle runs outside its page", () => {
         const structure = oneBlockStructure({ sourceX: 3, width: 4 });
 
-        expect(() => decodeBamV2(structure, () => solidPage(0, 0, 255))).toThrow(/outside page/);
+        const animation = decodeBamV2(structure, () => solidPage(0, 0, 255));
+        expect(animation.diagnostics.map((d) => d.code)).toContain("source-rectangle");
+        expect(animation.frames[0]!.pixels.length).toBe(0);
     });
 });
 

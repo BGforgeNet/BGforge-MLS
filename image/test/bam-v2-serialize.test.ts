@@ -1,8 +1,9 @@
+import { decodeV2Fixture as decodeBamV2 } from "./bam-v2-fixtures.ts";
 import { describe, expect, it } from "vitest";
 import fs from "fs";
 import path from "path";
 import { type RgbaFrame } from "../src/model/animation.ts";
-import { decodeBamV2, pvrzResourceName } from "../src/bam/v2-parse.ts";
+import { pvrzResourceName } from "../src/bam/v2-parse.ts";
 import { readBamV2Structure } from "../src/bam/v2-structure.ts";
 import { serializeBamV2 } from "../src/bam/v2-serialize.ts";
 import { decodePvrz } from "../src/pvrz/container.ts";

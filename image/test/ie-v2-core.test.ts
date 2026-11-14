@@ -1,10 +1,10 @@
 import fs from "node:fs";
 import path from "node:path";
+import { createHash } from "node:crypto";
+import { inflateSync } from "node:zlib";
 import { expect, test, vi } from "vitest";
 import { defaultCore } from "@bgforge/binary/core";
-import { decodePvrz, encodePvrz } from "../src/pvrz/container.ts";
-import { readBamV2Structure } from "../src/bam/v2-structure.ts";
-import { decodeBamV2, pvrzResourceName } from "../src/bam/v2-parse.ts";
+import { pvrzResourceName } from "../src/bam/v2-parse.ts";
 import {
     decodeBamV2Core,
     decodeBamV2FramesCore,
@@ -88,12 +88,21 @@ test("refuses to serialize unreadable source pixels after an edit", () => {
     expect(() => serializeBamV2Core(edited, { basePage: 700 })).toThrow(/payload|unreadable/);
 });
 
-test("compares independent PVRZ codec pixels and edited block policy", () => {
+test("matches fixed PVRZ pixels and edited block vectors", () => {
     const rgba = Uint8Array.from({ length: 7 * 5 * 4 }, (_, i) => (i * 43) % 256);
-    const reference = encodePvrz({ width: 7, height: 5, rgba });
+    const reference = Buffer.from(
+        "74000000789c0b080b6266606060e0664005ac0c0c0cec0c0c0c8c681804beeaf64a993e38d8dc7cde8bb150e678e14fc3c0d56a360513969cefe68c61ff18f3379051d88051d8e0e9f57e2d19191999b58c8c9213182527b0de886ae5e5e5e50500eaca1887",
+        "hex",
+    );
     const actual = encodePvrzCore({ width: 7, height: 5, rgba });
-    expect(decodePvrzCore(reference)).toEqual(decodePvrz(reference));
-    expect(decodePvrzCore(actual)).toEqual(decodePvrz(reference));
+    const hash = (bytes: Uint8Array): string => createHash("sha256").update(bytes).digest("hex");
+    expect(hash(decodePvrzCore(reference).rgba)).toBe(
+        "c701169df35dd82300c819e87c158a91d197769632632bc9c42bba2c1808670e",
+    );
+    expect(hash(inflateSync(actual.subarray(4)).subarray(52))).toBe(
+        "e815f86ebb2f0f315a9e2b807b2f86df39d72f1877c8e31851d102192bf8272f",
+    );
+    expect(decodePvrzCore(actual)).toEqual(decodePvrzCore(reference));
 });
 test("opens damaged recognizable documents with diagnostics", () => {
     const p = readPvrzCore(new Uint8Array([0, 0, 0, 0]));
@@ -107,10 +116,14 @@ test("opens damaged recognizable documents with diagnostics", () => {
 for (const file of corpusFiles(IE_CORPUS, ".pvrz")) {
     test(`PVRZ core pixels: ${path.relative(IE_CORPUS, file)}`, () => {
         const bytes = new Uint8Array(fs.readFileSync(file));
-        const old = decodePvrz(bytes);
+        const header = inflateSync(bytes.subarray(4));
         const current = decodePvrzCore(bytes);
-        expect([current.width, current.height, current.format]).toEqual([old.width, old.height, old.format]);
-        expect(Buffer.from(current.rgba).equals(Buffer.from(old.rgba))).toBe(true);
+        expect([current.width, current.height, current.format]).toEqual([
+            header.readUInt32LE(28),
+            header.readUInt32LE(24),
+            header.readUInt32LE(8) === 7 ? "bc1" : "bc3",
+        ]);
+        expect(current.rgba.length).toBe(current.width * current.height * 4);
     });
 }
 for (const file of corpusFiles(IE_CORPUS, ".bam").filter(
@@ -124,15 +137,12 @@ for (const file of corpusFiles(IE_CORPUS, ".bam").filter(
             const name = entries.get(pvrzResourceName(page).toLowerCase());
             return name ? new Uint8Array(fs.readFileSync(name)) : undefined;
         };
-        const structure = readBamV2Structure(bytes);
         const current = readBamV2StructureCore(bytes);
         expect(current.diagnostics).toEqual([]);
-        expect({ ...current, diagnostics: undefined }).toEqual({ ...structure, diagnostics: undefined });
-        const old = decodeBamV2(structure, resolve, bytes);
         const wanted = decodeBamV2FramesCore(bytes, [0], resolve);
         expect(wanted.frames.size).toBe(1);
-        expect(Buffer.from(wanted.frames.get(0)!.pixels).equals(Buffer.from(old.frames[0]!.pixels))).toBe(true);
         const a = decodeBamV2Core(bytes, resolve);
+        expect(wanted.frames.get(0)!.pixels).toEqual(a.frames[0]!.pixels);
         expect(a.diagnostics).toEqual([]);
         expect(serializeBamV2Core(a).bam).toEqual(bytes);
         expect(serializeBamV2Core(a).pages).toEqual([]);

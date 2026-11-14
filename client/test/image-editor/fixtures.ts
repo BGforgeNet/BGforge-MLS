@@ -61,12 +61,12 @@ export function makeIeBamBase(): IndexedAnimation {
     return ieBam(sequences, frames);
 }
 
-/** The `*E` companion to makeIeBamBase: west slots dummied with the 0xFFFF sentinel, east slots real. */
+/** The `*E` companion to makeIeBamBase: west slots empty, east slots real. */
 export function makeIeBamEast(): IndexedAnimation {
     const frames: Frame[] = [];
     const sequences: Sequence[] = [];
     for (let block = 0; block < 2; block++) {
-        for (let slot = 0; slot < 5; slot++) sequences.push({ frameRefs: [65535], facing: "none" });
+        for (let slot = 0; slot < 5; slot++) sequences.push({ frameRefs: [], facing: "none" });
         for (let slot = 5; slot < 8; slot++) {
             frames.push(px(100 + block * 16 + slot));
             sequences.push({ frameRefs: [frames.length - 1], facing: "none" });

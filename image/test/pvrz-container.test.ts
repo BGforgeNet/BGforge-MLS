@@ -64,15 +64,13 @@ describe("decodePvrz", () => {
         const header = pvrHeader(11, 4, 4);
         new DataView(header.buffer).setUint32(0x00, 0xdeadbeef, true);
 
-        expect(() => decodePvrz(wrap(new Uint8Array([...header, ...new Uint8Array(16)])))).toThrow(
-            /not a PVR v3 texture/,
-        );
+        expect(() => decodePvrz(wrap(new Uint8Array([...header, ...new Uint8Array(16)])))).toThrow(/do not identify/);
     });
 
     it("rejects a pixel format that is neither BC1 nor BC3", () => {
         // 6 is ETC1 - a mobile-only format the desktop games never ship.
         expect(() => decodePvrz(wrap(new Uint8Array([...pvrHeader(6, 4, 4), ...new Uint8Array(16)])))).toThrow(
-            /unsupported PVR pixel format 6/,
+            /pixel format is unsupported/,
         );
     });
 
@@ -80,7 +78,7 @@ describe("decodePvrz", () => {
         const bytes = wrap(new Uint8Array([...pvrHeader(11, 4, 4), ...new Uint8Array(16)]));
         new DataView(bytes.buffer).setUint32(0, (1 << 28) + 1, true);
 
-        expect(() => decodePvrz(bytes)).toThrow(/exceeds the .* cap/);
+        expect(() => decodePvrz(bytes)).toThrow(/allocation or wire limit/);
     });
 
     it("rejects a file too short to hold the length prefix", () => {
@@ -93,23 +91,23 @@ describe("decodePvrz", () => {
         const bytes = wrap(new Uint8Array([...pvrHeader(11, 4, 4), ...new Uint8Array(16)]));
         bytes[8] = (bytes[8] ?? 0) ^ 0xff;
 
-        expect(() => decodePvrz(bytes)).toThrow(/decodePvrz: decompression failed/);
+        expect(() => decodePvrz(bytes)).toThrow(/PVRZ inflate failed/);
     });
 
     it("refuses header dimensions past the per-frame pixel cap before allocating the RGBA output", () => {
         // 16384x16384 is 16x the cap; the block data would fit under the inflate cap for BC1, so only the
         // dimension bound stands between the header and a gigabyte-scale allocation.
-        expect(() => decodePvrz(wrap(pvrHeader(7, 16384, 16384)))).toThrow(/exceeds the .*-pixel cap/);
+        expect(() => decodePvrz(wrap(pvrHeader(7, 16384, 16384)))).toThrow(/allocation or wire limit/);
     });
 
     it("refuses a zero-sized texture", () => {
-        expect(() => decodePvrz(wrap(pvrHeader(11, 0, 4)))).toThrow(/exceeds the .*-pixel cap/);
+        expect(() => decodePvrz(wrap(pvrHeader(11, 0, 4)))).toThrow(/dimensions must be positive/);
     });
 
     it("reports the block data being short of what the dimensions require", () => {
         // 8x8 BC3 needs four blocks (64 bytes); supply one.
         expect(() => decodePvrz(wrap(new Uint8Array([...pvrHeader(11, 8, 8), ...new Uint8Array(16)])))).toThrow(
-            /texture data truncated/,
+            /texture data is truncated/,
         );
     });
 });
