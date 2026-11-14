@@ -13,6 +13,7 @@ use image_fallout::{
     frm::{self, Frm, FrmSet},
     pal::Pal,
 };
+use image_ie::{bam::Bam, bmp::Bmp};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use std::{collections::BTreeMap, rc::Rc};
@@ -23,6 +24,8 @@ enum Document {
     FrmSet(FrmSet),
     Pal(Pal),
     Png(Png),
+    Bam(Bam),
+    Bmp(Bmp),
     Edited(Animation),
 }
 #[derive(Debug, Default)]
@@ -203,7 +206,7 @@ impl Document {
                             .ok_or_else(|| Failure::BadInput("Frame index outside table".into()))?;
                         (source.as_ref(), *local, 0)
                     }
-                    Self::Pal(_) | Self::Png(_) | Self::Edited(_) => {
+                    Self::Pal(_) | Self::Png(_) | Self::Bam(_) | Self::Bmp(_) | Self::Edited(_) => {
                         return Err(Failure::BadInput("Image has no FRM tables".into()));
                     }
                 };
@@ -231,6 +234,14 @@ impl Document {
     }
     fn animation(&self) -> Result<Animation, Error> {
         match self {
+            Self::Bam(d) => d.animation(),
+            Self::Bmp(d) => Ok(Animation {
+                model: ColourModel::Rgba,
+                palette: None,
+                frames: vec![d.decode()?],
+                sequences: vec![vec![0]],
+                ..Animation::default()
+            }),
             Self::Frm(d) => d.animation(),
             Self::FrmSet(d) => d.animation(),
             Self::Edited(a) => Ok(a.clone()),
@@ -249,6 +260,15 @@ impl Document {
     }
     fn metadata(&self, handle: u32) -> Result<Vec<u8>, Failure> {
         match self {
+            Self::Bam(d) => json_bytes(
+                &json!({"handle": handle, "format": "bam", "model": "indexed", "fps": 15,
+                "transparentIndex": d.transparent, "compressed": d.compressed(), "sequences": d.sequences,
+                "frames": d.frames.iter().map(|f| json!({"width":f.width,"height":f.height,"offsetX":f.offset_x,"offsetY":f.offset_y,"readable":f.readable,"start":f.start,"rleEncoded":f.rle})).collect::<Vec<_>>(),
+                "diagnostics": d.diagnostics, "paletteRevision": 1}),
+            ),
+            Self::Bmp(d) => json_bytes(
+                &json!({"handle":handle,"format":"bmp","model":"rgba","frames":[{"width":d.width,"height":d.height,"offsetX":0,"offsetY":0,"readable":d.readable()}],"sequences":[[0]],"diagnostics":d.diagnostics,"paletteRevision":u32::from(d.palette.is_some()),"paletteLength":d.palette_len}),
+            ),
             Self::Frm(d) => json_bytes(&FrmMetadata {
                 handle,
                 format: "frm",
@@ -320,12 +340,43 @@ enum Op {
     Bytes,
     Encode,
     Metadata,
-    Offset { index: usize, x: i32, y: i32 },
-    Fps { fps: u16 },
+    InnerBytes,
+    RawFrame {
+        index: usize,
+    },
+    BamCombine {
+        east: u32,
+    },
+    BamSplit {
+        stride: usize,
+        #[serde(rename = "baseSlots")]
+        base_slots: usize,
+    },
+    Offset {
+        index: usize,
+        x: i32,
+        y: i32,
+    },
+    Fps {
+        fps: u16,
+    },
     Split,
-    Combine { handles: [Option<u32>; 6] },
+    Combine {
+        handles: [Option<u32>; 6],
+    },
 }
 impl Images {
+    pub(super) fn encode(&self, bytes: &[u8], options: &[u8]) -> Result<Vec<u8>, Failure> {
+        let extra: Encode = parse(options)?;
+        if let Some(handle) = extra.source_handle {
+            let Document::Bam(source) = self.documents.get(&handle).ok_or(Failure::BadHandle(handle))? else {
+                return Err(Failure::BadInput("Image source is not BAM".into()));
+            };
+            let (animation, _, _) = model(bytes, options)?;
+            return encode_bam(&animation, &extra, Some(source));
+        }
+        encode(bytes, options)
+    }
     fn next_handle(&mut self) -> Result<u32, Failure> {
         self.next = self
             .next
@@ -372,6 +423,8 @@ impl Images {
             1 => Document::Frm(Rc::new(Frm::open(bytes).map_err(failure)?)),
             2 => Document::Pal(Pal::open(bytes, true).map_err(failure)?),
             3 => Document::Png(Png::open(bytes).map_err(failure)?),
+            7 => Document::Bam(Bam::open(bytes).map_err(failure)?),
+            8 => Document::Bmp(Bmp::open(bytes).map_err(failure)?),
             5 => Document::Pal(Pal::open(image_fallout::pal::DEFAULT_BYTES.to_vec(), false).map_err(failure)?),
             _ => return Err(Failure::BadInput("Unknown image format".into())),
         };
@@ -406,6 +459,51 @@ impl Images {
     }
     pub(super) fn call(&mut self, h: u32, options: &[u8]) -> Result<Vec<u8>, Failure> {
         let op: Op = parse(options)?;
+        if let Op::BamCombine { east } = op {
+            let Document::Bam(base) = self.documents.get(&h).ok_or(Failure::BadHandle(h))? else {
+                return Err(Failure::BadInput("BAM pair requires BAM sources".into()));
+            };
+            let Document::Bam(east) = self.documents.get(&east).ok_or(Failure::BadHandle(east))? else {
+                return Err(Failure::BadInput("BAM pair requires BAM sources".into()));
+            };
+            let animation = image_ie::pair::combine(
+                &base.animation().map_err(failure)?,
+                &east.animation().map_err(failure)?,
+                base.transparent,
+                east.transparent,
+            )
+            .map_err(failure)?;
+            let flags = base
+                .frames
+                .iter()
+                .chain(&east.frames)
+                .map(|f| f.rle)
+                .collect::<Vec<_>>();
+            let bytes = image_ie::bam::encode(&animation, base.transparent, &flags).map_err(failure)?;
+            return self.insert(Document::Bam(Bam::open(bytes).map_err(failure)?));
+        }
+        if let Op::BamSplit { stride, base_slots } = op {
+            let Document::Bam(source) = self.documents.get(&h).ok_or(Failure::BadHandle(h))? else {
+                return Err(Failure::BadInput("BAM split requires a BAM source".into()));
+            };
+            let (base, east) = image_ie::pair::split_mapped(
+                &source.animation().map_err(failure)?,
+                image_ie::pair::Blocks { stride, base_slots },
+            )
+            .map_err(failure)?;
+            let mut parts = Vec::new();
+            for part in [base, east] {
+                let flags = part.sources.iter().map(|&i| source.frames[i].rle).collect::<Vec<_>>();
+                parts.push(image_ie::bam::encode(&part.animation, source.transparent, &flags).map_err(failure)?);
+            }
+            let mut metadata = Vec::new();
+            for bytes in parts {
+                metadata.push(parse::<Value>(
+                    &self.insert(Document::Bam(Bam::open(bytes).map_err(failure)?))?,
+                )?);
+            }
+            return json_bytes(&metadata);
+        }
         if let Op::Combine { handles } = op {
             let mut sources = std::array::from_fn(|_| None);
             let mut table_only = true;
@@ -413,7 +511,12 @@ impl Images {
                 if let Some(h) = h {
                     match self.documents.get(h).ok_or(Failure::BadHandle(*h))? {
                         Document::Frm(d) => sources[i] = Some(Rc::clone(d)),
-                        Document::FrmSet(_) | Document::Pal(_) | Document::Png(_) | Document::Edited(_) => {
+                        Document::FrmSet(_)
+                        | Document::Pal(_)
+                        | Document::Png(_)
+                        | Document::Bam(_)
+                        | Document::Bmp(_)
+                        | Document::Edited(_) => {
                             table_only = false;
                         }
                     }
@@ -439,14 +542,41 @@ impl Images {
         let d = self.documents.get_mut(&h).ok_or(Failure::BadHandle(h))?;
         match op {
             Op::Metadata => d.metadata(h),
+            Op::InnerBytes => {
+                if let Document::Bam(b) = d {
+                    Ok(b.bytes().to_vec())
+                } else {
+                    Err(Failure::BadInput("Only BAM has inner bytes".into()))
+                }
+            }
+            Op::RawFrame { index } => {
+                if let Document::Bam(b) = d {
+                    Ok(b.raw_encoding(index).map_err(failure)?.to_vec())
+                } else {
+                    Err(Failure::BadInput("Only BAM has encoded frame spans".into()))
+                }
+            }
             Op::Bytes | Op::Encode => match d {
                 Document::Frm(d) => Ok(d.original().to_vec()),
                 Document::FrmSet(d) => frm::encode(&d.animation().map_err(failure)?).map_err(failure),
                 Document::Pal(d) => d.encode().map_err(failure),
                 Document::Png(d) => Ok(d.original().to_vec()),
+                Document::Bam(d) => Ok(d.unchanged_bytes().to_vec()),
+                Document::Bmp(d) => Ok(d.unchanged_bytes().to_vec()),
                 Document::Edited(a) => frm::encode(a).map_err(failure),
             },
             Op::Offset { index, x, y } => {
+                if let Document::Bam(b) = d {
+                    let mut a = b.animation().map_err(failure)?;
+                    let f = a
+                        .frames
+                        .get_mut(index)
+                        .ok_or_else(|| Failure::BadInput("Frame index outside table".into()))?;
+                    f.offset_x = x;
+                    f.offset_y = y;
+                    *b = Bam::open(b.write(&a).map_err(failure)?).map_err(failure)?;
+                    return d.metadata(h);
+                }
                 let mut a = d.animation().map_err(failure)?;
                 let frame = a
                     .frames
@@ -474,14 +604,16 @@ impl Images {
                 }
                 json_bytes(&result)
             }
-            Op::Combine { .. } => Err(Failure::BadInput("Invalid combine operation".into())),
+            Op::Combine { .. } | Op::BamCombine { .. } | Op::BamSplit { .. } => {
+                Err(Failure::BadInput("Invalid combine operation".into()))
+            }
         }
     }
-    pub(super) fn frames(&self, h: u32, indices: &[u8], known: u32) -> Result<Vec<u8>, Failure> {
+    pub(super) fn frames(&mut self, h: u32, indices: &[u8], known: u32) -> Result<Vec<u8>, Failure> {
         if !indices.len().is_multiple_of(4) {
             return Err(Failure::BadInput("Image frame indices require u32 words".into()));
         }
-        let d = self.documents.get(&h).ok_or(Failure::BadHandle(h))?;
+        let d = self.documents.get_mut(&h).ok_or(Failure::BadHandle(h))?;
         let requested = indices
             .as_chunks::<4>()
             .0
@@ -491,10 +623,10 @@ impl Images {
         if matches!(d, Document::Frm(_) | Document::FrmSet(_)) {
             return d.table_frames(&requested, known);
         }
-        self.decoded_frames(d, &requested, known)
+        Self::decoded_frames(d, &requested, known)
     }
     #[inline(never)]
-    fn decoded_frames(&self, d: &Document, requested: &[u32], known: u32) -> Result<Vec<u8>, Failure> {
+    fn decoded_frames(d: &mut Document, requested: &[u32], known: u32) -> Result<Vec<u8>, Failure> {
         if let Document::Pal(d) = d {
             return packet::pack(&[], d.palette(), u32::from(d.palette().is_some()), known).map_err(failure);
         }
@@ -522,6 +654,17 @@ impl Images {
                     .map_err(failure)?
                     .checked_mul(p.model.map_or(0, ColourModel::stride))
                     .ok_or_else(|| failure(Error::TooLarge))?,
+                Document::Bam(b) => b
+                    .frames
+                    .get(index)
+                    .map(|f| image_core::pixel_count(f.width, f.height))
+                    .transpose()
+                    .map_err(failure)?
+                    .unwrap_or(0),
+                Document::Bmp(b) => image_core::pixel_count(b.width, b.height)
+                    .map_err(failure)?
+                    .checked_mul(4)
+                    .ok_or_else(|| failure(Error::TooLarge))?,
                 Document::Pal(_) => 0,
             };
             batch_budget(&mut budget, size)?;
@@ -529,6 +672,45 @@ impl Images {
         let mut selected = Vec::new();
         let mut anchors = Vec::new();
         let (model, palette) = match d {
+            Document::Bam(b) => {
+                for &i in requested {
+                    let index = usize::try_from(i).map_err(|_| failure(Error::TooLarge))?;
+                    let f = b
+                        .frames
+                        .get(index)
+                        .ok_or_else(|| Failure::BadInput("Frame index outside table".into()))?
+                        .clone();
+                    let decoded = b.decode_diagnosed(index);
+                    let readable = decoded.is_ok();
+                    selected.push(decoded.unwrap_or_else(|_| Frame {
+                        width: f.width,
+                        height: f.height,
+                        offset_x: f.offset_x,
+                        offset_y: f.offset_y,
+                        pixels: Vec::new(),
+                    }));
+                    anchors.push(((f.offset_x * 2, f.offset_y), readable));
+                }
+                (ColourModel::Indexed, Some(b.palette))
+            }
+            Document::Bmp(b) => {
+                for &i in requested {
+                    if i != 0 {
+                        return Err(Failure::BadInput("BMP has one frame".into()));
+                    }
+                    let decoded = b.decode();
+                    let readable = decoded.is_ok();
+                    selected.push(decoded.unwrap_or_else(|_| Frame {
+                        width: b.width,
+                        height: b.height,
+                        offset_x: 0,
+                        offset_y: 0,
+                        pixels: Vec::new(),
+                    }));
+                    anchors.push(((0, 0), readable));
+                }
+                (ColourModel::Rgba, b.palette)
+            }
             Document::Frm(_) | Document::FrmSet(_) => return d.table_frames(requested, known),
             Document::Edited(a) => {
                 for &i in requested {
@@ -610,6 +792,12 @@ struct Encode {
     palette: Option<usize>,
     manifest: Option<Manifest>,
     original: Option<usize>,
+    source_handle: Option<u32>,
+    #[serde(default)]
+    transparent_index: u8,
+    #[serde(default)]
+    rle: Vec<bool>,
+    colors: Option<[u8; 7]>,
 }
 fn model(bytes: &[u8], options: &[u8]) -> Result<(Animation, String, Option<Manifest>), Failure> {
     let o: Encode = parse(options)?;
@@ -666,8 +854,64 @@ fn model(bytes: &[u8], options: &[u8]) -> Result<(Animation, String, Option<Mani
     Ok((a, o.format, o.manifest))
 }
 pub(super) fn encode(bytes: &[u8], options: &[u8]) -> Result<Vec<u8>, Failure> {
+    let extra: Encode = parse(options)?;
+    match extra.format.as_str() {
+        "bamc-wrapper" => return image_ie::bamc::encode(bytes).map_err(failure),
+        "bamc-inner" => return image_ie::bamc::decode(bytes).map_err(failure),
+        "gradients" => {
+            return Ok(image_ie::colours::gradients(bytes)
+                .map_err(failure)?
+                .into_iter()
+                .flatten()
+                .flatten()
+                .collect());
+        }
+        "creature-colours" => {
+            if bytes.len() < 1024 || !(bytes.len() - 1024).is_multiple_of(48) {
+                return Err(Failure::BadInput(
+                    "Creature palette input requires 1024 bytes and complete gradient rows".into(),
+                ));
+            }
+            let palette: Palette = std::array::from_fn(|i| std::array::from_fn(|c| bytes[i * 4 + c]));
+            let gradients: Vec<image_ie::colours::Gradient> = bytes[1024..]
+                .as_chunks::<48>()
+                .0
+                .iter()
+                .map(|row| std::array::from_fn(|i| std::array::from_fn(|c| row[i * 4 + c])))
+                .collect();
+            return Ok(image_ie::colours::apply(
+                &palette,
+                &gradients,
+                &extra
+                    .colors
+                    .ok_or_else(|| Failure::BadInput("Missing creature colours".into()))?,
+            )
+            .into_iter()
+            .flatten()
+            .collect());
+        }
+        _ => {}
+    }
     let (a, format, manifest) = model(bytes, options)?;
     match format.as_str() {
+        "bam" | "bamc" => {
+            let source = extra
+                .original
+                .map(|start| {
+                    bytes
+                        .get(start..)
+                        .ok_or_else(|| Failure::BadInput("BAM source outside input".into()))
+                        .and_then(|b| Bam::open(b.to_vec()).map_err(failure))
+                })
+                .transpose()?;
+            encode_bam(&a, &extra, source.as_ref())
+        }
+        "bmp" => image_ie::bmp::encode(
+            a.frames
+                .first()
+                .ok_or_else(|| Failure::BadInput("BMP requires a frame".into()))?,
+        )
+        .map_err(failure),
         "frm" => frm::encode(&a).map_err(failure),
         "pal" => {
             let palette = a
@@ -703,5 +947,30 @@ pub(super) fn encode(bytes: &[u8], options: &[u8]) -> Result<Vec<u8>, Failure> {
             interchange::pack_files(&files).map_err(failure)
         }
         _ => Err(Failure::BadInput("Unknown image output format".into())),
+    }
+}
+fn encode_bam(a: &Animation, options: &Encode, source: Option<&Bam>) -> Result<Vec<u8>, Failure> {
+    if !matches!(options.format.as_str(), "bam" | "bamc") {
+        return Err(Failure::BadInput("BAM source requires a BAM output format".into()));
+    }
+    let compressed = options.format == "bamc";
+    if let Some(source) = source
+        && source.transparent == options.transparent_index
+        && source.frames.iter().map(|f| f.rle).eq(options.rle.iter().copied())
+        && source.animation().as_ref() == Ok(a)
+    {
+        return if source.compressed() == compressed {
+            Ok(source.unchanged_bytes().to_vec())
+        } else if compressed {
+            image_ie::bamc::encode(source.bytes()).map_err(failure)
+        } else {
+            Ok(source.bytes().to_vec())
+        };
+    }
+    let encoded = image_ie::bam::encode(a, options.transparent_index, &options.rle).map_err(failure)?;
+    if compressed {
+        image_ie::bamc::encode(&encoded).map_err(failure)
+    } else {
+        Ok(encoded)
     }
 }

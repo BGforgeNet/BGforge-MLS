@@ -1,9 +1,9 @@
 {
-  "format": "IE creature colours",
-  "identity": "A seven-byte colour selection is ordered metal, minor, major, skin, leather, armor, hair. The gradient resource is identified by the install lookup, then decoded as BMP.",
-  "table": "Each decoded BMP row supplies the first 12 RGBA columns of one gradient. Width below 12 is invalid. MPALETTE selects the install's table; game and resource lookup remain outside the byte codec.",
-  "ranges": "Seven consecutive 12-entry ranges start at palette index 4. Replace each range from the selected gradient; an index outside the table falls back to row zero. With no gradients preserve source ranges.",
-  "mirrors": "Eight-entry blocks copy from range entry 1. Destinations and source ranges: 58 minor, 60 major, 68 minor, 70 metal, 78/80 leather, 88 minor, 90/98/A0 leather, B0 skin, B8/C0/C8/D0/D8/E0/E8/F0/F8 leather. Values are hexadecimal. A8-AF remain unchanged.",
-  "shadow": "Palette slot 1 becomes opaque black.",
-  "gameRules": "Preserve the existing BG/BG2 range and mirror semantics. Install-specific gradients are explicit inputs; do not substitute a global table or PLT decoding. Other game-specific rules require source evidence before extension."
+    "format": "IE creature colours",
+    "identity": "A seven-byte colour selection is ordered metal, minor, major, skin, leather, armor, hair. The gradient resource is identified by the install lookup, then decoded as BMP.",
+    "table": "Each decoded BMP row supplies the first 12 RGBA columns of one gradient. Width below 12 is invalid. MPALETTE selects the install's table; game and resource lookup remain outside the byte codec.",
+    "ranges": "Seven consecutive 12-entry ranges start at palette index 4. Replace each range from the selected gradient; an index outside the table falls back to row zero. With no gradients preserve source ranges.",
+    "mirrors": "Eight-entry blocks copy from range entry 1. Destinations and source ranges: 58 minor, 60 major, 68 minor, 70 metal, 78/80 leather, 88 minor, 90/98/A0 leather, B0 skin, B8/C0/C8/D0/D8/E0/E8/F0/F8 leather. Values are hexadecimal. A8-AF remain unchanged.",
+    "shadow": "Palette slot 1 becomes opaque black.",
+    "gameRules": "Preserve the existing BG/BG2 range and mirror semantics. Install-specific gradients are explicit inputs; do not substitute a global table or PLT decoding. Other game-specific rules require source evidence before extension."
 }

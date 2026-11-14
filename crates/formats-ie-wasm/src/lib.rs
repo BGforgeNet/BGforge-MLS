@@ -99,7 +99,7 @@ pub extern "C" fn image_free(handle: u32) -> u32 {
 pub unsafe extern "C" fn image_frames(handle: u32, indices: *const u8, len: usize, known_revision: u32) -> u32 {
     // SAFETY: the host initialized this live allocation through alloc.
     let indices = unsafe { input(indices, len) };
-    reply(IMAGES.with(|s| s.borrow().frames(handle, indices, known_revision)))
+    reply(IMAGES.with(|s| s.borrow_mut().frames(handle, indices, known_revision)))
 }
 
 /// Runs an image document operation with compact JSON options.
@@ -123,7 +123,7 @@ pub unsafe extern "C" fn image_encode(bytes: *const u8, len: usize, options: *co
     let bytes = unsafe { input(bytes, len) };
     // SAFETY: the host initialized this live allocation through alloc.
     let options = unsafe { input(options, options_len) };
-    reply(image_api::encode(bytes, options))
+    reply(IMAGES.with(|s| s.borrow().encode(bytes, options)))
 }
 
 /// Initializes the TLK raw lookup paths once per instance.

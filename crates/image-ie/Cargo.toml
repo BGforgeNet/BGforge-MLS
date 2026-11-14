@@ -1,0 +1,13 @@
+[package]
+name = "image-ie"
+version = "0.0.0"
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+image-core = { path = "../image-core" }
+miniz_oxide = "=0.9.1"
+
+[lints]
+workspace = true
