@@ -54,6 +54,9 @@ export class CoreError extends Error {
 
 /** One instance of the core module. Its documents live in the instance and die with it. */
 export interface Core {
+    imageDefaultPalette(): Uint8Array;
+    imageCombine(handles: readonly (number | null)[]): ImageMetadata;
+    imageFrmSource(bytes: Uint8Array): number;
     imageOpen(
         bytes: Uint8Array,
         format: "frm" | "pal" | "png" | "directory" | "fallout-palette",
@@ -190,6 +193,48 @@ function parseJson<T>(out: Uint8Array): T {
     return JSON.parse(decoder.decode(out)) as T;
 }
 
+function imageMetadata(out: Uint8Array): ImageMetadata {
+    const view = new DataView(out.buffer, out.byteOffset, out.byteLength);
+    if (out.length < 4 || view.getUint32(0, true) !== 0x31544d46) return parseJson<ImageMetadata>(out);
+    if (view.getUint32(4, true) !== 1) throw new Error("Unsupported FRM table packet version");
+    const word = (at: number): number => view.getUint32(at, true);
+    const signed = (at: number): number => view.getInt32(at, true);
+    const frameCount = word(20);
+    const frames = Array.from({ length: frameCount }, (_, i) => {
+        const at = 100 + i * 28;
+        return {
+            width: word(at),
+            height: word(at + 4),
+            offsetX: signed(at + 8),
+            offsetY: signed(at + 12),
+            readable: word(at + 16) !== 0,
+            start: word(at + 20),
+            length: word(at + 24),
+        };
+    });
+    let cursor = 100 + frameCount * 28;
+    const sequences = Array.from({ length: 6 }, (_, d) =>
+        Array.from({ length: word(28 + d * 4) }, () => {
+            const index = word(cursor);
+            cursor += 4;
+            return index;
+        }),
+    );
+    return {
+        handle: word(8),
+        format: "frm",
+        model: "indexed",
+        fps: word(12),
+        actionFrame: word(16),
+        directionX: Array.from({ length: 6 }, (_, i) => signed(52 + i * 4)),
+        directionY: Array.from({ length: 6 }, (_, i) => signed(76 + i * 4)),
+        frames,
+        sequences,
+        paletteRevision: 0,
+        diagnostics: word(24) ? parseJson<ImageMetadata["diagnostics"]>(out.subarray(cursor, cursor + word(24))) : [],
+    };
+}
+
 function mapOutcome<T, U>(outcome: Outcome<T>, map: (value: T) => U): Outcome<U> {
     return outcome.ok ? { ok: true, value: map(outcome.value) } : outcome;
 }
@@ -211,11 +256,13 @@ export function createCore(exports: CoreExports): Core {
         inputs: readonly (Uint8Array | string)[],
         run: (...args: number[]) => Status,
         read: (out: Uint8Array) => T,
+        consumeInput?: boolean,
     ): Outcome<T>;
     function call<T>(
         inputs: readonly (Uint8Array | string)[],
         run: (...args: number[]) => Status,
         read?: (out: Uint8Array) => T,
+        consumeInput = false,
     ): Outcome<Uint8Array | T> {
         const blocks = inputs.map((input): [number, number, number] => {
             // UTF-8 needs at most three bytes per UTF-16 unit, including replacement of lone surrogates.
@@ -232,7 +279,10 @@ export function createCore(exports: CoreExports): Core {
         });
         // No finally around the call: an export that throws has trapped, and the instance is lost with its heap.
         const status = run(...blocks.flatMap(([at, , length]) => [at, length]));
-        for (const [at, length] of blocks) exports.dealloc(at, length);
+        // image_open_owned takes the first allocation, even on refusal; all other inputs remain borrowed.
+        for (const [i, [at, length]] of blocks.entries()) {
+            if (!consumeInput || i !== 0) exports.dealloc(at, length);
+        }
         const out = new Uint8Array(exports.memory.buffer, exports.out_ptr(), exports.out_len());
         switch (status) {
             case Status.Ok:
@@ -303,9 +353,33 @@ export function createCore(exports: CoreExports): Core {
 
     return {
         info: () => unwrap(callJson<CoreInfo>([], () => exports.core_info())),
+        imageDefaultPalette: () => unwrap(call([], () => exports.image_default_palette())),
+        imageFrmSource: (bytes) =>
+            unwrap(
+                call(
+                    [bytes],
+                    (p, n) => exports.image_open_owned(p, n, 6),
+                    (out) => new DataView(out.buffer, out.byteOffset, out.byteLength).getUint32(0, true),
+                    true,
+                ),
+            ),
+        imageCombine: (handles) => {
+            const bytes = new Uint8Array(handles.length * 4);
+            const view = new DataView(bytes.buffer);
+            handles.forEach((handle, i) => view.setUint32(i * 4, handle ?? 0, true));
+            return unwrap(call([bytes], (p, n) => exports.image_combine(p, n), imageMetadata));
+        },
         imageOpen: (bytes, format) =>
-            callJson<ImageMetadata>([bytes], (p, n) =>
-                exports.image_open(p, n, { frm: 1, pal: 2, png: 3, directory: 4, "fallout-palette": 5 }[format]),
+            call(
+                [bytes],
+                (p, n) =>
+                    exports.image_open_owned(
+                        p,
+                        n,
+                        { frm: 1, pal: 2, png: 3, directory: 4, "fallout-palette": 5 }[format],
+                    ),
+                imageMetadata,
+                true,
             ),
         imageCreate: (bytes, options) =>
             unwrap(

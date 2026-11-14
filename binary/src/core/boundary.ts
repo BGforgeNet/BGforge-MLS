@@ -93,7 +93,12 @@ export interface CoreExports {
     out_ptr(): number;
     out_len(): number;
     core_info(): Status;
+    image_default_palette(): Status;
+    /** Six little-endian u32 handles, with zero for an absent facing; returns FMT1. */
+    image_combine(handles: number, len: number): Status;
     image_open(bytes: number, len: number, format: number): Status;
+    /** Consumes alloc(len), even on refusal. FRM returns FMT1; selector 6 returns only its u32 source handle. */
+    image_open_owned(bytes: number, len: number, format: number): Status;
     image_free(handle: number): Status;
     image_frames(handle: number, indices: number, len: number, knownRevision: number): Status;
     image_call(handle: number, options: number, len: number): Status;

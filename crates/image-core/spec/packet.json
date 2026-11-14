@@ -29,5 +29,25 @@
     ],
     "ownership": "Owned output; indexed pixels retain stride 1; RGBA pixels have stride 4; unreadable frames have stride 0 and no payload.",
     "palette": "RGBA bytes follow records, once per revision; matching revision suppresses transmission.",
-    "limits": { "framePixels": 16777216, "inflatedBytes": 268435456, "animationPixels": 67108864 }
+    "limits": { "framePixels": 16777216, "inflatedBytes": 268435456, "animationPixels": 67108864 },
+    "frmOpen": {
+        "magic": "FMT1",
+        "version": 1,
+        "headerBytes": 100,
+        "header": [
+            "magic",
+            "version",
+            "handle",
+            "fps",
+            "actionFrame",
+            "frameCount",
+            "diagnosticBytes",
+            "sequenceCounts[6]",
+            "directionX:i32[6]",
+            "directionY:i32[6]"
+        ],
+        "recordBytes": 28,
+        "record": ["width", "height", "offsetX:i32", "offsetY:i32", "readable", "sourceOffset", "sourceBytes"],
+        "tail": "Frame records, then u32 frame references in sequence order, then diagnostic JSON if nonempty. All integers are little-endian u32 unless marked i32. No pixels. Consuming FRM open and table-only composition return FMT1; metadata queries remain JSON."
+    }
 }

@@ -8,7 +8,7 @@ import {
     type LossReport,
     type Rgba,
     type RgbaAnimation,
-    combineFrmDirections,
+    combineFrmLazy,
     combineIeBamPair,
     encodeBamc,
     decodeBamV2,
@@ -524,7 +524,7 @@ export class ImageEditorDocument implements vscode.CustomDocument {
         fsPath: string,
     ): Promise<{ animation: IndexedAnimation; sidecarBytes: Uint8Array | undefined }> {
         const files = await Promise.all(frSplitSiblingPaths(fsPath).map((p) => ImageEditorDocument.tryReadFile(p)));
-        const animation = combineFrmDirections(files);
+        const animation = combineFrmLazy(files);
         const sidecarBytes = await ImageEditorDocument.tryReadFile(sidecarPalPath(frSplitCombinedPath(fsPath)));
         return { animation, sidecarBytes };
     }

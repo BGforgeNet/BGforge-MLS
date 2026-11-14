@@ -13,6 +13,7 @@ import {
     freeFrmPixels,
     writeFrmCore,
     cloneImageAnimation,
+    combineFrmLazy,
 } from "../src/core.ts";
 import { parseFrm } from "./oracles/parse.ts";
 import { serializeFrm } from "./oracles/serialize.ts";
@@ -24,6 +25,36 @@ function hex(file: string): Uint8Array {
 }
 const vector = hex("aliased-tail.frm.hex");
 describe("owned image boundary", () => {
+    it("combines split tables without fetching pixels and batches the first view after freeing inputs", () => {
+        const spy = vi.spyOn(defaultCore(), "imageFrames");
+        const animation = combineFrmLazy([vector, vector, vector, vector, vector, vector]);
+        try {
+            expect(spy).not.toHaveBeenCalled();
+            prepareFrmPixels(animation, new Set([0, 1, 2, 3, 4, 5]));
+            expect(spy).toHaveBeenCalledTimes(1);
+            expect(animation.frames.map((f) => [...f.pixels])).toEqual(Array.from({ length: 6 }, () => [7, 9]));
+        } finally {
+            freeFrmPixels(animation);
+            spy.mockRestore();
+        }
+    });
+    it("keeps selected lazy frames editable and independent of later input changes", () => {
+        const bytes = new Uint8Array(vector);
+        const animation = openFrmLazy(bytes);
+        try {
+            bytes.fill(0);
+            prepareFrmPixels(animation, new Set([0]));
+            const frame = animation.frames[0];
+            if (!frame) throw new Error("fixture frame missing");
+            expect(frame.pixels).toEqual(new Uint8Array([7, 9]));
+            frame.pixels = new Uint8Array([11, 12]);
+            delete frame.rawEncoding;
+            expect(frame.rawEncoding).toBeUndefined();
+            expect(readFrmCore(writeFrmCore(animation)).frames[0]?.pixels).toEqual(new Uint8Array([11, 12]));
+        } finally {
+            freeFrmPixels(animation);
+        }
+    });
     it("opens tables without decoding, batches selected pixels and retains raw bytes in copies", () => {
         const original = readFrmCore(vector);
         const frame = original.frames[0];

@@ -85,6 +85,7 @@ const REQUIRED_VALUE_EXPORTS = [
     "creatureColorsAt",
     "parseGradientTable",
     "DEFAULT_FALLOUT_PALETTE",
+    "combineFrmLazy",
     "loadImage",
     // Conversion
     "LossReport",

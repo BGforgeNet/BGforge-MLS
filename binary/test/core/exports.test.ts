@@ -116,6 +116,39 @@ describe.skipIf(!builtArtifactsPresent([MODULE], "pnpm core:build"))("wasm core 
         core = instance.exports as CoreExports;
     });
 
+    test("consuming image open returns binary tables and retains its input allocation", () => {
+        const frameSource = new Uint8Array(75);
+        frameSource[3] = 4;
+        frameSource[9] = 1;
+        frameSource[63] = 1;
+        frameSource[65] = 1;
+        frameSource[69] = 1;
+        frameSource[74] = 7;
+        const at = core.alloc(frameSource.length);
+        new Uint8Array(core.memory.buffer, at, frameSource.length).set(frameSource);
+        // The consuming call owns the block on success and refusal; it must not go through invoke's dealloc.
+        expect(core.image_open_owned(at, frameSource.length, 1)).toBe(Status.Ok);
+        const packet = new Uint8Array(core.memory.buffer, core.out_ptr(), core.out_len()).slice();
+        expect(packet.subarray(0, 4)).toEqual(new Uint8Array([70, 77, 84, 49]));
+        const handle = new DataView(packet.buffer).getUint32(8, true);
+        const words = new Uint8Array(4);
+        const frames = invoke([words], (p, n) => core.image_frames(handle, p, n, 0));
+        expect(frames.status).toBe(Status.Ok);
+        expect(frames.out.subarray(72)).toEqual(new Uint8Array([7]));
+        expect(invoke([], () => core.image_free(handle)).status).toBe(Status.Ok);
+    });
+
+    test("the default image palette is an owned packet without a document handle", () => {
+        const reply = invoke([], () => core.image_default_palette());
+        expect(reply.status).toBe(Status.Ok);
+        expect(reply.out.subarray(0, 4)).toEqual(new Uint8Array([73, 77, 71, 49]));
+        expect(reply.out.length).toBe(1056);
+        expect(reply.out.subarray(32, 36)).toEqual(new Uint8Array([255, 255, 255, 255]));
+        const saved = new Uint8Array(reply.out);
+        invoke([], () => core.core_info());
+        expect(reply.out).toEqual(saved);
+    });
+
     test("core_info lists the supported formats with their spec hashes and sections", () => {
         const reply = invoke([], () => core.core_info());
         expect(reply.status).toBe(Status.Ok);

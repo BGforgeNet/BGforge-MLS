@@ -15,7 +15,7 @@ FRM, FR0-FR5, PAL, APNG output and PNG-directory interchange use the Rust image 
 identity, damaged-input diagnostics and write constraints. Unchanged document output preserves opaque
 trailing bytes and inconsistent FRM area-size fields. Edited writes validate representable geometry.
 
-The editor opens FRM tables before requesting selected frame batches. Each output packet owns its bytes;
+The editor opens FRM and split-set tables before requesting selected frame batches. Each output packet owns its bytes;
 indexed samples remain indexed and palette bytes are sent once per revision. No shared memory is used.
 PNG supports non-interlaced 8-bit indexed and RGBA images. Other depths, colour types and Adam7 remain
 unsupported pixel projections. APNG is export-only. The v1 manifest keys and frame filenames are unchanged.

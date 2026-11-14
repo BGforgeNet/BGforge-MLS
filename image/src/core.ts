@@ -190,22 +190,31 @@ export function writePalCore(palette: Rgba[], original?: Uint8Array): Uint8Array
     });
 }
 export function combineFrmCore(files: readonly (Uint8Array | undefined)[]): IndexedAnimation {
-    const parts: (ImageMetadata | undefined)[] = [];
+    const animation = combineFrmLazy(files);
+    try {
+        prepareFrmPixels(animation);
+        return animation;
+    } finally {
+        freeFrmPixels(animation);
+    }
+}
+/** Combines source tables; the document releases the retained member bytes on disposal. */
+export function combineFrmLazy(files: readonly (Uint8Array | undefined)[]): IndexedAnimation {
+    const parts: (number | undefined)[] = [];
     let combined: ImageMetadata | undefined;
     try {
         for (let i = 0; i < 6; i++) {
             const bytes = files[i];
-            parts.push(bytes ? openImage(bytes, "frm") : undefined);
+            parts.push(bytes ? defaultCore().imageFrmSource(bytes) : undefined);
         }
-        combined = defaultCore().imageCall<ImageMetadata>(0, {
-            op: "combine",
-            handles: parts.map((p) => p?.handle ?? null),
-        });
-        return animationFromHandle(combined);
+        combined = defaultCore().imageCombine(parts.map((p) => p ?? null));
+        const animation = lazyFrmAnimation(combined);
+        combined = undefined;
+        return animation;
     } finally {
         if (combined) defaultCore().imageFree(combined.handle);
         parts.forEach((p) => {
-            if (p) defaultCore().imageFree(p.handle);
+            if (p) defaultCore().imageFree(p);
         });
     }
 }
@@ -275,9 +284,41 @@ interface LazyFrm {
     active: boolean;
 }
 const lazyFrames = new WeakMap<Animation, LazyFrm>();
+const pendingFrames = new WeakMap<Frame, { animation: Animation; index: number; state: LazyFrm }>();
+class LazyFrmFrame implements Frame {
+    width: number;
+    height: number;
+    offsetX: number;
+    offsetY: number;
+    constructor(width: number, height: number, offsetX: number, offsetY: number) {
+        this.width = width;
+        this.height = height;
+        this.offsetX = offsetX;
+        this.offsetY = offsetY;
+    }
+    get pixels(): Uint8Array {
+        const pending = pendingFrames.get(this);
+        if (!pending) throw new Error("Frame source is unavailable");
+        prepareFrmPixels(pending.animation, new Set([pending.index]));
+        return pending.state.cache.get(pending.index)?.pixels ?? new Uint8Array();
+    }
+}
 /** Opens frame tables only; explicit batches fill the owned pixel cache. */
 export function openFrmLazy(bytes: Uint8Array): IndexedAnimation {
     const metadata = openImage(bytes, "frm");
+    const animation = lazyFrmAnimation(metadata);
+    sources.set(animation, {
+        get bytes() {
+            const owned = defaultCore().imageBytes(metadata.handle);
+            Object.defineProperty(this, "bytes", { value: owned });
+            return owned;
+        },
+        shape: shape(animation),
+        spans: metadata.frames.map((f) => [f.start ?? 0, f.length ?? 0]),
+    });
+    return animation;
+}
+function lazyFrmAnimation(metadata: ImageMetadata): IndexedAnimation {
     const state: LazyFrm = { metadata, cache: new Map(), active: true };
     const animation: IndexedAnimation = {
         palette: emptyPalette(),
@@ -294,43 +335,41 @@ export function openFrmLazy(bytes: Uint8Array): IndexedAnimation {
         },
     };
     lazyFrames.set(animation, state);
-    animation.frames = metadata.frames.map((f, i) => ({
-        width: f.width,
-        height: f.height,
-        offsetX: f.offsetX,
-        offsetY: f.offsetY,
-        get pixels() {
-            prepareFrmPixels(animation, new Set([i]));
-            return state.cache.get(i)?.pixels ?? new Uint8Array();
-        },
-        get rawEncoding() {
-            return this.pixels;
-        },
-    }));
-    sources.set(animation, {
-        bytes: new Uint8Array(bytes),
-        shape: shape(animation),
-        spans: metadata.frames.map((f) => [f.start ?? 0, f.length ?? 0]),
+    animation.frames = metadata.frames.map((f, index) => {
+        const frame = new LazyFrmFrame(f.width, f.height, f.offsetX, f.offsetY);
+        pendingFrames.set(frame, { animation, index, state });
+        return frame;
     });
     return animation;
 }
-export function prepareFrmPixels(animation: Animation, include?: ReadonlySet<number>): void {
+export function prepareFrmPixels(animation: Animation, include?: ReadonlySet<number>): Uint8Array | undefined {
     const state = lazyFrames.get(animation);
     if (!state || !state.active) return;
-    const indices = animation.frames.flatMap((_, i) =>
-        (!include || include.has(i)) && !state.cache.has(i) ? [i] : [],
-    );
+    const indices = [...(include ?? animation.frames.keys())].filter((i) => !state.cache.has(i));
+    let packet: Uint8Array | undefined;
     if (indices.length) {
-        const decoded = packetFrames(defaultCore().imageFrames(state.metadata.handle, indices));
+        packet = defaultCore().imageFrames(state.metadata.handle, indices);
+        const decoded = packetFrames(packet);
         indices.forEach((index, i) => {
             const frame = decoded[i];
-            if (frame) state.cache.set(index, frame);
+            const target = animation.frames[index];
+            if (frame && target) {
+                state.cache.set(index, frame);
+                Object.defineProperties(target, {
+                    pixels: { value: frame.pixels, writable: true, configurable: true, enumerable: true },
+                    rawEncoding: { value: frame.pixels, writable: true, configurable: true, enumerable: true },
+                });
+                pendingFrames.delete(target);
+            }
         });
     }
     if (state.cache.size === animation.frames.length) {
+        // The source snapshot must survive the handle when all frames have been materialized.
+        if (!isRgbaAnimation(animation)) void sources.get(animation)?.bytes;
         defaultCore().imageFree(state.metadata.handle);
         state.active = false;
     }
+    return packet;
 }
 export function freeFrmPixels(animation: Animation): void {
     const state = lazyFrames.get(animation);

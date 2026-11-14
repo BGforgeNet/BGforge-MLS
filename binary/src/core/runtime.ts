@@ -35,6 +35,23 @@ export function defaultCore(): Core {
             format: "tra",
             profile: "index",
         });
+        // Compile the table and selected-frame paths alongside the other document formats.
+        const frm = new Uint8Array(75);
+        frm[3] = 4;
+        frm[9] = 1;
+        frm[63] = 1;
+        frm[65] = 1;
+        frm[69] = 1;
+        frm[74] = 1;
+        const image = loaded.imageOpen(frm, "frm");
+        if (!image.ok) throw new Error(image.diagnostics.map((d) => d.message).join("; "));
+        try {
+            loaded.imageFrames(image.value.handle, [0]);
+            const combined = loaded.imageCombine(Array.from({ length: 6 }, () => image.value.handle));
+            loaded.imageFree(combined.handle);
+        } finally {
+            loaded.imageFree(image.value.handle);
+        }
         core = loaded;
     }
     return core;

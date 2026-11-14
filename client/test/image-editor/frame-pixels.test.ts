@@ -1,6 +1,18 @@
 import { expect, test } from "vitest";
 import { framePixels, packFramePixels } from "../../src/image-editor/webview/messages";
 
+test("an owned frame packet crosses without a second pixel allocation", () => {
+    const packet = Uint8Array.from([99, 98, 4, 5, 6]);
+    const sources = [
+        { width: 2, height: 1, offsetX: 0, offsetY: 0, pixels: packet.subarray(2, 4) },
+        { width: 1, height: 1, offsetX: 0, offsetY: 0, pixels: packet.subarray(4) },
+    ];
+    const packed = packFramePixels(sources, undefined, packet);
+    expect(packed.pixels).toBe(packet.buffer);
+    expect(framePixels(packed.pixels, packed.frames[0]!)).toEqual(new Uint8Array([4, 5]));
+    expect(framePixels(packed.pixels, packed.frames[1]!)).toEqual(new Uint8Array([6]));
+});
+
 /**
  * Frames cross to the webview as ONE ArrayBuffer plus a span per frame, not as N base64 strings.
  * Base64 cost 4/3 the size plus a per-frame encode and decode; the packed form is what VS Code

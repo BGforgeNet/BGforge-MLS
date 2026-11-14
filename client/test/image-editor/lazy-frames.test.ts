@@ -35,12 +35,12 @@ describe("a view built for a subset of frames", () => {
         expect(framePixels(view.pixels, excluded)).toBeUndefined();
     });
 
-    it("allocates only the included frames' bytes", () => {
+    it("carries only included pixels beside the frame packet header", () => {
         const one = model().toView({ include: new Set([0]) });
         const first = one.frames[0];
         if (!first) throw new Error("fixture has no frames");
 
-        expect(one.pixels.byteLength).toBe(first.width * first.height);
+        expect(one.pixels.byteLength).toBe(32 + 40 + first.width * first.height);
     });
 
     it("includes every frame when no subset is named, so existing callers are unchanged", () => {

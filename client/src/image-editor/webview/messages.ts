@@ -222,7 +222,7 @@ type DocumentOwned = "dirName" | "composedFiles" | "set" | "drawnBy";
 export type ModelAnimationView = Omit<IndexedAnimationView, DocumentOwned> | Omit<RgbaAnimationView, DocumentOwned>;
 
 /**
- * Lay every frame's pixels end to end in ONE ArrayBuffer and record each frame's span.
+ * Lay pixels into one ArrayBuffer, or reuse an owned packet, and record each frame's span.
  *
  * One buffer, not one per frame: VS Code recreates a single `ArrayBuffer` natively on the webview
  * side (its `postMessage` doc, 1.57+), but an array of thousands of them arrives as empty objects -
@@ -232,13 +232,19 @@ export type ModelAnimationView = Omit<IndexedAnimationView, DocumentOwned> | Omi
 export function packFramePixels(
     sources: readonly SourceFrame[],
     include?: ReadonlySet<number>,
+    packet?: Uint8Array,
 ): { frames: FrameView[]; pixels: ArrayBuffer } {
     const wanted = (i: number): boolean => include === undefined || include.has(i);
 
     let total = 0;
-    for (const [i, source] of sources.entries()) if (wanted(i)) total += source.pixels.length;
+    let shared = packet?.buffer instanceof ArrayBuffer ? packet.buffer : undefined;
+    for (const [i, source] of sources.entries()) {
+        if (!wanted(i)) continue;
+        total += source.pixels.length;
+        if (source.pixels.buffer !== shared) shared = undefined;
+    }
 
-    const packed = new Uint8Array(total);
+    const packed = shared ? new Uint8Array(shared) : new Uint8Array(total);
     const frames: FrameView[] = [];
     let at = 0;
     for (const [i, source] of sources.entries()) {
@@ -254,8 +260,11 @@ export function packFramePixels(
             frames.push(geometry);
             continue;
         }
-        packed.set(source.pixels, at);
-        frames.push({ ...geometry, span: { start: at, length: source.pixels.length } });
+        if (!shared) packed.set(source.pixels, at);
+        frames.push({
+            ...geometry,
+            span: { start: shared ? source.pixels.byteOffset : at, length: source.pixels.length },
+        });
         at += source.pixels.length;
     }
     return { frames, pixels: packed.buffer };

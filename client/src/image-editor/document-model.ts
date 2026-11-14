@@ -301,8 +301,8 @@ export class ImageDocumentModel {
      * the rest on demand.
      */
     toView(options?: { include?: ReadonlySet<number> }): ModelAnimationView {
-        prepareFrmPixels(this.animationValue, options?.include);
-        const { frames, pixels } = packFramePixels(this.animationValue.frames, options?.include);
+        const packet = prepareFrmPixels(this.animationValue, options?.include);
+        const { frames, pixels } = packFramePixels(this.animationValue.frames, options?.include, packet);
         // FRM sequences are built in header-direction order, so the sequence index selects its
         // dirOffsets entry; BAM/BAMC have none, so the anchor's direction shift is 0.
         const { dirOffsetsX, dirOffsetsY } = this.animationValue.meta;

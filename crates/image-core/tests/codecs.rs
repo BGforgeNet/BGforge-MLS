@@ -47,11 +47,11 @@ fn packet_is_one_owned_buffer_with_revision_suppression() {
     let p = [[0, 0, 0, 255]; 256];
     let batch = [PacketFrame {
         index: 4,
-        frame: &f,
         model: ColourModel::Indexed,
         anchor_x2: -2,
         anchor_y: 0,
         readable: true,
+        ..PacketFrame::from(&f)
     }];
     let packet = pack(&batch, Some(&p), 1, 0).unwrap();
     assert_eq!(&packet[..4], b"IMG1");

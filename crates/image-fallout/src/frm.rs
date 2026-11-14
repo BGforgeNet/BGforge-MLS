@@ -1,6 +1,6 @@
 //! Table-first FRM documents with selective pixels and strict serialization.
 use image_core::{Animation, ColourModel, Diagnostic, Error, Frame, MAX_ANIMATION_PIXELS, pixel_count};
-use std::{collections::BTreeMap, ops::Range};
+use std::{collections::BTreeMap, ops::Range, rc::Rc};
 
 pub const SPEC: &str = include_str!("../spec/frm.json");
 pub const HEADER: usize = 62;
@@ -25,6 +25,91 @@ pub struct Frm {
     pub direction_x: [i16; 6],
     pub direction_y: [i16; 6],
     pub diagnostics: Vec<Diagnostic>,
+}
+
+/// A six-direction table projection that retains the original member documents.
+#[derive(Debug)]
+pub struct FrmSet {
+    /// Source document and local frame index for each combined frame.
+    pub frames: Vec<(Rc<Frm>, usize)>,
+    /// Combined frame references in facing order.
+    pub sequences: [Vec<usize>; 6],
+    /// Playback rate from the first present member.
+    pub fps: u16,
+    /// Action frame from the first present member.
+    pub action_frame: u16,
+    /// Each member's first direction offset.
+    pub direction_x: [i16; 6],
+    /// Each member's first direction offset.
+    pub direction_y: [i16; 6],
+}
+impl FrmSet {
+    /// Combines validated tables without copying frame payloads.
+    ///
+    /// # Errors
+    /// Refuses unreadable frames, inconsistent dimensions or an oversized combined animation.
+    pub fn open(parts: &[Option<Rc<Frm>>; 6]) -> Result<Self, Error> {
+        let first = parts.iter().flatten().next();
+        let mut out = Self {
+            frames: Vec::new(),
+            sequences: std::array::from_fn(|_| Vec::new()),
+            fps: first.map_or(0, |p| p.fps),
+            action_frame: first.map_or(0, |p| p.action_frame),
+            direction_x: [0; 6],
+            direction_y: [0; 6],
+        };
+        let mut total = 0_usize;
+        for (d, part) in parts.iter().enumerate() {
+            let Some(part) = part else {
+                continue;
+            };
+            for (i, frame) in part.frames.iter().enumerate() {
+                if pixel_count(frame.width, frame.height)? != part.pixels(i)?.len() {
+                    return Err(invalid());
+                }
+            }
+            for &i in &part.sequences[0] {
+                total = total.checked_add(part.frames[i].data.len()).ok_or(Error::TooLarge)?;
+                if total > MAX_ANIMATION_PIXELS {
+                    return Err(Error::TooLarge);
+                }
+                out.sequences[d].push(out.frames.len());
+                out.frames.push((Rc::clone(part), i));
+            }
+            out.direction_x[d] = part.direction_x[0];
+            out.direction_y[d] = part.direction_y[0];
+        }
+        Ok(out)
+    }
+    /// Materializes the combined animation for editing or serialization.
+    ///
+    /// # Errors
+    /// Refuses a source frame whose payload is unavailable.
+    pub fn animation(&self) -> Result<Animation, Error> {
+        let frames = self
+            .frames
+            .iter()
+            .map(|(source, i)| {
+                let table = &source.frames[*i];
+                Ok(Frame {
+                    width: table.width,
+                    height: table.height,
+                    offset_x: table.offset_x,
+                    offset_y: table.offset_y,
+                    pixels: source.pixels(*i)?.to_vec(),
+                })
+            })
+            .collect::<Result<_, Error>>()?;
+        Ok(Animation {
+            frames,
+            sequences: self.sequences.to_vec(),
+            fps: self.fps,
+            action_frame: self.action_frame,
+            direction_x: self.direction_x,
+            direction_y: self.direction_y,
+            ..Animation::default()
+        })
+    }
 }
 fn u16be(b: &[u8], p: usize) -> u16 {
     u16::from_be_bytes([b[p], b[p + 1]])

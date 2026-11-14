@@ -29,6 +29,12 @@ mod text_api;
 mod tlk_api;
 mod tra_api;
 
+/// Returns the bundled Fallout palette in one IMG1 packet without creating a document.
+#[unsafe(no_mangle)]
+pub extern "C" fn image_default_palette() -> u32 {
+    reply(image_api::default_palette())
+}
+
 /// Opens an owned image without decoding its frame payloads.
 ///
 /// # Safety
@@ -38,6 +44,32 @@ pub unsafe extern "C" fn image_open(bytes: *const u8, len: usize, format: u32) -
     // SAFETY: the host initialized this live allocation through alloc.
     let bytes = unsafe { input(bytes, len) };
     reply(IMAGES.with(|s| s.borrow_mut().open(bytes, format)))
+}
+
+/// Opens an image by consuming its input allocation, including on refusal.
+///
+/// # Safety
+/// `bytes` must be an initialized block from `alloc(len)`. The host must not free or reuse it.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn image_open_owned(bytes: *mut u8, len: usize, format: u32) -> u32 {
+    let owned = if len == 0 {
+        Vec::new()
+    } else {
+        // SAFETY: alloc uses the global allocator with byte alignment and exactly len capacity.
+        unsafe { Vec::from_raw_parts(bytes, len, len) }
+    };
+    reply(IMAGES.with(|s| s.borrow_mut().open_owned(owned, format)))
+}
+
+/// Combines six source handles into retained FRM tables; zero denotes a missing member.
+///
+/// # Safety
+/// The input must be a live allocation containing six little-endian u32 handles.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn image_combine(handles: *const u8, len: usize) -> u32 {
+    // SAFETY: the host initialized this live allocation through alloc.
+    let handles = unsafe { input(handles, len) };
+    reply(IMAGES.with(|s| s.borrow_mut().combine_tables(handles)))
 }
 
 /// Creates an editable model from compact metadata and owned pixel spans.
