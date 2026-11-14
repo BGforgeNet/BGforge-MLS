@@ -464,8 +464,13 @@ pub fn check_directions(actions: &[Action], target: &Target) -> Result<(), Error
                 })
                 .collect();
             if !missing.is_empty() {
+                let missing = missing
+                    .iter()
+                    .map(|facing| format!("{facing:?}").to_ascii_uppercase())
+                    .collect::<Vec<_>>()
+                    .join(", ");
                 return Err(Error::Invalid(format!(
-                    "{}: no art for target facings {missing:?}",
+                    "{}: no art for target facings [{missing}]",
                     action.label
                 )));
             }
