@@ -150,6 +150,31 @@ describe.skipIf(!builtArtifactsPresent([moduleFile], "pnpm core:build"))("wasm b
         }
     });
 
+    test("rejects asynchronous sources before host inflate can open the document", () => {
+        expect(() =>
+            core.imageOpen(
+                {
+                    byteLength: vector.length,
+                    readInto(target) {
+                        target.set(vector);
+                        return Promise.resolve();
+                    },
+                },
+                "bam",
+                () => undefined,
+            ),
+        ).toThrow(/synchronous/i);
+        expect(core.info().formats.length).toBeGreaterThan(0);
+    });
+
+    test("rejects asynchronous host inflate callbacks", () => {
+        // Reflect exercises JavaScript callers that do not have the synchronous TypeScript signature.
+        expect(() => Reflect.apply(core.imageOpen, core, [vector, "bam", () => Promise.resolve(vector)])).toThrow(
+            /synchronous/i,
+        );
+        expect(core.info().formats.length).toBeGreaterThan(0);
+    });
+
     test("guards scoped reads and leaves the core usable after a reader throws", () => {
         const handle = open();
         try {

@@ -88,7 +88,7 @@ export interface Core {
     imageOpen(
         bytes: Uint8Array | CoreSource,
         format: "frm" | "pal" | "png" | "directory" | "fallout-palette" | "bam" | "bmp",
-        /** Optional synchronous host inflate over the filled input. Return undefined for an uncompressed source. */
+        /** Synchronous host inflate over the filled input. Return owned bytes, or undefined for an uncompressed source. */
         inflate?: (bytes: Uint8Array) => Uint8Array | undefined,
     ): Outcome<ImageMetadata>;
     imageCreate(bytes: Uint8Array, options: ImageEncode): ImageMetadata;
@@ -380,6 +380,7 @@ export function createCore(exports: CoreExports): Core {
     let generation = 0;
     let reading = false;
     function synchronous<T>(read: () => T): T {
+        const previous = reading;
         reading = true;
         try {
             const value = read();
@@ -387,7 +388,7 @@ export function createCore(exports: CoreExports): Core {
                 throw new Error("A core byte reader must be synchronous");
             return value;
         } finally {
-            reading = false;
+            reading = previous;
         }
     }
     function scoped<T>(out: Uint8Array, read: (bytes: Uint8Array) => T): T {
@@ -601,8 +602,8 @@ export function createCore(exports: CoreExports): Core {
                     byteLength: bytes.byteLength,
                     readInto(target) {
                         if (bytes instanceof Uint8Array) target.set(bytes);
-                        else bytes.readInto(target);
-                        inner = inflate(target);
+                        else synchronous(() => bytes.readInto(target));
+                        inner = synchronous(() => inflate(target));
                     },
                 };
                 const inflated: CoreSource = {
