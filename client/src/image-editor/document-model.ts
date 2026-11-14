@@ -8,14 +8,13 @@ import {
     DEFAULT_FALLOUT_PALETTE,
     LossReport,
     convertToIndexed,
-    decodeBamV2,
+    decodeBamV2Core as decodeBamV2,
     loadImage,
     isBamV2,
     isRgbaAnimation,
     needsFreshPages,
     parsePal,
-    readBamV2Structure,
-    serializeBamV2,
+    serializeBamV2Core as serializeBamV2,
     serializeFrm,
     serializePal,
     type IndexedAnimation,
@@ -44,6 +43,15 @@ function paletteEquals(a: Rgba[], b: Rgba[]): boolean {
         const other = b[i];
         return other !== undefined && c.r === other.r && c.g === other.g && c.b === other.b && c.a === other.a;
     });
+}
+
+function diagnosticMessages(animation: Animation): string[] {
+    if (!("diagnostics" in animation) || !Array.isArray(animation.diagnostics)) return [];
+    return animation.diagnostics.flatMap((entry: unknown) =>
+        typeof entry === "object" && entry !== null && "message" in entry && typeof entry.message === "string"
+            ? [entry.message]
+            : [],
+    );
 }
 
 // A switch + never default keeps this exhaustive: a new IndexedSourceFormat member without a
@@ -146,7 +154,7 @@ interface DocumentSnapshot {
  */
 function rgbaFromBackup(backup: DocumentBackup): RgbaAnimation {
     const pages = new Map((backup.pages ?? []).map((p) => [p.page, p.bytes]));
-    return decodeBamV2(readBamV2Structure(backup.bytes), (page) => pages.get(page), backup.bytes);
+    return decodeBamV2(backup.bytes, (page) => pages.get(page));
 }
 
 /**
@@ -343,6 +351,7 @@ export class ImageDocumentModel {
             dirOffsetY: dirOffsetsY?.[i] ?? 0,
         }));
         const shared = {
+            diagnostics: diagnosticMessages(this.animationValue),
             frames,
             pixels,
             sequences,

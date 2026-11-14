@@ -298,12 +298,8 @@ describe("writing a neutral set back to the game it came from", () => {
  * transparent index. This is the always-on tier of the gate - a difference here is data the model failed
  * to carry, whatever the file sizes say.
  *
- * One limit worth knowing when reading a green run: the serializer writes a frame's verbatim RLE stream
- * where it kept one (`payload()` in `image/src/bam/serialize.ts` prefers `rawEncoding` over `pixels`), so
- * for those frames the pixel comparison is comparing bytes the writer copied rather than pixels it
- * re-encoded. Corrupting one pixel per file is caught in 2181 of a classic install's 3907 files - the rest
- * are the verbatim ones, where the copy is what makes them lossless. The structural checks above - pool
- * size, cycle count, frame refs, facings, palette - have no such bypass and cover every file.
+ * Neutral conversion creates a fresh animation model. The strict writer encodes its decoded pixels;
+ * unchanged source-byte preservation is checked separately by the image codec tests.
  */
 function firstDifference(before: Animation, after: Animation): string | undefined {
     if (isRgbaAnimation(before) !== isRgbaAnimation(after)) return "colour model changed";
@@ -360,10 +356,8 @@ function innerBytes(bytes: Uint8Array): Uint8Array {
  *
  * Two tiers, and the split is deliberate. CONTENT equality is required of every file: it is what says the
  * model carried the frame pool, the refs, the pixels and the palette. BYTE equality is reported and floored
- * rather than required, because the v1 serializer lays a file out canonically - it writes each frame's
- * payload in turn rather than reusing one data block for two frame entries the way some shipped files do,
- * and it pads every palette to 256 entries (`image/src/bam/serialize.ts`). Both make a re-emitted file a
- * different size while losing nothing, which is why no file in the corpus differs at equal size.
+ * rather than required, because a fresh model uses canonical tables and independent frame payloads.
+ * It does not retain the original document's region order, shared source spans or trailing bytes.
  */
 const GAME = process.env.BGFORGE_IE_GAME;
 

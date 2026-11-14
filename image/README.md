@@ -34,8 +34,15 @@ BMP decoding supports uncompressed 4/8/24/32-bit pixels and 32-bit bitfields. Un
 open with diagnostics; an accessible indexed palette remains available independently. The host selects
 each install's MPALETTE resource. The core decodes its gradient rows and applies the seven colour ranges.
 Unchanged BAM saves retain all source bytes, including compressed wrappers and invalid references.
-Edited output validates its frame references and representable fields. The TypeScript codec entry points
-remain available for animation conversion and other existing callers.
+Edited output validates its frame references and representable fields. Compatibility entry points
+delegate to the core for animation conversion and other existing callers.
+
+PVRZ BC1/BC3 pixels and BAM v2 tables, composition and writes also use `image-ie`. Page discovery is
+separate from decode. The host resolves page resources and retains its page caches; thumbnails request
+only the representative frame and its pages. Owned ART1 bundles carry page bytes and IMG1 frame packets.
+Source diagnostics stay beside an opened document, including missing pages and unreadable frames.
+Unchanged BAM and page bytes are retained verbatim. Pixel edits repack BC3 pages with an explicit base
+page allocation; the core never guesses which page numbers are free. The host owns backups and writes.
 
 ## Entry points
 

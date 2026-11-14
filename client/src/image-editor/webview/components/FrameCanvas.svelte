@@ -76,7 +76,15 @@
 
     $effect(() => {
         const canvas = canvasEl;
-        if (!canvas || frame.width <= 0 || frame.height <= 0) return;
+        if (!canvas) return;
+        // Unreadable source frames retain geometry but carry no pixels. Do not allocate a canvas
+        // from their untrusted dimensions while the document displays the source diagnostic.
+        const stride = colorModel === "rgba" ? 4 : 1;
+        if (frame.width <= 0 || frame.height <= 0 || bytes.length !== frame.width * frame.height * stride) {
+            canvas.width = 0;
+            canvas.height = 0;
+            return;
+        }
 
         // The backing store holds the frame at NATIVE resolution and the element is scaled by CSS
         // (`image-rendering: pixelated` on .frame-tile canvas), so zoom costs the compositor a scale

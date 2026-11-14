@@ -9,7 +9,7 @@
 import {
     type PvrzPageCache,
     type PvrzResolver,
-    decodeBamV2,
+    decodeBamV2FramesCore,
     encodeIndexedPng,
     encodeTruecolourPng,
     isBamV2,
@@ -17,7 +17,7 @@ import {
     indexedPngCore,
     pvrzResourceName,
     readBamCore,
-    readBamV2Structure,
+    readBamV2StructureCore as readBamV2Structure,
     interpretIeDirections,
     readBmpCore as readBmpRgba,
 } from "@bgforge/image";
@@ -231,7 +231,7 @@ export function composeCells(firstFrames: readonly number[], most: 1 | 2 = 2): {
 }
 
 /**
- * Every PVRZ page a BAM v2 needs, by RESOURCE name, so a caller can resolve them before any decode.
+ * The representative frame's PVRZ pages, by resource name, before any decode.
  *
  * Empty for anything that is not a v2, so a caller need not sniff the format first. The names come from
  * `pvrzResourceName` rather than being rebuilt here - one derivation of what a page is called.
@@ -239,7 +239,7 @@ export function composeCells(firstFrames: readonly number[], most: 1 | 2 = 2): {
 export function requiredPvrzPages(bytes: Uint8Array): string[] {
     if (!isBamV2(bytes)) return [];
     try {
-        return readBamV2Structure(bytes).requiredPages.map((page) => pvrzResourceName(page));
+        return readBamV2Structure(bytes, [0]).requiredPages.map((page) => pvrzResourceName(page));
     } catch {
         return [];
     }
@@ -258,8 +258,14 @@ function bamV2FramePng(
 ): Uint8Array {
     // No resolver means the caller cannot supply pages, so there is no picture to draw - not an error.
     if (pvrz === undefined) throw new Error("BAM v2 needs a PVRZ resolver");
-    const animation = decodeBamV2(readBamV2Structure(bytes), pvrz, bytes, pageCache);
-    const frame = animation.frames[0];
+    const decoded = decodeBamV2FramesCore(bytes, [0], pvrz, pageCache);
+    if (
+        decoded.diagnostics.some((d) =>
+            ["missing-page", "page-data", "page-limit", "frame-data", "source-rectangle"].includes(d.code),
+        )
+    )
+        throw new Error("BAM v2 thumbnail has unreadable source pixels");
+    const frame = decoded.frames.get(0);
     if (frame === undefined) throw new Error("BAM has no frames");
     const small = downscaleRgba(frame.pixels, frame.width, frame.height, size);
     return encodeTruecolourPng(small.width, small.height, small.pixels);

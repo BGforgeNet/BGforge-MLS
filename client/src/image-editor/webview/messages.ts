@@ -160,6 +160,8 @@ export interface SetView {
 }
 
 interface AnimationViewBase {
+    /** Source faults remain visible beside the opened picture. */
+    diagnostics?: readonly string[];
     frames: FrameView[];
     /** Every frame's pixels concatenated; each frame's own bytes are its `start`/`length` span. */
     pixels: ArrayBuffer;

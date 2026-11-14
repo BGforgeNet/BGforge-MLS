@@ -531,6 +531,16 @@
     {#if showNotice !== false}
         <div class="bb-notice-bar"><BetaNotice /></div>
     {/if}
+    {#if view?.diagnostics?.length}
+        <details class="bb-notice-bar">
+            <summary>Source diagnostics ({view.diagnostics.length})</summary>
+            <ul>
+                {#each view.diagnostics as message}
+                    <li>{message}</li>
+                {/each}
+            </ul>
+        </details>
+    {/if}
     <!-- Shown for every view, not only the ones whose name decodes: this sits ABOVE the stage, so a
          banner that came and went took 27px of stage height with it - and the stage's height is what the
          tile fit measures, so switching to a stance whose filename happens to decode resized every tile

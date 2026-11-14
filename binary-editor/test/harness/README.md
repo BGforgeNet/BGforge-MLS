@@ -97,6 +97,7 @@ Expected output ends with the driver's `ALL ... PASS` summary, exit 0. Any asser
 `FAIL  <label>  <detail>` and exits non-zero. Screenshots land in the repository's `tmp/` directory
 (`out-dir.ts`).
 Set `BINARY_EDITOR_SHOT_DIR` to an absolute directory to change the screenshot destination.
+Set `BINARY_EDITOR_SHOT_PREFIX` to add a filename prefix to each screenshot.
 
 ## Reading the screenshots
 

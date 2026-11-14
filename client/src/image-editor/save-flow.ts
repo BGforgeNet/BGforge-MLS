@@ -19,7 +19,7 @@ import {
     isRgbaAnimation,
     LossReport,
     needsFreshPages,
-    serializeBamV2,
+    serializeBamV2Core as serializeBamV2,
 } from "@bgforge/image";
 import { ieSchemeOf } from "@bgforge/image/ie-direction";
 import {

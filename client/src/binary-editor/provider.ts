@@ -1,6 +1,7 @@
 import * as path from "node:path";
 import * as vscode from "vscode";
 import { getSnapshotPath } from "@bgforge/binary";
+import { pvrzResourceName } from "@bgforge/image";
 import type { ChangeSet, StructureOpRequest } from "@bgforge/binary-editor";
 import { backupHandle } from "../hot-exit-backup";
 import { hasViewerFor } from "../ie-resources/editor-routing";
@@ -265,7 +266,12 @@ export class BinaryEditorProvider implements vscode.CustomEditorProvider<BinaryE
                 const bytes = this.gameLookups.resourceBytes(document.uri, message.resref, message.ext);
                 // 64, not the box's 22px: the icon is drawn at up to 2x device pixels, and 64 is the first
                 // ladder step that covers 44.
-                const dataUri = bytes === undefined ? undefined : thumbnailDataUri(bytes, message.ext, 64);
+                const dataUri =
+                    bytes === undefined
+                        ? undefined
+                        : thumbnailDataUri(bytes, message.ext, 64, (page) =>
+                              this.gameLookups.resourceBytes(document.uri, pvrzResourceName(page).slice(0, -5), "pvrz"),
+                          );
                 this.post(panel, { type: "thumbnail", requestId: message.requestId, dataUri });
                 break;
             }

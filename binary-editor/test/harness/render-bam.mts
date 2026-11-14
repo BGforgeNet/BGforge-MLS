@@ -264,12 +264,20 @@ await page.screenshot({ path: shotPath("shot-bam-rose-grid.png"), fullPage: true
 // True-colour (BAM v2): the second colour model the editor renders, and the one whose draw path has
 // no palette to fall back on. Reading a pixel is what separates a working rgba path from one that
 // silently routed through the indexed reader - the tile would still be drawn, just wrong.
-currentView = buildRgbaBamFixture();
+currentView = { ...buildRgbaBamFixture(), diagnostics: ["PVRZ page 7 is unavailable"] };
 await page.reload();
 await page.waitForSelector(".cycle-grid canvas", { timeout: 5000 });
 
 const rgbaTiles = await page.locator(".cycle-grid canvas").count();
 check("rgba: every true-colour cycle renders a tile", rgbaTiles === 4, `count=${rgbaTiles}`);
+const diagnosticSummary = page.getByText("Source diagnostics (1)", { exact: true });
+check("rgba: source diagnostics stay beside the opened picture", (await diagnosticSummary.count()) === 1, "");
+await diagnosticSummary.click();
+check(
+    "rgba: source diagnostic details remain readable",
+    await page.getByText("PVRZ page 7 is unavailable", { exact: true }).isVisible(),
+    "",
+);
 
 // Sampled in the top-left quadrant, which the fixture writes at alpha 128, and in the body, which is
 // opaque. An indexed read of the same bytes cannot produce this pair.
@@ -303,6 +311,33 @@ const fpsControls = await page.locator('[aria-label="Frames per second"]').count
 check("rgba: the playback rate stays available", fpsControls === 1, `count=${fpsControls}`);
 
 await page.screenshot({ path: shotPath("shot-bam-truecolour.png"), fullPage: true });
+
+currentView = {
+    ...buildRgbaBamFixture(),
+    frames: [{ width: 65535, height: 65535, offsetX: 0, offsetY: 0, span: { start: 0, length: 0 } }],
+    pixels: new ArrayBuffer(0),
+    sequences: [{ frameRefs: [0], facing: "none", dirOffsetX: 0, dirOffsetY: 0 }],
+    diagnostics: ["BAM v2 frame exceeds the pixel limit"],
+};
+await page.reload();
+await page.waitForSelector(".cycle-grid canvas", { timeout: 5000 });
+const unreadableSizes = await page.locator(".cycle-grid canvas").evaluateAll((canvases) =>
+    canvases.map((canvas) => {
+        if (!(canvas instanceof HTMLCanvasElement)) throw new Error("Expected a canvas");
+        return [canvas.width, canvas.height];
+    }),
+);
+check(
+    "unreadable: declared dimensions do not allocate a backing bitmap",
+    unreadableSizes.every(([w, h]) => w === 0 && h === 0),
+    JSON.stringify(unreadableSizes),
+);
+check(
+    "unreadable: the document remains open beside its diagnostic",
+    await page.getByText("Source diagnostics (1)", { exact: true }).isVisible(),
+    "",
+);
+await page.screenshot({ path: shotPath("shot-bam-unreadable.png"), fullPage: true });
 
 await browser.close();
 

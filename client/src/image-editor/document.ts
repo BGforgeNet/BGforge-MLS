@@ -13,10 +13,10 @@ import {
     freeBamPixels,
     openBamLazy,
     writeBamLazy,
-    decodeBamV2,
+    decodeBamV2Core as decodeBamV2,
     isBamV2,
     pvrzResourceName,
-    readBamV2Structure,
+    readBamV2StructureCore as readBamV2Structure,
     readBmpPaletteCore as readBmpPalette,
     serializeBamCore,
     serializeFrm,
@@ -438,7 +438,7 @@ export class ImageEditorDocument implements vscode.CustomDocument {
         );
         const siblings = new Map(found.filter((entry) => entry !== undefined));
         return decodeBamV2(
-            structure,
+            bytes,
             composePvrzResolver({
                 readSibling: (resource) => siblings.get(resource),
                 // The archive lookup is keyed by resref and extension, so the resource name splits
@@ -450,9 +450,6 @@ export class ImageEditorDocument implements vscode.CustomDocument {
                       }
                     : {}),
             }),
-            // The file's own bytes travel with the animation so an untouched v2 saves back exactly as
-            // it was read, rather than through a re-encode that block compression would degrade.
-            bytes,
         );
     }
 

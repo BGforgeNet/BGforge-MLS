@@ -12,6 +12,7 @@
  */
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import type * as vscode from "vscode";
+import { encodePvrzCore } from "../../../image/src/ie-v2-core";
 
 const DOC_URI = "bgforge-ie-resource:/sw1h01.itm?g=/games/tob";
 const BACKUP_URI = "file:///storage/backups/sw1h01.itm.bak";
@@ -301,6 +302,47 @@ describe("binary editor request failures", () => {
         workerRequests.length = 0;
         readFileMock.mockReset();
         readFileMock.mockImplementation(() => Promise.resolve(DISK_BYTES));
+    });
+
+    it("resolves a BAM v2 inline thumbnail's PVRZ page through the same document", async () => {
+        const bam = new Uint8Array(72);
+        bam.set(new TextEncoder().encode("BAM V2  "));
+        const view = new DataView(bam.buffer);
+        for (const [at, value] of [
+            [8, 1],
+            [16, 1],
+            [20, 32],
+            [28, 44],
+            [44, 7],
+            [56, 4],
+            [60, 4],
+        ])
+            view.setUint32(at!, value!, true);
+        view.setUint16(32, 4, true);
+        view.setUint16(34, 4, true);
+        view.setUint16(42, 1, true);
+        const page = encodePvrzCore({ width: 4, height: 4, rgba: new Uint8Array(64).fill(255) });
+        const resourceBytes = vi.fn((_uri: vscode.Uri, resref: string, ext: string) => {
+            if (resref === "ICON" && ext === "bam") return bam;
+            if (resref === "MOS0007" && ext === "pvrz") return page;
+            return undefined;
+        });
+        const provider = new BinaryEditorProvider(context, { ...noGame, resourceBytes });
+        const document = await openDocument(provider);
+        const { panel, posted, send, close } = fakePanel();
+        await provider.resolveCustomEditor(document, panel, token);
+        await send({ type: "requestThumbnail", requestId: 77, resref: "ICON", ext: "bam" });
+        expect(resourceBytes.mock.calls.map(([target, name, ext]) => [target.toString(), name, ext])).toEqual([
+            [DOC_URI, "ICON", "bam"],
+            [DOC_URI, "MOS0007", "pvrz"],
+        ]);
+        expect(posted).toContainEqual({
+            type: "thumbnail",
+            requestId: 77,
+            dataUri: expect.stringMatching(/^data:image\/png;base64,/),
+        });
+        close();
+        provider.dispose();
     });
 
     // The webview holds a promise per requestId and settles it only on a reply naming that id, so an error
