@@ -163,6 +163,17 @@ export function bamMetadata(animation: Animation): ImageMetadata | undefined {
     const source = sources.get(animation);
     return source?.active ? source.backing.metadata : undefined;
 }
+/** Deferred pixel lengths reserve a temporary save buffer without reading editable pixels. */
+export function retainedPixelLength(frame: Frame): number | undefined {
+    const source = pending.get(frame);
+    return source ? frame.width * frame.height * (source.backing.metadata.model === "rgba" ? 4 : 1) : undefined;
+}
+export function frameMatchesRetained(animation: Animation, index: number): boolean {
+    const source = sources.get(animation);
+    const target = animation.frames[index];
+    const frame = target ? pending.get(target) : undefined;
+    return source?.active === true && frame?.backing === source.backing && frame.index === index;
+}
 /** RGBA frames share the same immutable source lifetime as indexed frames. */
 export function rgbaAnimationFromMetadata(metadata: ImageMetadata): RgbaAnimation {
     const indexed = bamAnimationFromMetadata(metadata);

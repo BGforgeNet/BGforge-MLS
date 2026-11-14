@@ -17,6 +17,9 @@ import {
     prepareBamPixels,
     freeBamPixels,
     cloneBamAnimation,
+    retainedPixelLength,
+    frameMatchesRetained,
+    withBamFrames,
 } from "./ie-lazy.ts";
 
 export function openImage(
@@ -119,27 +122,38 @@ export function modelInput(
     anim: Animation,
     format: ImageEncode["format"],
 ): { bytes: Uint8Array; options: ImageEncode } {
-    prepareFrmPixels(anim);
     const indexed = !isRgbaAnimation(anim);
     const palette = indexed ? anim.palette : undefined;
     const paletteBytes = palette ? 1024 : 0;
-    const size = anim.frames.reduce((n, f) => n + f.pixels.length, paletteBytes);
+    const deferred = anim.frames.some((frame) => retainedPixelLength(frame) !== undefined);
+    const lengths = anim.frames.map((frame) =>
+        deferred ? (retainedPixelLength(frame) ?? frame.pixels.length) : frame.pixels.length,
+    );
+    const size = lengths.reduce((n, length) => n + length, paletteBytes);
     const bytes = new Uint8Array(size);
     if (palette) palette.forEach((c, i) => bytes.set([c.r, c.g, c.b, c.a], i * 4));
     let start = paletteBytes;
-    const frames = anim.frames.map((f) => {
+    const frames = anim.frames.map((f, index) => {
         const result = {
             width: f.width,
             height: f.height,
             offsetX: f.offsetX,
             offsetY: f.offsetY,
             start,
-            length: f.pixels.length,
+            length: lengths[index]!,
         };
-        bytes.set(f.pixels, start);
-        start += f.pixels.length;
+        if (!deferred) bytes.set(f.pixels, start);
+        start += result.length;
         return result;
     });
+    if (deferred)
+        withBamFrames(anim, [...anim.frames.keys()], (decoded) => {
+            for (const [index, frame] of decoded) {
+                const span = frames[index]!;
+                if (frame.pixels.length !== span.length) throw new Error("Image frame pixels do not match dimensions");
+                bytes.set(frame.pixels, span.start);
+            }
+        });
     return {
         bytes,
         options: {
@@ -183,12 +197,12 @@ function shape(anim: IndexedAnimation): string {
     });
 }
 export function writeFrmCore(anim: IndexedAnimation): Uint8Array {
-    prepareFrmPixels(anim);
     const source = sources.get(anim);
     if (
         source &&
         source.shape === shape(anim) &&
         anim.frames.every((f, i) => {
+            if (frameMatchesRetained(anim, i)) return true;
             const span = source.spans[i];
             return span && f.pixels.length === span[1] && f.pixels.every((p, j) => p === source.bytes[span[0] + j]);
         })
