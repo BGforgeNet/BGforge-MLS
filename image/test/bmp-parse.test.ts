@@ -227,13 +227,13 @@ describe("readBmpRgba", () => {
     // 1 and 2 bits per pixel would fall through the 4bpp nibble unpack and decode as nonsense, which is worse
     // than no picture: nothing downstream can tell a wrong bitmap from a right one.
     it.each([1, 2, 16])("refuses %ibpp rather than unpacking it wrongly", (bpp) => {
-        expect(() => readBmpRgba(bmp({ width: 1, height: 1, bpp, rows: [[0]] }))).toThrow(/bit depth/);
+        expect(() => readBmpRgba(bmp({ width: 1, height: 1, bpp, rows: [[0]] }))).toThrow(/depth/);
     });
 
     it("refuses channel masks at a depth they do not describe", () => {
         expect(() =>
             readBmpRgba(bmp({ width: 1, height: 1, bpp: 8, compression: 3, palette: [[0, 0, 0]], rows: [[0]] })),
-        ).toThrow(/compression 3 at 8bpp/);
+        ).toThrow(/compression/);
     });
 
     it("refuses a compression it cannot decode rather than drawing nonsense", () => {
@@ -243,12 +243,12 @@ describe("readBmpRgba", () => {
     });
 
     it("refuses a file that is not a BMP", () => {
-        expect(() => readBmpRgba(new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0, 0, 0, 0]))).toThrow(/BMP/i);
+        expect(() => readBmpRgba(new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0, 0, 0, 0]))).toThrow(/identify/);
     });
 
     it("refuses a header claiming more pixels than any real bitmap holds", () => {
         expect(() => readBmpRgba(bmp({ width: 65535, height: 65535, bpp: 24, rows: [[0, 0, 0]] }))).toThrow(
-            /implausibly large/,
+            /allocation/,
         );
     });
 

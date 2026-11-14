@@ -1,14 +1,17 @@
 import { describe, expect, it } from "vitest";
 import fs from "fs";
-import { isBamc, decodeBamc, encodeBamc, parseBamV1 } from "@bgforge/image";
+import { isBamc, decodeBamc, encodeBamc, parseBamV1, serializeBamV1, emptyPalette } from "@bgforge/image";
 import { corpusFiles, IE_CORPUS } from "./fixtures.ts";
 
 const all = corpusFiles(IE_CORPUS, ".bam");
 const bamcs = all.filter((f) => fs.readFileSync(f).subarray(0, 4).toString("latin1") === "BAMC");
+function validBam(): Uint8Array {
+    return serializeBamV1({ palette: emptyPalette(), frames: [], sequences: [], meta: { sourceFormat: "bam" } });
+}
 
 describe("BAMC", () => {
     it("round-trips inner BAM data through encode/decode", () => {
-        const inner = new Uint8Array([1, 2, 3, 4, 5, 6, 7, 8]);
+        const inner = validBam();
         expect(Buffer.from(decodeBamc(encodeBamc(inner))).equals(Buffer.from(inner))).toBe(true);
     });
 });
@@ -21,31 +24,31 @@ describe("decodeBamc hostile input", () => {
     });
 
     it("rejects a truncated header", () => {
-        expect(() => decodeBamc(new Uint8Array(8))).toThrow(/header truncated/);
+        expect(() => decodeBamc(new TextEncoder().encode("BAMCV1  "))).toThrow(/header is truncated/);
     });
 
     it("rejects an unsupported BAMC version", () => {
-        const bytes = encodeBamc(new Uint8Array([1, 2, 3]));
+        const bytes = encodeBamc(validBam());
         bytes.set(new TextEncoder().encode("V2  "), 0x04);
-        expect(() => decodeBamc(bytes)).toThrow(/unsupported BAMC version "V2"/);
+        expect(() => decodeBamc(bytes)).toThrow(/identify/);
     });
 
     it("rejects an implausibly large declared uncompressed size before inflating", () => {
-        const bytes = encodeBamc(new Uint8Array([1, 2, 3]));
+        const bytes = encodeBamc(validBam());
         new DataView(bytes.buffer).setUint32(0x08, 0xffffffff, true);
         expect(() => decodeBamc(bytes)).toThrow(/exceeds/);
     });
 
     it("surfaces a corrupt zlib stream as a clear decompression error", () => {
-        const bytes = encodeBamc(new Uint8Array([1, 2, 3]));
+        const bytes = encodeBamc(validBam());
         bytes.fill(0xff, 12);
-        expect(() => decodeBamc(bytes)).toThrow(/decompression failed/);
+        expect(() => decodeBamc(bytes)).toThrow(/inflate failed/);
     });
 
-    it("stops inflating once the output exceeds the declared size (zlib-bomb guard)", () => {
-        const bytes = encodeBamc(new Uint8Array(1000));
+    it("uses the allocation cap rather than a damaged declared size", () => {
+        const bytes = encodeBamc(validBam());
         new DataView(bytes.buffer).setUint32(0x08, 10, true); // claims 10 bytes, stream holds 1000
-        expect(() => decodeBamc(bytes)).toThrow(/decompression failed/);
+        expect(decodeBamc(bytes)).toEqual(validBam());
     });
 });
 

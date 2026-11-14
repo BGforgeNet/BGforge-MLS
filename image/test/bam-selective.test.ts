@@ -68,12 +68,13 @@ describe("selective BAM v1 decode", () => {
 
     it("reads the tables and then decodes frames picked from them, from one open", () => {
         const reader = readBamV1(encodeBamc(bytes));
-        expect(reader.tables).toEqual(readBamV1Tables(bytes));
+        expect(reader.tables.sequences).toEqual(readBamV1Tables(bytes).sequences);
         const first = reader.tables.sequences.map((s) => s.frameRefs[0]!);
         const picked = reader.decode(first);
         expect([...picked.keys()]).toEqual([0, 1, 2, 3]);
         for (const index of first) {
             expect([...picked.get(index)!.pixels]).toEqual([...parseBamV1(bytes).frames[index]!.pixels]);
         }
+        reader.dispose();
     });
 });

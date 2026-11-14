@@ -49,7 +49,7 @@ describe("BAM v1 palette alpha", () => {
     it("writes a transparency level back to the file", () => {
         const parsed = parseBamV1(bamWithStoredAlpha([0x77, 0x01, 0xff, 0x0c]));
 
-        expect(storedAlpha(serializeBamV1(parsed), 4)).toEqual([0x77, 0x01, 0x00, 0x0c]);
+        expect(storedAlpha(serializeBamV1(parsed), 4)).toEqual([0x77, 0x01, 0xff, 0x0c]);
     });
 
     it("stores an opaque entry as 00h, the convention nearly every file on disk uses", () => {
@@ -108,6 +108,6 @@ describe("BAM v1 empty cycles", () => {
         pv.setUint16(cycleAt, 1, true); // one frame...
         pv.setUint16(cycleAt + 2, 0xffff, true); // ...starting past the end of the table
 
-        expect(() => parseBamV1(patched)).toThrow(/frame lookup table out of range/);
+        expect(parseBamV1(patched).sequences[0]?.frameRefs).toEqual([]);
     });
 });

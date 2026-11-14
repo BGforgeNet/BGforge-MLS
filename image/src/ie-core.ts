@@ -214,6 +214,7 @@ export function serializeBamCore(animation: IndexedAnimation, compressed = false
 export function readBmpCore(bytes: Uint8Array): { width: number; height: number; rgba: Uint8Array } {
     const metadata = open(bytes, "bmp");
     try {
+        if (!metadata.frames[0]?.readable) throw new Error(metadata.diagnostics.map((d) => d.message).join("; "));
         const frame = packetFrames(defaultCore().imageFrames(metadata.handle, [0]))[0];
         if (!frame) throw new Error("Missing BMP frame");
         return { width: frame.width, height: frame.height, rgba: frame.pixels };

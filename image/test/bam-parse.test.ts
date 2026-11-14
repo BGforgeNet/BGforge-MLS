@@ -2,6 +2,16 @@ import { describe, expect, it } from "vitest";
 import fs from "fs";
 import { type IndexedAnimation, emptyPalette, parseBamV1, serializeBamV1 } from "@bgforge/image";
 import { corpusFiles, IE_CORPUS } from "./fixtures.ts";
+import { readBamCore } from "../src/ie-core.ts";
+
+function issues(bytes: Uint8Array): string[] {
+    const reader = readBamCore(bytes);
+    try {
+        return reader.metadata.diagnostics.map((d) => d.code);
+    } finally {
+        reader.dispose();
+    }
+}
 
 // Uncompressed 'BAM ' files only here; the BAMC container is covered in bamc.test.ts.
 // The full 8-byte header, not just the signature: v1 and v2 share "BAM " and differ only in the
@@ -73,19 +83,19 @@ describe("parseBamV1 direction-layout resolution", () => {
 
 describe("parseBamV1 hostile input", () => {
     it("rejects a truncated header", () => {
-        expect(() => parseBamV1(new Uint8Array(16))).toThrow(/header truncated/);
+        expect(() => parseBamV1(new Uint8Array(16))).toThrow(/identify/);
     });
 
     it("rejects a non-BAM signature", () => {
         const bytes = synthBamBytes();
         bytes.set(new TextEncoder().encode("XXXX"), 0x00);
-        expect(() => parseBamV1(bytes)).toThrow(/not a BAM file \(signature "XXXX"\)/);
+        expect(() => parseBamV1(bytes)).toThrow(/identify/);
     });
 
     it("rejects a BAM V2 file with a clear unsupported-version error instead of misparsing", () => {
         const bytes = synthBamBytes();
         bytes.set(new TextEncoder().encode("V2  "), 0x04);
-        expect(() => parseBamV1(bytes)).toThrow(/unsupported BAM version "V2"/);
+        expect(() => parseBamV1(bytes)).toThrow(/identify/);
     });
 
     it("rejects a frame entry claiming implausibly large dimensions before allocating", () => {
@@ -94,18 +104,18 @@ describe("parseBamV1 hostile input", () => {
         const entry = view.getUint32(0x0c, true);
         view.setUint16(entry + 0x00, 0xffff, true);
         view.setUint16(entry + 0x02, 0xffff, true);
-        expect(() => parseBamV1(bytes)).toThrow(/implausibly large/);
+        expect(issues(bytes)).toContain("frame-data");
     });
 
     it("rejects a frame entry table pointing past end-of-file", () => {
         const bytes = synthBamBytes();
         new DataView(bytes.buffer).setUint32(0x0c, bytes.length, true);
-        expect(() => parseBamV1(bytes)).toThrow(/frame entry table out of range/);
+        expect(issues(bytes)).toContain("frame-table");
     });
 
     it("rejects a palette region running past end-of-file", () => {
         const bytes = synthBamBytes().slice(0, 60); // cuts into the 1024-byte palette region
-        expect(() => parseBamV1(bytes)).toThrow(/palette out of range/);
+        expect(issues(bytes)).toContain("palette-range");
     });
 
     it("rejects a cycle entry table running past end-of-file", () => {
@@ -115,7 +125,7 @@ describe("parseBamV1 hostile input", () => {
         bytes[0x0a] = 255;
         // Empty the palette region (paletteOffset == frameLutOffset) so its own guard stays quiet.
         view.setUint32(0x10, view.getUint32(0x14, true), true);
-        expect(() => parseBamV1(bytes)).toThrow(/cycle entry table out of range/);
+        expect(issues(bytes)).toContain("cycle-table");
     });
 
     it("rejects a cycle whose frame lookup entries sit past end-of-file", () => {
@@ -123,12 +133,12 @@ describe("parseBamV1 hostile input", () => {
         const view = new DataView(bytes.buffer);
         const cycleEntry = view.getUint32(0x0c, true) + 1 * 12; // the cycle table follows the one frame entry
         view.setUint16(cycleEntry + 0x02, 0xffff, true);
-        expect(() => parseBamV1(bytes)).toThrow(/frame lookup table out of range/);
+        expect(issues(bytes)).toContain("cycle-lookup");
     });
 
     it("rejects uncompressed pixel data running past the end of the file", () => {
         const full = synthBamBytes();
-        expect(() => parseBamV1(full.subarray(0, -2))).toThrow(/pixel data out of range/);
+        expect(issues(full.subarray(0, -2))).toContain("frame-data");
     });
 
     it("reports RLE frame data that ends mid-run as truncated", () => {
@@ -139,7 +149,7 @@ describe("parseBamV1 hostile input", () => {
         // byte then demands a run count that sits past end-of-file.
         const packed = view.getUint32(entry + 0x08, true);
         view.setUint32(entry + 0x08, packed & 0x7fffffff, true);
-        expect(() => parseBamV1(bytes)).toThrow(/RLE frame data truncated/);
+        expect(() => parseBamV1(bytes)).toThrow(/unreadable/);
     });
 });
 

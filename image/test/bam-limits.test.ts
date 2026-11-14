@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { parseBamV1 } from "../src/bam/parse.ts";
 import { MAX_ANIMATION_PIXELS } from "../src/limits.ts";
+import { readBamCore } from "../src/ie-core.ts";
 
 /** A BAM V1 whose frame table declares `count` frames of `w`x`h`, all pointing at one RLE run. */
 function bamDeclaring(count: number, w: number, h: number): Uint8Array {
@@ -36,7 +37,12 @@ describe("parseBamV1 aggregate bound", () => {
         // table alone: these frames have no decodable pixel data, and if the check ran per frame during
         // decoding the RLE reader would throw "frame data truncated" first - a different error, from a
         // path that has already allocated.
-        expect(() => parseBamV1(bamDeclaring(64, 4096, 4096))).toThrow(/whole animation may hold/);
+        const reader = readBamCore(bamDeclaring(64, 4096, 4096));
+        try {
+            expect(reader.metadata.diagnostics.map((d) => d.code)).toContain("animation-limit");
+        } finally {
+            reader.dispose();
+        }
     });
 
     it("does not fire on a real-sized animation", () => {

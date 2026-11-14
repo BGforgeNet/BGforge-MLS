@@ -1,4 +1,4 @@
-/** Full IE image parity, including shadowed archive copies and backup KEY namespaces. */
+/** IE image adapter consistency, including shadowed archive copies and backup KEY namespaces. */
 import fs from "node:fs";
 import path from "node:path";
 import { createHash } from "node:crypto";
@@ -28,9 +28,9 @@ const report = process.env.BGFORGE_IE_IMAGE_REPORT;
 if (report && !path.isAbsolute(report)) throw new Error("BGFORGE_IE_IMAGE_REPORT must be absolute");
 interface Counts {
     total: number;
-    tsOpened: number;
+    eagerOpened: number;
     coreOpened: number;
-    tsRefused: number;
+    eagerRefused: number;
     coreRefused: number;
     coreOnlyRefusals: number;
     rawRoundtrip: number;
@@ -41,9 +41,9 @@ interface Counts {
 }
 const counts = (): Counts => ({
     total: 0,
-    tsOpened: 0,
+    eagerOpened: 0,
     coreOpened: 0,
-    tsRefused: 0,
+    eagerRefused: 0,
     coreRefused: 0,
     coreOnlyRefusals: 0,
     rawRoundtrip: 0,
@@ -59,7 +59,7 @@ function byteEqual(a: Uint8Array, b: Uint8Array, reason: string): void {
     if (!Buffer.from(a).equals(Buffer.from(b))) throw new Error(reason);
 }
 interface Verdict {
-    tsError: string | null;
+    eagerError: string | null;
     coreError: string | null;
     error: string | null;
     v2: boolean;
@@ -69,7 +69,7 @@ interface Verdict {
 
 function compare(bytes: Uint8Array, bmp: boolean, palettes: Map<string, Rgba[]>): Verdict {
     const result: Verdict = {
-        tsError: null,
+        eagerError: null,
         coreError: null,
         error: null,
         v2: false,
@@ -84,7 +84,7 @@ function compare(bytes: Uint8Array, bmp: boolean, palettes: Map<string, Rgba[]>)
     try {
         old = bmp ? readBmpRgba(bytes) : parseBamV1(isBamc(bytes) ? decodeBamc(bytes) : bytes);
     } catch (error) {
-        result.tsError = String(error);
+        result.eagerError = String(error);
     }
     const opened = defaultCore().imageOpen(bytes, bmp ? "bmp" : "bam");
     if (!opened.ok) {
@@ -128,7 +128,7 @@ function compare(bytes: Uint8Array, bmp: boolean, palettes: Map<string, Rgba[]>)
                 ],
             };
             const output = defaultCore().imageEncode(edited, input);
-            byteEqual(readBmpRgba(output).rgba, edited, "TS edited BMP reopen differs");
+            byteEqual(readBmpRgba(output).rgba, edited, "Eager edited BMP reopen differs");
             reopen(
                 output,
                 "bmp",
@@ -215,11 +215,11 @@ function compare(bytes: Uint8Array, bmp: boolean, palettes: Map<string, Rgba[]>)
             });
             const ts = parseBamV1(isBamc(output) ? decodeBamc(output) : output);
             for (const [i, f] of expected.frames.entries())
-                byteEqual(ts.frames[i]!.pixels, f.pixels, `TS edited BAM frame ${i} differs`);
+                byteEqual(ts.frames[i]!.pixels, f.pixels, `Eager edited BAM frame ${i} differs`);
             equal(
                 ts.frames.map((f) => f.offsetX),
                 expected.frames.map((f) => f.offsetX),
-                "TS edited BAM centres differ",
+                "Eager edited BAM centres differ",
             );
             reopen(output, "bam", expected.frames, expected.palette);
         }
@@ -287,18 +287,18 @@ describe.skipIf(!root)("exhaustive IE image parity", () => {
                 exclusions.push({ group: member.group, name: member.name, reason: "BAM v2: outside scope" });
                 return;
             }
-            if (verdict.tsError) c.tsRefused++;
-            else c.tsOpened++;
+            if (verdict.eagerError) c.eagerRefused++;
+            else c.eagerOpened++;
             if (verdict.coreError) c.coreRefused++;
             else {
                 c.coreOpened++;
                 c.rawRoundtrip++;
             }
-            if (verdict.coreError && !verdict.tsError) c.coreOnlyRefusals++;
-            if (verdict.tsError || verdict.coreError)
-                refusals.push({ name: member.name, ts: verdict.tsError, core: verdict.coreError });
+            if (verdict.coreError && !verdict.eagerError) c.coreOnlyRefusals++;
+            if (verdict.eagerError || verdict.coreError)
+                refusals.push({ name: member.name, ts: verdict.eagerError, core: verdict.coreError });
             if (verdict.error) errors.push({ name: member.name, reason: verdict.error });
-            else if (!verdict.tsError && !verdict.coreError) c.pixels++;
+            else if (!verdict.eagerError && !verdict.coreError) c.pixels++;
             if (verdict.edited) c.editedReopen++;
             if (verdict.writeReason) {
                 c.writeExcluded++;

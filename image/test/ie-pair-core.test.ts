@@ -13,7 +13,7 @@ test("combines BAM pair handles and splits compact pools through the byte bounda
     const base = parseBamV1(vector),
         east = parseBamV1(vector);
     base.sequences = Array.from({ length: 8 }, (_, i) => ({ facing: "none", frameRefs: i < 5 ? [0] : [] }));
-    east.sequences = Array.from({ length: 8 }, (_, i) => ({ facing: "none", frameRefs: i >= 5 ? [1, 65535] : [] }));
+    east.sequences = Array.from({ length: 8 }, (_, i) => ({ facing: "none", frameRefs: i >= 5 ? [1] : [] }));
     function open(bytes: Uint8Array): ImageMetadata {
         const result = core.imageOpen(bytes, "bam");
         if (!result.ok) throw new Error("Fixture open refused");
@@ -21,8 +21,13 @@ test("combines BAM pair handles and splits compact pools through the byte bounda
         return result.value;
     }
     try {
-        const b = open(serializeBamV1(base)),
-            e = open(serializeBamV1(east));
+        const b = open(serializeBamV1(base));
+        const eastBytes = serializeBamV1(east);
+        // Invalid references are readable source data, but the strict writer cannot create one.
+        const view = new DataView(eastBytes.buffer);
+        const lut = view.getUint32(20, true);
+        view.setUint16(lut + 2, 65535, true);
+        const e = open(eastBytes);
         const combined = core.imageCall<ImageMetadata>(b.handle, { op: "bam-combine", east: e.handle });
         handles.push(combined.handle);
         expect(combined.sequences[5]).toEqual([3]);
