@@ -12,8 +12,25 @@ import {
 } from "../src/ie-lazy.ts";
 import { parseBamCore } from "../src/ie-core.ts";
 import type { IndexedAnimation } from "../src/model/animation.ts";
+import { deflateSync } from "node:zlib";
 const file = path.resolve(import.meta.dirname, "../../crates/image-ie/tests/fixtures/raw-rle.bam.hex");
 const bytes = new Uint8Array(Buffer.from(fs.readFileSync(file, "utf8").replaceAll(/\s/g, ""), "hex"));
+test("direct BAMC reads use host inflate and preserve the compressed source", () => {
+    const compressed = new Uint8Array(12 + deflateSync(bytes).length);
+    compressed.set(Buffer.from("BAMCV1  "));
+    new DataView(compressed.buffer).setUint32(8, bytes.length, true);
+    compressed.set(deflateSync(bytes), 12);
+    const spy = vi.spyOn(defaultCore(), "imageOpen");
+    const a = openBamLazy({ byteLength: compressed.length, readInto: (target) => target.set(compressed) });
+    try {
+        expect(spy.mock.calls[0]?.[2]).toBeTypeOf("function");
+        expect(a.frames[1]!.pixels).toEqual(new Uint8Array([7, 7, 1, 7]));
+        expect(writeBamLazy(a, true)).toEqual(compressed);
+    } finally {
+        freeBamPixels(a);
+        spy.mockRestore();
+    }
+});
 test("opens BAM tables without pixel calls and owns selected packet views", () => {
     const spy = vi.spyOn(defaultCore(), "imageFrames");
     const a = openBamLazy(bytes);

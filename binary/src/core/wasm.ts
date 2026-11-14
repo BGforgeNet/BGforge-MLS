@@ -88,6 +88,8 @@ export interface Core {
     imageOpen(
         bytes: Uint8Array | CoreSource,
         format: "frm" | "pal" | "png" | "directory" | "fallout-palette" | "bam" | "bmp",
+        /** Optional synchronous host inflate over the filled input. Return undefined for an uncompressed source. */
+        inflate?: (bytes: Uint8Array) => Uint8Array | undefined,
     ): Outcome<ImageMetadata>;
     imageCreate(bytes: Uint8Array, options: ImageEncode): ImageMetadata;
     imageFrames(handle: number, indices: readonly number[], knownRevision?: number): Uint8Array;
@@ -592,8 +594,37 @@ export function createCore(exports: CoreExports): Core {
             handles.forEach((handle, i) => view.setUint32(i * 4, handle ?? 0, true));
             return unwrap(call([bytes], (p, n) => exports.image_combine(p, n), imageMetadata));
         },
-        imageOpen: (bytes, format) =>
-            call(
+        imageOpen: (bytes, format, inflate) => {
+            if (format === "bam" && inflate) {
+                let inner: Uint8Array | undefined;
+                const source: CoreSource = {
+                    byteLength: bytes.byteLength,
+                    readInto(target) {
+                        if (bytes instanceof Uint8Array) target.set(bytes);
+                        else bytes.readInto(target);
+                        inner = inflate(target);
+                    },
+                };
+                const inflated: CoreSource = {
+                    get byteLength() {
+                        return inner?.byteLength ?? 0;
+                    },
+                    readInto(target) {
+                        if (inner) target.set(inner);
+                    },
+                };
+                return call(
+                    [source, inflated],
+                    (p, n, q, m) => {
+                        if (inner) return exports.image_open_inflated(p, n, q, m);
+                        exports.dealloc(q, m);
+                        return exports.image_open_owned(p, n, 7);
+                    },
+                    imageMetadata,
+                    2,
+                );
+            }
+            return call(
                 [bytes],
                 (p, n) =>
                     exports.image_open_owned(
@@ -603,7 +634,8 @@ export function createCore(exports: CoreExports): Core {
                     ),
                 imageMetadata,
                 true,
-            ),
+            );
+        },
         imageCreate: (bytes, options) =>
             unwrap(
                 callJson<ImageMetadata>([bytes, JSON.stringify(options)], (p, n, o, m) =>

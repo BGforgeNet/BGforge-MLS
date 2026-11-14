@@ -18,7 +18,22 @@ function open(bytes: Uint8Array | CoreSource, format: "bam" | "bmp"): ImageMetad
             /* The core reports malformed wrappers and streams on the opened document. */
         }
     }
-    const result = inner ? defaultCore().imageOpenInflated(bytes, inner) : defaultCore().imageOpen(bytes, format);
+    const result = inner
+        ? defaultCore().imageOpenInflated(bytes, inner)
+        : defaultCore().imageOpen(
+              bytes,
+              format,
+              format === "bam" && !(bytes instanceof Uint8Array)
+                  ? (source) => {
+                        if (source[3] !== 0x43) return;
+                        try {
+                            return inflateSync(source.subarray(12), { maxOutputLength: MAX_INFLATED_BYTES });
+                        } catch {
+                            // Let the core produce the same diagnostics for damaged wrappers and streams.
+                        }
+                    }
+                  : undefined,
+          );
     if (!result.ok) throw new Error(result.diagnostics.map((d) => d.message).join("; "));
     return result.value;
 }
