@@ -9,6 +9,7 @@ import {
     readBmpCore,
     readBmpPaletteCore,
     ieBytes,
+    retainBamSource,
 } from "../../src/image/ie-core.ts";
 const root = path.resolve(import.meta.dirname, "../../../crates/image-ie/tests/fixtures");
 const bytes = (file: string): Uint8Array =>
@@ -23,6 +24,22 @@ test("reads selected BAM pixels under a synchronous lease and retains only the r
         });
         defaultCore().imageDefaultPalette();
         expect(pixels).toEqual(new Uint8Array([7, 7, 1, 7]));
+    } finally {
+        reader.dispose();
+    }
+});
+
+test("replacement RLE bytes override deferred spans and retained containers preserve unedited bytes", () => {
+    const source = bytes("raw-rle.bam.hex");
+    const animation = parseBamCore(source);
+    animation.frames[1]!.rawEncoding = new Uint8Array([7, 1, 1, 7, 255]);
+    expect(animation.frames[1]!.rawEncoding).toEqual(new Uint8Array([7, 1, 1, 7, 255]));
+    retainBamSource(animation, source);
+    expect(serializeBamCore(animation)).toEqual(source);
+    const reader = readBamCore(source);
+    try {
+        expect(reader.tables.frameAreas).toEqual([3, 4]);
+        expect(reader.tables.frameAreas).toEqual([3, 4]);
     } finally {
         reader.dispose();
     }

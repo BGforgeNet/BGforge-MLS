@@ -115,3 +115,9 @@ it("projects a gallery's previews in one native request", () => {
         calls.mockRestore();
     }
 });
+
+it("projects gallery previews without an inventory, including a missing preview", () => {
+    expect(setTiles([declaration], (name) => name === "TESTWK")[0]?.resref).toBe("TESTWK");
+    expect(setTiles([declaration], () => false)[0]?.resref).toBeUndefined();
+    expect(setTiles([{ ...declaration, prefixByArmour: new Map() }], () => false)[0]?.resref).toBeUndefined();
+});

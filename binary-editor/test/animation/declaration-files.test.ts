@@ -39,6 +39,9 @@ function fileNamed(files: ReturnType<typeof declarationFiles>, name: string): st
 }
 
 describe("declarationFiles for an Infinity Engine target", () => {
+    it("emits no declaration for an unmodelled registration format", () => {
+        expect(declarationFiles(input({ target: { ...IE_8_POINT_MIRRORED, declaration: "unmodelled" } }))).toEqual([]);
+    });
     /** The declaration is read as the id in hex, so the name is what makes the file findable at all. */
     it("names the declaration after the id in hex, and writes nothing else", () => {
         expect(declarationFiles(input()).map((file) => file.name)).toEqual(["6006.ini"]);

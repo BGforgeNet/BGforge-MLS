@@ -137,8 +137,7 @@ function detailOf(group: NamedBlock, code: SequenceCode): string | undefined {
 }
 
 /** What the block depicts, as words: the vocabulary's name per code, plus whatever the block qualifies. */
-function words(group: IeGroup): string {
-    if (group.codes === undefined) return "(unused)";
+function words(group: NamedBlock): string {
     // A whole-block detail trails the joined names, as the ordinal does; a per-code one sits on its own name.
     const whole = typeof group.detail === "object" ? undefined : group.detail;
     const names = group.codes.map((code) =>

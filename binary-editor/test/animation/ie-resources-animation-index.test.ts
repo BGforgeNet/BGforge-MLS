@@ -29,6 +29,22 @@ describe("setTitle", () => {
 });
 
 describe("buildAnimationIndex", () => {
+    it("keeps names from the available table when the code table is absent", () => {
+        const game = miniGame();
+        const reads: string[] = [];
+        const partial: GameHandle = {
+            ...game,
+            canRead: (resref, type) => resref !== "ANISND" && game.canRead(resref, type),
+            read: (resref, type) => {
+                reads.push(resref);
+                return game.read(resref, type);
+            },
+        };
+        const set = buildAnimationIndex(partial).find((entry) => entry.id === 0x6004);
+        expect(set?.name).toBe("CLERIC_MALE_GNOME");
+        expect(set?.code).toBe("");
+        expect(reads).not.toContain("ANISND");
+    });
     it("takes the id set from every table, not just one", () => {
         // 0xE440 is named by ANIMATE.IDS and not by ANISND.IDS. An index built from either alone loses
         // one of these, and the creature field that links here resolves through ANIMATE.
