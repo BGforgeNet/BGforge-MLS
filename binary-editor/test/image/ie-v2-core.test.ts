@@ -53,11 +53,28 @@ test("retains original cycle block positions when equal-pixel frames change pool
     const output = serializeBamV2Core(input, { basePage: 7 });
     const pages = new Map(output.pages.map((page) => [page.page, page.bytes]));
     const original = decodeBamV2Core(output.bam, (page) => pages.get(page));
+    // The reordered lookup exports a frame table, so every frame keeps its own blocks.
     const imported = importPngDirectory(exportPngDirectory(original));
     if (imported.colorModel !== "rgba") throw new Error("Expected RGBA import");
     const retained = retainBamV2Frames(original, imported);
-    expect(retained.frames[0]!.sourceBlocks).toEqual(original.frames[1]!.sourceBlocks);
-    expect(retained.frames[1]!.sourceBlocks).toEqual(original.frames[0]!.sourceBlocks);
+    expect(retained.frames[0]!.sourceBlocks).toEqual(original.frames[0]!.sourceBlocks);
+    expect(retained.frames[1]!.sourceBlocks).toEqual(original.frames[1]!.sourceBlocks);
+    // A v1 directory, as older exports wrote it, holds one frame per cycle position in traversal
+    // order; the original cycle positions still select each frame's blocks.
+    const legacyFiles = exportPngDirectory({
+        ...original,
+        frames: [original.frames[1]!, original.frames[0]!],
+        sequences: [
+            { frameRefs: [0], facing: "none" },
+            { frameRefs: [1], facing: "none" },
+        ],
+    });
+    expect(new TextDecoder().decode(legacyFiles.get("manifest.json"))).toContain('"manifestVersion": 1');
+    const legacy = importPngDirectory(legacyFiles);
+    if (legacy.colorModel !== "rgba") throw new Error("Expected RGBA import");
+    const retainedLegacy = retainBamV2Frames(original, legacy);
+    expect(retainedLegacy.frames[0]!.sourceBlocks).toEqual(original.frames[1]!.sourceBlocks);
+    expect(retainedLegacy.frames[1]!.sourceBlocks).toEqual(original.frames[0]!.sourceBlocks);
 });
 test("retains unreadable projection diagnostics and owned source bytes", () => {
     const core = defaultCore();

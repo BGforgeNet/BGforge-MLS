@@ -57,6 +57,21 @@ fn interchange_keeps_a_frame_shared_across_cycles() {
 }
 
 #[test]
+fn interchange_keeps_frames_used_once_in_a_reordered_lookup() {
+    let mut animation = indexed();
+    animation.frames.push(Frame {
+        width: 1,
+        height: 2,
+        offset_x: 7,
+        offset_y: -9,
+        pixels: vec![2, 3],
+    });
+    animation.sequences = vec![vec![1, 0]];
+    let source = Bam::open(bam::encode(&animation, 0, &[]).unwrap()).unwrap();
+    assert_eq!(rebuilt(&source).unwrap(), source.animation().unwrap());
+}
+
+#[test]
 fn interchange_keeps_unused_frames_in_table_order() {
     let mut animation = indexed();
     animation.frames.push(Frame {
@@ -324,10 +339,31 @@ fn interchange_v2_uses_original_cycle_positions_for_equal_pixel_frames() {
         &["none".into(), "none".into()],
     )
     .unwrap();
-    let (imported, _) = interchange::import_directory(&files).unwrap();
-    let output = source.write(Some(&imported), None).unwrap();
-    let encoded = bam_v2::BamV2::open(output.bam).unwrap();
     let blocks = source.source_blocks().unwrap();
+    // The reordered lookup exports a frame table, so every frame keeps its own blocks.
+    let (imported, _) = interchange::import_directory(&files).unwrap();
+    let encoded = bam_v2::BamV2::open(source.write(Some(&imported), None).unwrap().bam).unwrap();
+    assert_eq!(encoded.frame_blocks(&encoded.frames[0]), blocks[0]);
+    assert_eq!(encoded.frame_blocks(&encoded.frames[1]), blocks[1]);
+    // A v1 directory, as older exports wrote it, holds one frame per cycle position in traversal
+    // order; the original cycle positions still select each frame's blocks.
+    let legacy = Animation {
+        frames: vec![original.frames[1].clone(), original.frames[0].clone()],
+        sequences: vec![vec![0], vec![1]],
+        ..original.clone()
+    };
+    let files = interchange::export_directory(
+        &legacy,
+        &Meta {
+            source_format: "bamv2".into(),
+            ..Meta::default()
+        },
+        &["none".into(), "none".into()],
+    )
+    .unwrap();
+    assert!(String::from_utf8_lossy(&files["manifest.json"]).contains("\"manifestVersion\": 1"));
+    let (imported, _) = interchange::import_directory(&files).unwrap();
+    let encoded = bam_v2::BamV2::open(source.write(Some(&imported), None).unwrap().bam).unwrap();
     assert_eq!(encoded.frame_blocks(&encoded.frames[0]), blocks[1]);
     assert_eq!(encoded.frame_blocks(&encoded.frames[1]), blocks[0]);
 }
