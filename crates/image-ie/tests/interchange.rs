@@ -41,6 +41,38 @@ fn rebuilt(source: &Bam) -> Result<Animation, image_core::Error> {
     Bam::open(bam::encode(&animation, source.transparent, &[])?)?.animation()
 }
 #[test]
+fn interchange_keeps_a_frame_shared_within_a_cycle() {
+    let mut animation = indexed();
+    animation.sequences = vec![vec![0, 0]];
+    let source = Bam::open(bam::encode(&animation, 0, &[]).unwrap()).unwrap();
+    assert_eq!(rebuilt(&source).unwrap(), source.animation().unwrap());
+}
+
+#[test]
+fn interchange_keeps_a_frame_shared_across_cycles() {
+    let mut animation = indexed();
+    animation.sequences = vec![vec![0], vec![0]];
+    let source = Bam::open(bam::encode(&animation, 0, &[]).unwrap()).unwrap();
+    assert_eq!(rebuilt(&source).unwrap(), source.animation().unwrap());
+}
+
+#[test]
+fn interchange_keeps_unused_frames_in_table_order() {
+    let mut animation = indexed();
+    animation.frames.push(Frame {
+        width: 1,
+        height: 2,
+        offset_x: 7,
+        offset_y: -9,
+        pixels: vec![2, 3],
+    });
+    animation.sequences = vec![vec![1]];
+    let source = Bam::open(bam::encode(&animation, 0, &[]).unwrap()).unwrap();
+    assert_eq!(rebuilt(&source).unwrap(), source.animation().unwrap());
+    assert!(directory(&source).unwrap().contains_key("frames/000.png"));
+}
+
+#[test]
 fn interchange_keeps_missing_cycle_entries_at_their_original_positions() {
     let mut animation = indexed();
     animation.sequences = vec![vec![0, 0, 0]];

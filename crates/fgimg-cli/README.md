@@ -27,7 +27,8 @@ to stderr; failures exit with status 1. Commands never prompt or emit colour.
 
 `export` writes the [animation interchange format](../../binary-editor/src/image/io/manifest.ts):
 `manifest.json` and indexed or RGBA PNGs in sequence directories. Ordinary exports keep the exact
-v1 bytes. Version 2 carries missing cycle references and zero-size frame geometry without a PNG,
+v1 bytes when every frame is used exactly once and has nonzero geometry. Version 2 keeps a
+frame table for shared or unused frames, missing cycle references, and zero-size frame geometry without a PNG,
 preserves palette alpha through PNG tRNS, and stores the palette in the manifest only when there
 are no frame PNGs. Both versions import. The shared
 exporter is also used by the editor. `export-set` reads an IE install through the
@@ -61,8 +62,9 @@ FRM output requires six equal-length indexed cycles and transparency at index ze
 FRM stores PNG indices; its colours come from the game's palette. BAM v1/BAMC requires indexed
 pixels. BAM v2 accepts indexed or RGBA pixels and uses lossy BC3 compression.
 Interchange retains sequence content, offsets and playback metadata; it does not
-retain container padding, unused frames, aliases or compression choices.
-Version 2 carries out-of-range cycle entries and zero-size frames without inventing PNGs.
+retain container padding or compression choices.
+Version 2 preserves shared and unused table frames and exact cycle entries. It carries
+out-of-range cycle entries and zero-size frames without inventing PNGs.
 Palette alpha survives through tRNS and the manifest's transparentAlpha; transparentIndex
 stays authoritative. Empty animations carry their palette in the manifest. An exhaustive
 install test reports any remaining refusals or content changes.

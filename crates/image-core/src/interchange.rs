@@ -119,10 +119,16 @@ pub fn export_directory(anim: &Animation, meta: &Meta, facings: &[String]) -> Re
         return Err(invalid("Every sequence requires a facing"));
     }
     let mut sequences = Vec::new();
-    // A table is necessary when a missing lookup entry must remain outside the pool,
-    // or geometry has no PNG representation. Ordinary exports retain the v1 bytes.
-    let table_needed = anim.sequences.iter().flatten().any(|&r| r >= anim.frames.len())
-        || anim.frames.iter().any(|f| f.width == 0 || f.height == 0);
+    // A table preserves shared and unused frames, missing lookup entries, and geometry
+    // with no PNG representation. Other exports retain the v1 bytes.
+    let mut referenced = vec![false; anim.frames.len()];
+    let missing_or_shared = anim
+        .sequences
+        .iter()
+        .flatten()
+        .any(|&r| referenced.get_mut(r).is_none_or(|seen| std::mem::replace(seen, true)));
+    let table_needed =
+        missing_or_shared || referenced.contains(&false) || anim.frames.iter().any(|f| f.width == 0 || f.height == 0);
     let mut paths = vec![None; anim.frames.len()];
     for (i, (refs, facing)) in anim.sequences.iter().zip(facings).enumerate() {
         let id = if facing == "none" {

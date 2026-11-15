@@ -21,7 +21,8 @@ FRM geometry and undo snapshots share reference-counted immutable sources; displ
 indexed samples remain indexed and palette bytes are sent once per revision. No shared memory is used.
 PNG supports non-interlaced 8-bit indexed and RGBA images. Other depths, colour types and Adam7 remain
 unsupported pixel projections. APNG is export-only. Ordinary exports keep the exact v1 manifest and PNG
-bytes. [Version 2](spec/png.json) adds frame tables for missing cycle references and zero-size frames,
+bytes when every frame is used exactly once and has nonzero geometry.
+[Version 2](spec/png.json) adds frame tables for shared or unused frames, missing cycle references and zero-size frames,
 palette alpha through PNG tRNS, and a manifest palette only when no frame PNG exists. Both versions import.
 TypeScript PNG encoding remains available to BAM thumbnails; the FRM thumbnail path uses the core.
 

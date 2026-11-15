@@ -9,10 +9,7 @@ use dat3_core::{
     ArchiveFormat, DatArchive,
     common::{CaseMode, CompressionLevel},
 };
-use image_core::{
-    Animation,
-    interchange::{self, Meta},
-};
+use image_core::interchange::{self, Meta};
 use image_fallout::{frm, pal};
 use std::{
     collections::BTreeMap,
@@ -149,12 +146,6 @@ fn reads_archives_and_loose_overrides_without_changing_the_install() {
     }
 }
 
-fn contents(a: &Animation) -> Vec<Vec<image_core::Frame>> {
-    a.sequences
-        .iter()
-        .map(|refs| refs.iter().map(|&i| a.frames[i].clone()).collect())
-        .collect()
-}
 fn tree(root: &Path) -> BTreeMap<String, Vec<u8>> {
     fn visit(root: &Path, path: &Path, files: &mut BTreeMap<String, Vec<u8>>) {
         for entry in fs::read_dir(path).unwrap() {
@@ -207,7 +198,8 @@ fn roundtrip(game: &fallout::FalloutGame, name: &str, root: &Path) -> Result<()>
         return Err(format!("import: {}", String::from_utf8_lossy(&result.stderr)).into());
     }
     let imported = frm::Frm::open(fs::read(output)?)?.animation()?;
-    if contents(&original) != contents(&imported)
+    if original.frames != imported.frames
+        || original.sequences != imported.sequences
         || (
             original.fps,
             original.action_frame,
@@ -220,7 +212,7 @@ fn roundtrip(game: &fallout::FalloutGame, name: &str, root: &Path) -> Result<()>
             imported.direction_y,
         )
     {
-        return Err("FRM content changed".into());
+        return Err("FRM frame table, cycle entries or playback metadata changed".into());
     }
     Ok(())
 }

@@ -231,7 +231,7 @@ fn refuses_overwrite_and_path_traversal() {
         let entry = entry.unwrap();
         fs::copy(entry.path(), outside.join(entry.file_name())).unwrap();
     }
-    manifest["sequences"][0]["id"] = "../outside".into();
+    manifest["frameTable"][0]["png"] = "../outside/000.png".into();
     fs::write(dir.join("manifest.json"), serde_json::to_vec(&manifest).unwrap()).unwrap();
     let output = s.0.join("out.frm");
     let out = cli(&["import", text(&dir), "frm", text(&output), "--json"]);
@@ -256,8 +256,8 @@ fn shared_set_members_write_once_and_conflicting_variants_fail() {
     let other = set.join("other");
     success(&["export", text(&input), text(&other), "--json"]);
     let mut changed: Value = serde_json::from_slice(&fs::read(other.join("manifest.json")).unwrap()).unwrap();
-    let x = changed["sequences"][0]["offsets"][0][0].as_i64().unwrap();
-    changed["sequences"][0]["offsets"][0][0] = x.checked_add(1).unwrap().into();
+    let x = changed["frameTable"][0]["offsets"][0].as_i64().unwrap();
+    changed["frameTable"][0]["offsets"][0] = x.checked_add(1).unwrap().into();
     fs::write(other.join("manifest.json"), serde_json::to_vec(&changed).unwrap()).unwrap();
     manifest["members"][1]["directory"] = "other".into();
     fs::write(set.join("set.json"), serde_json::to_vec(&manifest).unwrap()).unwrap();
@@ -487,10 +487,16 @@ fn ie_install_every_bam_interchange_roundtrip() {
     };
     let s = Scratch::new();
     let session = session_ie::Session::open(Path::new(&game)).unwrap();
-    let names = session.list("bam").unwrap();
+    let mut names = session.list("bam").unwrap();
+    if let Ok(name) = std::env::var("BGFORGE_IE_BAM_FILTER") {
+        names.retain(|candidate| candidate.eq_ignore_ascii_case(&name));
+    }
     assert!(!names.is_empty());
     let mut passed = 0;
     let mut failures = Vec::new();
+    let mut version_two = 0;
+    let mut added_tables = 0;
+    let mut moved_to_version_two = 0;
     eprintln!("IE BAM inventory: {} resources", names.len());
     for (index, name) in names.iter().enumerate() {
         if index.is_multiple_of(100) {
@@ -523,6 +529,22 @@ fn ie_install_every_bam_interchange_roundtrip() {
             }
             continue;
         }
+        let a = member_at(&input);
+        let manifest: Value = serde_json::from_slice(&fs::read(directory.join("manifest.json")).unwrap()).unwrap();
+        if manifest["manifestVersion"] == 2 {
+            version_two += 1;
+        }
+        let previously_needed_table = a.sequences.iter().flatten().any(|&r| r >= a.frames.len())
+            || a.frames.iter().any(|f| f.width == 0 || f.height == 0);
+        if manifest["frameTable"].is_array() && !previously_needed_table {
+            added_tables += 1;
+            let previously_stored_palette = a.model == image_core::ColourModel::Indexed
+                && a.palette.is_some()
+                && a.sequences.iter().all(Vec::is_empty);
+            if manifest["transparentAlpha"].is_null() && !previously_stored_palette {
+                moved_to_version_two += 1;
+            }
+        }
         let output = s.0.join("output.bam");
         let format = if bytes.starts_with(b"BAM V2  ") {
             "bamv2"
@@ -548,42 +570,30 @@ fn ie_install_every_bam_interchange_roundtrip() {
         let out = cli(&["import", text(&directory), format, text(&output), "--json"]);
         if out.status.success() {
             if format == "bamv2" {
-                let a = member_at(&input);
                 let b = member_at(&output);
-                let contents = |a: &image_core::Animation| {
-                    a.sequences
-                        .iter()
-                        .map(|refs| {
-                            refs.iter()
-                                .map(|&i| a.frames.get(i).cloned().ok_or(i))
-                                .collect::<Vec<_>>()
-                        })
-                        .collect::<Vec<_>>()
-                };
-                if contents(&a) == contents(&b) {
+                if a.frames == b.frames && a.sequences == b.sequences {
                     passed += 1;
                 } else {
-                    failures.push(format!("{name}: RGBA content changed after import over the original"));
+                    failures.push(format!(
+                        "{name}: RGBA frame table or cycle entries changed after import over the original"
+                    ));
                 }
             } else {
                 let source = image_ie::bam::Bam::open(bytes).unwrap();
-                let a = source.animation().unwrap();
                 let target = image_ie::bam::Bam::open(fs::read(&output).unwrap()).unwrap();
                 let b = target.animation().unwrap();
-                let contents = |a: &image_core::Animation| {
-                    a.sequences
-                        .iter()
-                        .map(|refs| {
-                            refs.iter()
-                                .map(|&i| a.frames.get(i).cloned().ok_or(i))
-                                .collect::<Vec<_>>()
-                        })
-                        .collect::<Vec<_>>()
-                };
-                if contents(&a) == contents(&b) && a.palette == b.palette && source.transparent == target.transparent {
+                if a.frames == b.frames
+                    && a.sequences == b.sequences
+                    && a.palette == b.palette
+                    && source.transparent == target.transparent
+                {
                     passed += 1;
                 } else {
-                    failures.push(format!("{name}: animation content changed"));
+                    failures.push(format!(
+                        "{name}: frame table or cycle entries changed ({} -> {} frames)",
+                        a.frames.len(),
+                        b.frames.len()
+                    ));
                 }
             }
         } else {
@@ -592,6 +602,9 @@ fn ie_install_every_bam_interchange_roundtrip() {
         fs::remove_dir_all(directory).unwrap();
         fs::remove_dir_all(target).unwrap();
     }
+    eprintln!(
+        "IE BAM manifests: v2={version_two}; newly required tables={added_tables}; v1 to v2={moved_to_version_two}"
+    );
     eprintln!(
         "IE BAM round trips: {passed}/{}; failures: {}",
         names.len(),
