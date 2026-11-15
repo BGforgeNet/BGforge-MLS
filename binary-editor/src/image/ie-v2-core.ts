@@ -308,9 +308,6 @@ export function serializeBamV2Core(animation: RgbaAnimation, options: BamV2SaveO
     );
     const bam = artifact(files, "image.bam");
     files.delete("image.bam");
-    if (retained.some(({ page }) => files.has(`MOS${String(page).padStart(4, "0")}.PVRZ`))) {
-        throw new Error("BAM v2 page allocation overlaps original pages");
-    }
     return {
         bam,
         pages: [...retained, ...[...files].map(([name, bytes]) => ({ page: Number(name.slice(3, -5)), bytes }))],

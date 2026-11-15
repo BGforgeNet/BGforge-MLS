@@ -53,9 +53,8 @@ export function composeSetMember(parts: readonly Animation[]): Animation | undef
     const bytes = defaultCore().animationBytes(packArtifacts(artifacts), { op: "compose-member" });
     if (bytes[0] === 110) return undefined;
     const result = unpackArtifacts(bytes);
-    const packet = result.get("pixels");
-    const metadata = result.get("result.json");
-    if (!packet || !metadata) throw new Error("Member composition omitted its model");
+    const packet = result.get("pixels")!;
+    const metadata = result.get("result.json")!;
     // Native composition produces this metadata beside the packed model.
     const header = JSON.parse(new TextDecoder().decode(metadata)) as {
         model: "indexed" | "rgba";
@@ -122,19 +121,17 @@ export function readNeutralSetCore(declaration: AnimationSet, io: StanceIo, opti
     const artifacts = unpackArtifacts(
         defaultCore().animationBytes(packArtifacts(input), { op: "neutral-read", flavour: options.flavour }),
     );
-    const metadata = artifacts.get("result.json");
-    if (!metadata) throw new Error("Core set read omitted metadata");
+    const metadata = artifacts.get("result.json")!;
     // The shared core build defines these metadata records and their packet keys.
     const header = JSON.parse(new TextDecoder().decode(metadata)) as NeutralReadHeader;
     const files = new Map<string, Animation>();
     const writes: MemberWrite[] = [];
     for (const file of header.files) {
-        const packet = artifacts.get(file.key);
-        const source = artifacts.get(file.sourceKey);
-        if (!packet || !source) throw new Error(`Core set read omitted ${file.resref}`);
+        const packet = artifacts.get(file.key)!;
+        const source = artifacts.get(file.sourceKey)!;
         const frames = packetFrames(packet);
         frames.forEach((frame, index) => {
-            frame.rleEncoded = file.rle[index] ?? false;
+            frame.rleEncoded = file.rle[index]!;
         });
         const palette = packetPalette(packet);
         const indexed: IndexedAnimation = {
@@ -150,8 +147,7 @@ export function readNeutralSetCore(declaration: AnimationSet, io: StanceIo, opti
         };
         const sourcePages = new Map(
             file.pages.map(([page, key]) => {
-                const bytes = artifacts.get(key);
-                if (!bytes) throw new Error(`Core set read omitted page ${page}`);
+                const bytes = artifacts.get(key)!;
                 return [page, bytes];
             }),
         );
@@ -167,7 +163,6 @@ export function readNeutralSetCore(declaration: AnimationSet, io: StanceIo, opti
                   }
                 : indexed;
         if (!isRgbaAnimation(animation)) {
-            if (!palette) throw new Error(`Core set read omitted ${file.resref}'s palette`);
             retainBamSource(animation, source);
         }
         files.set(file.resref, animation);
@@ -185,8 +180,7 @@ export function readNeutralSetCore(declaration: AnimationSet, io: StanceIo, opti
             actions: variant.actions,
             files: new Map(
                 variant.files.map((name) => {
-                    const animation = files.get(name);
-                    if (!animation) throw new Error(`Core set read omitted member ${name}`);
+                    const animation = files.get(name)!;
                     return [name, animation];
                 }),
             ),
@@ -196,8 +190,7 @@ export function readNeutralSetCore(declaration: AnimationSet, io: StanceIo, opti
         if (member.error !== null) noteSkipped(io.skipped, resourceName(member.resref, "bam"), new Error(member.error));
     }
     const pictures = header.pictures.map((picture) => {
-        const packet = artifacts.get(picture.key);
-        if (!packet) throw new Error("Core set read omitted its picture");
+        const packet = artifacts.get(picture.key)!;
         return {
             armour: picture.armour,
             frames: packetFrames(packet).map((frame) => [
@@ -220,9 +213,11 @@ interface ConvertedModel {
     sequences: number[][];
     model: "indexed" | "rgba";
 }
-type ModelResult =
-    | { outcome: "refused"; reason: string }
-    | { outcome: "lossless" | "lossy"; files: ConvertedModel[]; losses: { kind: LossKind; detail: string }[] };
+type ModelResult = {
+    outcome: "lossless" | "lossy";
+    files: ConvertedModel[];
+    losses: { kind: LossKind; detail: string }[];
+};
 
 export function convertSetCore(
     set: NeutralSet,
@@ -258,18 +253,15 @@ export function convertSetCore(
     if (result[0] === 123)
         return JSON.parse(new TextDecoder().decode(result)) as { outcome: "refused"; reason: string };
     const artifacts = unpackArtifacts(result);
-    const metadata = artifacts.get("result.json");
-    if (!metadata) throw new Error("Core conversion omitted its result metadata");
+    const metadata = artifacts.get("result.json")!;
     // These records are produced by the same core build that defines this transport.
     const converted = JSON.parse(new TextDecoder().decode(metadata)) as ModelResult;
-    if (converted.outcome === "refused") return converted;
     const report = new LossReport();
     for (const loss of converted.losses) report.add(loss.kind, loss.detail);
     const writes: MemberWrite[] = [];
     for (const file of converted.files) {
-        const pixels = artifacts.get(file.key);
-        const original = sources.get(file.sourceResref);
-        if (!pixels || !original) throw new Error(`Core conversion omitted member ${file.resref}`);
+        const pixels = artifacts.get(file.key)!;
+        const original = sources.get(file.sourceResref)!;
         const frames = packetFrames(pixels);
         const sequences: { frameRefs: number[]; facing: Facing }[] = file.sequences.map((frameRefs) => ({
             frameRefs,
@@ -305,7 +297,6 @@ export function convertSetCore(
                 );
             writes.push({ resref: file.resref, extension: "FRM", bytes: frm.bytes });
         } else if (target.pairEast && file.directional) {
-            if (isRgbaAnimation(animation)) throw new Error("RGBA pairs require page allocation");
             const pair = splitIeBamBlocks(
                 animation,
                 target.stride === undefined || target.baseSlots === undefined

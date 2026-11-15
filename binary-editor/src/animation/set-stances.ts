@@ -13,7 +13,7 @@ import {
     interpretIeDirections,
 } from "../image/model/ie-direction.ts";
 import { type AnimationSet, armourLevels } from "./animation-index";
-import { type FileBands, type SetStance, bandsOverlaying, schemeForStride } from "./animation-schemes/bands";
+import { type FileBands, type SetStance, schemeForStride } from "./animation-schemes/bands";
 import { type SchemeMember } from "./animation-schemes/members";
 import { type MergedTables, type PartTables, mergeParts } from "./animation-schemes/part-tables";
 import { registerInventory, resolveMembers, wireSet } from "./core-members";
@@ -101,7 +101,6 @@ function bandsOf(
     io: StanceIo,
     stride: number | undefined,
     coarse: boolean,
-    overlaying?: FileBands,
 ): FileBands | undefined {
     const tables: PartTables[] = [];
     for (const resref of parts) {
@@ -119,12 +118,6 @@ function bandsOf(
     /** How many of each band's cycles hold art - a band with none is the skeleton a packed file carries. */
     const artCycles = (bands: readonly (readonly IeDirectionSlot[])[]): number[] =>
         bands.map((slots) => slots.filter((slot) => merged.holdsArt[slot.seqIndex] === true).length);
-    if (overlaying !== undefined) {
-        // The geometry and the scheme are the base's; which of those bands DRAW stays this file's own,
-        // since an overlay need not cover every stance the thing it is drawn over has.
-        const bands = bandsOverlaying(overlaying, merged.sequences.length);
-        return { bands, artCycles: artCycles(bands), scheme: overlaying.scheme, confidence: overlaying.confidence };
-    }
     if (stride !== undefined) {
         const bands = ieBandsOfStride(merged.sequences, merged.frameCount, stride, coarse);
         // The stride came from the animation's own declared type, so the facings on them are declared too.

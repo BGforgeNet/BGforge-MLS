@@ -39,6 +39,50 @@ function pageFixture(extraBlock = false): Uint8Array {
     if (extraBlock) view.setUint32(72, 8, true);
     return b;
 }
+
+test("page lookup failures report the cause while retaining unreadable frame geometry", () => {
+    const source = pageFixture();
+    for (const failure of [new Error("archive damaged"), "page unavailable"]) {
+        const decoded = decodeBamV2FramesCore(source, [0], () => {
+            throw failure;
+        });
+        expect(decoded.diagnostics).toContainEqual({
+            code: "page-data",
+            frame: null,
+            message: expect.stringContaining(String(failure instanceof Error ? failure.message : failure)),
+        });
+        expect(decoded.frames.get(0)).toMatchObject({ width: 4, height: 4 });
+    }
+});
+
+test("imported frames with different geometry or pixels lose atlas provenance", () => {
+    const input: RgbaAnimation = {
+        colorModel: "rgba",
+        meta: { sourceFormat: "bamv2" },
+        frames: [{ width: 4, height: 4, offsetX: 0, offsetY: 0, pixels: new Uint8Array(64).fill(255) }],
+        sequences: [{ frameRefs: [0], facing: "none" }],
+    };
+    expect(retainBamV2Frames(input, input)).toBe(input);
+    const output = serializeBamV2Core(input, { basePage: 7 });
+    const pages = new Map(output.pages.map((page) => [page.page, page.bytes]));
+    const original = decodeBamV2Core(output.bam, (page) => pages.get(page));
+    for (const frame of [
+        { width: 2, height: 4, offsetX: 0, offsetY: 0, pixels: new Uint8Array(32).fill(255) },
+        { width: 4, height: 2, offsetX: 0, offsetY: 0, pixels: new Uint8Array(32).fill(255) },
+        { width: 4, height: 4, offsetX: 0, offsetY: 0, pixels: new Uint8Array(64) },
+    ]) {
+        const imported: RgbaAnimation = { ...input, frames: [frame] };
+        const retained = retainBamV2Frames(original, imported);
+        expect(retained.frames[0]!.sourceBlocks).toBeUndefined();
+        expect(retained.sourceBytes).toBeUndefined();
+        expect(retained.frames[0]!.pixels).toEqual(frame.pixels);
+    }
+    const withoutBlocks: RgbaAnimation = {
+        ...original,
+        frames: original.frames.map((frame) => ({ ...frame, sourceBlocks: undefined })),
+    };
+    expect(retainBamV2Frames(withoutBlocks, input).frames[0]!.sourceBlocks).toBeUndefined();
+});
 test("retains original cycle block positions when equal-pixel frames change pool order", () => {
     const frame = { width: 4, height: 4, offsetX: 0, offsetY: 0, pixels: new Uint8Array(64).fill(75) };
     const input: RgbaAnimation = {

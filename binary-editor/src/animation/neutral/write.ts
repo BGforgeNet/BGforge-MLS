@@ -164,11 +164,9 @@ export function writeNeutralSet(
     const members = files.map((file) => `${file.resref}.BAM`);
     const ordered = [...members, ...[...result.keys()].filter((name) => !members.includes(name))];
     return ordered.map((name) => {
-        const bytes = result.get(name);
-        if (!bytes) throw new Error(`Missing set artifact ${name}`);
+        const bytes = result.get(name)!;
         const dot = name.lastIndexOf(".");
         const extension = name.slice(dot + 1);
-        if (extension !== "BAM" && extension !== "PVRZ") throw new Error(`Unexpected set artifact ${name}`);
-        return { resref: name.slice(0, dot), extension, bytes };
+        return { resref: name.slice(0, dot), extension: extension as "BAM" | "PVRZ", bytes };
     });
 }

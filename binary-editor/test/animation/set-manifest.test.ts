@@ -15,6 +15,9 @@ function manifest(overrides: Partial<SetManifestV1> = {}): SetManifestV1 {
 }
 
 describe("set manifest", () => {
+    it("refuses a missing manifest value", () => {
+        expect(() => readSetManifest(undefined)).toThrow(/manifest/i);
+    });
     it("round-trips what an exported set directory declares", () => {
         const written = writeSetManifest({
             source: { id: 0x1234, title: "Ogre", flavour: "bg2ee" },

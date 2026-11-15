@@ -6,7 +6,7 @@
  * block reader cuts on, so the code that borrows the base's geometry never runs on the fixtures.
  */
 import { describe, expect, it } from "vitest";
-import { packedBands } from "../image/bam-fixtures.ts";
+import { packedBands, multiCycle } from "../image/bam-fixtures.ts";
 import { type AnimationSet } from "../../src/animation/animation-index";
 import { type StanceIo, overlaidStride, setMembers, setStances } from "../../src/animation/set-stances";
 
@@ -47,6 +47,27 @@ const east = (): Uint8Array => packedBands(4, 2, [5, 6, 7]);
 const stills = (): Uint8Array => packedBands(4, 2, []);
 
 describe("banding an overlay against its base", () => {
+    it("borrows declared geometry and refuses an unsupported stride", () => {
+        const io = ioFor({ MAKHG1: west(), MAKHG1E: east(), MAKHDG1: stills() });
+        const overlay = setMembers(SET, 1, io.exists).find((member) => member.layer !== undefined)!;
+        expect(overlaidStride({ ...SET, bandStride: 8 }, 1, io, overlay)).toEqual({ stride: 8, scheme: "ie8" });
+        expect(overlaidStride({ ...SET, bandStride: 3 }, 1, io, overlay)).toBeUndefined();
+    });
+
+    it("borrows a whole-file band when the base has no direction scheme", () => {
+        const io = ioFor({ MAKHG1: multiCycle(2, 10), MAKHDG1: stills() });
+        const overlay = setMembers(SET, 1, io.exists).find((member) => member.layer !== undefined)!;
+        expect(overlaidStride(SET, 1, io, overlay)).toEqual({ stride: 10 });
+    });
+
+    it("records damaged base parts and returns no borrowed geometry when none can be read", () => {
+        const skipped: { resource: string; reason: string }[] = [];
+        const io = { ...ioFor({ MAKHG1: new Uint8Array([1]), MAKHDG1: stills() }), skipped };
+        const overlay = setMembers(SET, 1, io.exists).find((member) => member.layer !== undefined)!;
+        expect(overlaidStride(SET, 1, io, overlay)).toBeUndefined();
+        expect(skipped).toEqual([{ resource: "MAKHG1.BAM", reason: expect.stringMatching(/identify/) }]);
+        expect(overlaidStride(SET, 1, { ...io, read: () => undefined }, overlay)).toBeUndefined();
+    });
     it("reads the base's band width for the overlay, whose own files do not carry one", () => {
         const io = ioFor({ MAKHG1: west(), MAKHG1E: east(), MAKHDG1: stills(), MAKHDG1E: stills() });
 

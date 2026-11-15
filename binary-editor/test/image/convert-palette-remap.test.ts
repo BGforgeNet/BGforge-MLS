@@ -19,6 +19,11 @@ describe("normalizeTransparentToZero", () => {
 });
 
 describe("remapToDefault", () => {
+    it("refuses an exact remap when a used pixel has no palette entry", () => {
+        const frames = [frame([0, 2])];
+        const palette = [{ r: 0, g: 0, b: 0, a: 255 }];
+        expect(remapToDefault(frames, palette, 0)).toEqual({ remapped: false, frames, palette });
+    });
     it("remaps losslessly when used colors exist in the default palette", () => {
         // Source palette where index 5 = the default's color at index 10, index 0 = transparent.
         const src: Rgba[] = emptyPalette();

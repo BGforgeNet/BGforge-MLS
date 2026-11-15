@@ -231,7 +231,7 @@ export function createAnimationIndexResolver(
         // text cache and symbol index already use).
         if (cache.size > MAX_CACHED_INSTALLS) {
             const oldest = cache.keys().next().value;
-            if (oldest !== undefined) cache.delete(oldest);
+            cache.delete(oldest!);
         }
         return index ?? undefined;
     };

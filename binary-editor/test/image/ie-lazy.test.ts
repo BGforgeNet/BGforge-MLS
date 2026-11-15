@@ -10,8 +10,11 @@ import {
     freeBamPixels,
     writeBamLazy,
     withBamFrames,
+    composeRetained,
 } from "../../src/image/ie-lazy.ts";
-import { parseBamCore } from "../../src/image/ie-core.ts";
+import { parseBamCore, serializeBamCore } from "../../src/image/ie-core.ts";
+import { combineBamSourcesCore } from "../../src/image/ie-pair.ts";
+import { bandedPair } from "./bam-fixtures.ts";
 import type { IndexedAnimation } from "../../src/image/model/animation.ts";
 import { deflateSync } from "node:zlib";
 const file = path.resolve(import.meta.dirname, "../../../crates/image-ie/tests/fixtures/raw-rle.bam.hex");
@@ -108,5 +111,103 @@ test("leased batches reject core reentry and preserve lazy frames across saves",
         expect(Object.hasOwn(a.frames[0]!, "pixels")).toBe(false);
     } finally {
         freeBamPixels(a);
+    }
+});
+
+test("replaced pixels, palette and raw encoding remain independent in undo copies", () => {
+    const animation = openBamLazy(bytes);
+    let copy: IndexedAnimation | undefined;
+    try {
+        animation.frames[1]!.pixels = new Uint8Array([3, 4, 5, 6]);
+        animation.frames[0]!.rawEncoding = new Uint8Array([8]);
+        animation.palette = animation.palette.map((color) => ({ ...color, r: 25 }));
+        copy = cloneBamAnimation(animation) as IndexedAnimation;
+        expect(copy.frames[0]!.rawEncoding).toEqual(new Uint8Array([8]));
+        copy.frames[1]!.pixels[0] = 10;
+        copy.palette[1]!.r = 90;
+        expect(animation.frames[1]!.pixels).toEqual(new Uint8Array([3, 4, 5, 6]));
+        expect(animation.palette[1]!.r).toBe(25);
+        const packet = bamPacketView(copy)!;
+        const span = packet.frames[1]!.span!;
+        expect(new Uint8Array(packet.pixels, span.start, span.length)).toEqual(new Uint8Array([10, 4, 5, 6]));
+        expect(parseBamCore(writeBamLazy(copy, false)!).palette[1]!.r).toBe(90);
+    } finally {
+        freeBamPixels(animation);
+        if (copy) freeBamPixels(copy);
+    }
+    expect(cloneBamAnimation(animation)).toBeUndefined();
+    expect(bamPacketView(animation)).toBeUndefined();
+    expect(writeBamLazy(animation, false)).toBeUndefined();
+    expect(() => animation.frames[0]!.pixels).toThrow(/released/);
+});
+
+test("a detached collection of retained frames keeps each source alive in its undo copy", () => {
+    const left = openBamLazy(bytes);
+    const right = openBamLazy(bytes);
+    let copy: IndexedAnimation | undefined;
+    try {
+        const blocks = [{ page: 1, sourceX: 0, sourceY: 0, width: 2, height: 1, targetX: 0, targetY: 0 }];
+        Object.assign(left.frames[0]!, { sourceBlocks: blocks });
+        const detached: IndexedAnimation = {
+            frames: [left.frames[0]!, right.frames[1]!],
+            palette: left.palette,
+            sequences: [{ frameRefs: [0, 1], facing: "none" }],
+            meta: { sourceFormat: "bam" },
+        };
+        copy = cloneBamAnimation(detached) as IndexedAnimation;
+        expect(copy.frames[0]).toHaveProperty("sourceBlocks", blocks);
+        freeBamPixels(left);
+        freeBamPixels(right);
+        const view = bamPacketView(copy)!;
+        const span = view.frames[1]!.span!;
+        expect(new Uint8Array(view.pixels, span.start, span.length)).toEqual(new Uint8Array([7, 7, 1, 7]));
+        expect(copy.frames[0]!.pixels).toEqual(new Uint8Array([1, 7, 1]));
+    } finally {
+        freeBamPixels(left);
+        freeBamPixels(right);
+        if (copy) freeBamPixels(copy);
+    }
+});
+
+test("raw compressed bytes cannot be read after their retained source is released", () => {
+    const animation = openBamLazy(bytes);
+    const frame = animation.frames[1]!;
+    freeBamPixels(animation);
+    expect(() => frame.rawEncoding).toThrow(/released/);
+    expect(() => withBamFrames(animation, [1], () => undefined)).toThrow(/released/);
+});
+
+test("retained composition defers to ordinary models and refuses mismatched animated lengths", () => {
+    expect(composeRetained([])).toBeUndefined();
+    const ordinary = parseBamCore(bytes);
+    expect(composeRetained([ordinary, ordinary])).toBeUndefined();
+    ordinary.sequences = [{ frameRefs: [0, 1], facing: "none" }];
+    const first = openBamLazy(serializeBamCore(ordinary));
+    ordinary.sequences = [{ frameRefs: [0, 1, 0], facing: "none" }];
+    const second = openBamLazy(serializeBamCore(ordinary));
+    try {
+        expect(composeRetained([first, second])).toEqual({ animation: undefined });
+    } finally {
+        freeBamPixels(first);
+        freeBamPixels(second);
+    }
+});
+
+test("retained pair composition requires a detected base and art in the eastern member", () => {
+    const base = openBamLazy(bandedPair(2, [0, 1, 2, 3, 4]));
+    const westOnly = openBamLazy(bandedPair(2, [0, 1, 2, 3, 4]));
+    const east = openBamLazy(bandedPair(2, [5, 6, 7]));
+    const unclassified = openBamLazy(bytes);
+    let combined: IndexedAnimation | undefined;
+    try {
+        expect(combineBamSourcesCore(parseBamCore(bytes), east)).toBeUndefined();
+        expect(combineBamSourcesCore(unclassified, east)).toBeUndefined();
+        expect(combineBamSourcesCore(base, westOnly)).toBeUndefined();
+        combined = combineBamSourcesCore(base, east);
+        expect(combined?.meta.directionLayout).toBe("ie8");
+        expect(combined?.sequences[5]?.frameRefs.length).toBe(2);
+    } finally {
+        for (const animation of [base, westOnly, east, unclassified]) freeBamPixels(animation);
+        if (combined) freeBamPixels(combined);
     }
 });

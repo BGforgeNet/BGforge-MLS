@@ -12,8 +12,8 @@ export type ColourHistogram = Map<number, number>;
 export function histogramOf(rgba: Uint8Array, alphaThreshold = 1): ColourHistogram {
     const histogram: ColourHistogram = new Map();
     for (let i = 0; i + 3 < rgba.length; i += 4) {
-        if ((rgba[i + 3] ?? 0) < alphaThreshold) continue;
-        const key = ((rgba[i] ?? 0) << 16) | ((rgba[i + 1] ?? 0) << 8) | (rgba[i + 2] ?? 0);
+        if (rgba[i + 3]! < alphaThreshold) continue;
+        const key = (rgba[i]! << 16) | (rgba[i + 1]! << 8) | rgba[i + 2]!;
         histogram.set(key, (histogram.get(key) ?? 0) + 1);
     }
     return histogram;

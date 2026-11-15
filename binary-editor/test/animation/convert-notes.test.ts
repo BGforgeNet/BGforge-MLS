@@ -19,6 +19,12 @@ const ALL_8: Facing[] = ["S", "SW", "W", "NW", "N", "NE", "E", "SE"];
 const walk = setWithActions([directional("WK - walk", WEST_ARC_8)]);
 
 describe("the companion notes file", () => {
+    it("uses the unsuffixed Fallout base when no armour level is declared", () => {
+        const set = { ...walk, variants: walk.variants.map((variant) => ({ ...variant, armour: undefined })) };
+        const notes = conversionNotes(set, FALLOUT_FRM, falloutPlan, { prefix: "NEW", targetId: 1 });
+        expect(notes).toContain("`NEW`");
+        expect(notes).not.toContain("`NEW1`");
+    });
     /**
      * The point of the file. Declaring an animation is a merge into shared tables rather than a file write,
      * so the tool states the rows instead of writing them - an override copy of `ANIMATE.IDS` shadows the
