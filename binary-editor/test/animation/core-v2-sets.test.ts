@@ -215,9 +215,20 @@ it("reuses source pages for an anchor edit and allocates pages for changed pixel
     const allocated = new Map(
         repacked.filter((file) => file.extension === "PVRZ").map((file) => [Number(file.resref.slice(3)), file.bytes]),
     );
-    expect([...allocated.keys()].every((page) => page >= 300)).toBe(true);
-    expect(
-        decodeBamV2Core(repacked.find((file) => file.resref === "TESTWK")!.bytes, (page) => allocated.get(page))
-            .frames[0]!.pixels,
-    ).toEqual(new Uint8Array(64));
+    // Frame 1 is unchanged, so it keeps its source blocks and their pages byte for byte; only the cleared frame
+    // takes pages from the requested base.
+    const original = new Map(encoded.pages.map((page) => [page.page, page.bytes]));
+    const keptPages = [...new Set(set.variants[0]!.files.get("TESTWK")!.frames[1]!.sourceBlocks!.map((b) => b.page))];
+    expect([...allocated.keys()].filter((page) => original.has(page))).toEqual(keptPages);
+    expect(keptPages.map((page) => allocated.get(page))).toEqual(keptPages.map((page) => original.get(page)));
+    const fresh = [...allocated.keys()].filter((page) => !original.has(page));
+    expect(fresh.length).toBeGreaterThan(0);
+    expect(fresh.every((page) => page >= 300)).toBe(true);
+    const decoded = decodeBamV2Core(repacked.find((file) => file.resref === "TESTWK")!.bytes, (page) =>
+        allocated.get(page),
+    );
+    expect(decoded.frames[0]!.pixels).toEqual(new Uint8Array(64));
+    expect(decoded.frames[1]!.pixels).toEqual(
+        decodeBamV2Core(encoded.bam, (page) => original.get(page)).frames[1]!.pixels,
+    );
 });
