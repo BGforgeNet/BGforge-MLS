@@ -241,6 +241,8 @@ impl BamV2 {
 pub struct WriteOptions {
     pub base_page: Option<u32>,
     pub source_blocks: Option<Vec<Vec<Block>>>,
+    /// With source_blocks, select frames whose pixels still match. Omission retains all.
+    pub retained_frames: Option<Vec<bool>>,
 }
 #[derive(Debug)]
 pub struct Output {
@@ -269,14 +271,44 @@ pub fn encode(a: &Animation, options: WriteOptions) -> Result<Output, Error> {
     let mut ranges = Vec::new();
     let mut blocks = Vec::new();
     let mut pages = BTreeMap::new();
-    if let Some(retained) = options.source_blocks {
-        if retained.len() != a.frames.len() {
-            return Err(Error::Invalid("BAM v2 source block count differs from frames".into()));
-        }
-        for (f, own) in a.frames.iter().zip(retained) {
+    let retained = options.source_blocks;
+    if let Some(retained) = &retained
+        && retained.len() != a.frames.len()
+    {
+        return Err(Error::Invalid("BAM v2 source block count differs from frames".into()));
+    }
+    if options
+        .retained_frames
+        .as_ref()
+        .is_some_and(|mask| retained.is_none() || mask.len() != a.frames.len())
+    {
+        return Err(Error::Invalid(
+            "BAM v2 retained frame mask requires matching source blocks".into(),
+        ));
+    }
+    let keep = |index: usize| retained.is_some() && options.retained_frames.as_ref().is_none_or(|mask| mask[index]);
+    let needs_encode = (0..a.frames.len()).any(|i| !keep(i));
+    let base = if needs_encode {
+        options
+            .base_page
+            .ok_or_else(|| Error::Invalid("Edited BAM v2 requires an explicit basePage allocation".into()))?
+    } else {
+        0
+    };
+    let mut canvas = if needs_encode {
+        vec![0; 1024 * 1024 * 4]
+    } else {
+        Vec::new()
+    };
+    let (mut page, mut x, mut y, mut shelf, mut used) = (base, 0_u32, 0_u32, 0_u32, false);
+    for (index, f) in a.frames.iter().enumerate() {
+        if keep(index) {
+            let own = &retained
+                .as_ref()
+                .ok_or_else(|| Error::Invalid("Missing source blocks".into()))?[index];
             u16::try_from(blocks.len()).map_err(|_| Error::TooLarge)?;
             u16::try_from(own.len()).map_err(|_| Error::TooLarge)?;
-            for b in &own {
+            for b in own {
                 b.source_x.checked_add(b.width).ok_or(Error::TooLarge)?;
                 b.source_y.checked_add(b.height).ok_or(Error::TooLarge)?;
                 if b.target_x.checked_add(b.width).is_none_or(|n| n > f.width)
@@ -286,18 +318,11 @@ pub fn encode(a: &Animation, options: WriteOptions) -> Result<Output, Error> {
                 }
             }
             ranges.push((blocks.len(), own.len()));
-            blocks.extend(own);
-        }
-    } else {
-        let base = options
-            .base_page
-            .ok_or_else(|| Error::Invalid("Edited BAM v2 requires an explicit basePage allocation".into()))?;
-        if a.frames.iter().any(|f| f.width > 1024 || f.height > 1024) {
-            return Err(Error::Invalid("BAM v2 frame exceeds the 1024x1024 page size".into()));
-        }
-        let mut canvas = vec![0; 1024 * 1024 * 4];
-        let (mut page, mut x, mut y, mut shelf, mut used) = (base, 0_u32, 0_u32, 0_u32, false);
-        for f in &a.frames {
+            blocks.extend_from_slice(own);
+        } else {
+            if f.width > 1024 || f.height > 1024 {
+                return Err(Error::Invalid("BAM v2 frame exceeds the 1024x1024 page size".into()));
+            }
             u16::try_from(blocks.len()).map_err(|_| Error::TooLarge)?;
             if x + f.width > 1024 {
                 x = 0;
@@ -336,9 +361,17 @@ pub fn encode(a: &Animation, options: WriteOptions) -> Result<Output, Error> {
             x += f.width;
             shelf = shelf.max(f.height);
         }
-        if used {
-            pages.insert(page, pvrz::encode(1024, 1024, &canvas)?);
-        }
+    }
+    if used {
+        pages.insert(page, pvrz::encode(1024, 1024, &canvas)?);
+    }
+    if retained.as_ref().is_some_and(|frames| {
+        frames
+            .iter()
+            .enumerate()
+            .any(|(i, own)| keep(i) && own.iter().any(|b| pages.contains_key(&b.page)))
+    }) {
+        return Err(Error::Invalid("BAM v2 page allocation overlaps retained pages".into()));
     }
     let fo = 32_usize;
     let co = fo

@@ -205,23 +205,56 @@ impl MemberDocument {
                         pages: pages.clone(),
                     });
                 };
-                let pixels_unchanged = edited.model == ColourModel::Rgba
-                    && edited.frames.len() == model.frames.len()
-                    && edited.frames.iter().zip(&model.frames).all(|(one, other)| {
-                        one.width == other.width && one.height == other.height && one.pixels == other.pixels
-                    });
-                let options = if pixels_unchanged {
-                    WriteOptions {
-                        source_blocks: self.source_blocks(),
-                        ..WriteOptions::default()
+                // Directory imports can expand repeated references into separate frames.
+                // Match pixels and geometry independently of offsets and frame positions.
+                // Equal pixels can occupy different atlas positions. Cycle positions
+                // identify the original blocks when a directory reorders its frame pool.
+                let mut preferred = vec![None; edited.frames.len()];
+                for (incoming, original) in edited.sequences.iter().zip(&model.sequences) {
+                    for (&index, &source_index) in incoming.iter().zip(original) {
+                        if model.frames.get(source_index).is_some()
+                            && let Some(slot) = preferred.get_mut(index)
+                        {
+                            slot.get_or_insert(source_index);
+                        }
                     }
-                } else {
-                    options.cloned().unwrap_or_default()
-                };
+                }
+                let matches = edited
+                    .frames
+                    .iter()
+                    .enumerate()
+                    .map(|(i, one)| {
+                        let same = |other: &image_core::Frame| {
+                            one.width == other.width && one.height == other.height && one.pixels == other.pixels
+                        };
+                        if let Some(index) = preferred[i].filter(|&index| same(&model.frames[index])) {
+                            Some(index)
+                        } else if model.frames.get(i).is_some_and(same) {
+                            Some(i)
+                        } else {
+                            model.frames.iter().position(same)
+                        }
+                    })
+                    .collect::<Vec<_>>();
+                let mut options = options.cloned().unwrap_or_default();
+                options.source_blocks = Some(
+                    matches
+                        .iter()
+                        .map(|index| {
+                            index.map_or_else(Vec::new, |index| source.frame_blocks(&source.frames[index]).to_vec())
+                        })
+                        .collect(),
+                );
+                options.retained_frames = Some(matches.iter().map(Option::is_some).collect());
                 let encoded = bam_v2::encode(edited, options)?;
+                if encoded.pages.keys().any(|page| pages.contains_key(page)) {
+                    return Err(Error::Invalid("BAM v2 page allocation overlaps original pages".into()));
+                }
+                let mut retained = pages.clone();
+                retained.extend(encoded.pages);
                 Ok(bam_v2::Output {
                     bam: encoded.bam,
-                    pages: if pixels_unchanged { pages.clone() } else { encoded.pages },
+                    pages: retained,
                 })
             }
         }

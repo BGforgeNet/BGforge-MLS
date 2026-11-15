@@ -30,7 +30,7 @@ pub fn encode(inner: &[u8]) -> Result<Vec<u8>, Error> {
         ));
     }
     let document = crate::bam::Bam::open(inner.to_vec())?;
-    if !document.diagnostics.is_empty() {
+    if document.diagnostics.iter().any(|issue| issue.code != "frame-reference") {
         return Err(Error::Invalid("BAMC output requires readable BAM v1 tables".into()));
     }
     document.animation()?.validate()?;

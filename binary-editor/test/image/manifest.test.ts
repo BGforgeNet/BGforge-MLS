@@ -94,9 +94,14 @@ describe("readManifest", () => {
         expect(sequences).toEqual(written.sequences);
     });
 
+    it("accepts manifestVersion 2", () => {
+        const written = writeManifest(makeAnimation());
+        expect(readManifest({ ...written, manifestVersion: 2 }).meta).toEqual(written.meta);
+    });
+
     it("throws on an unsupported manifestVersion", () => {
         const written = writeManifest(makeAnimation());
-        expect(() => readManifest({ ...written, manifestVersion: 2 })).toThrow(/version/i);
+        expect(() => readManifest({ ...written, manifestVersion: 3 })).toThrow(/version/i);
     });
 
     // The allowlist is what an exported directory is read back through, so a facing the model can hold

@@ -3,5 +3,5 @@
     "identity": "The exact eight bytes BAMCV1  identify the wrapper even when its size or stream is truncated. Other tags or versions are not this format.",
     "layout": "Tag[8], inflatedLength:u32 little-endian, then one zlib stream containing a BAM v1 document.",
     "read": "Inflate at most once per owned document. Bound the output at 268435456 bytes. A bad size, bad stream or non-v1 inner payload is an opened wrapper with diagnostics, not an identity refusal. Preserve compressed input verbatim.",
-    "write": "Unchanged output retains the exact wrapper. Edited output validates the inner BAM and emits a new zlib stream and its actual length. Compression bytes need not match another compressor."
+    "write": "Unchanged output retains the exact wrapper. Edited output validates the inner BAM and emits a new zlib stream and its actual length. Missing frame references are carried unchanged; other table faults still refuse output. Compression bytes need not match another compressor."
 }

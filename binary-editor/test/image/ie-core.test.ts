@@ -147,7 +147,9 @@ test("preserves unchanged recognizable sources with invalid cycle references", (
     const a = parseBamCore(source);
     expect(serializeBamCore(a)).toEqual(source);
     a.frames[0]!.offsetX++;
-    expect(() => serializeBamCore(a)).toThrow("Frame reference outside frame pool");
+    const edited = parseBamCore(serializeBamCore(a));
+    expect(edited.sequences).toEqual(a.sequences);
+    expect(edited.frames[0]!.offsetX).toBe(a.frames[0]!.offsetX);
 });
 
 test("returns unreadable records for declared dimensions beyond the pixel cap", () => {

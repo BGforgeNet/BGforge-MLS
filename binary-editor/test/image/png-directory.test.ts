@@ -76,14 +76,16 @@ describe("exportPngDirectory", () => {
         }
     });
 
-    it("throws a clear error when a sequence references an out-of-range frame index", () => {
+    it("preserves a sequence entry that names a missing frame", () => {
         const anim: IndexedAnimation = {
             palette: emptyPalette(),
             frames: [],
             sequences: [{ frameRefs: [0], facing: "none" }],
-            meta: { sourceFormat: "frm" },
+            meta: { sourceFormat: "bam" },
         };
-        expect(() => exportPngDirectory(anim)).toThrow(/out-of-range frame index 0/);
+        const decoded = importPngDirectory(exportPngDirectory(anim));
+        expect(decoded.frames).toEqual([]);
+        expect(decoded.sequences).toEqual(anim.sequences);
     });
 });
 

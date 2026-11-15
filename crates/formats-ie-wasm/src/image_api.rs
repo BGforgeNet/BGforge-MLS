@@ -1129,6 +1129,7 @@ pub(super) struct Encode {
     colors: Option<[u8; 7]>,
     base_page: Option<u32>,
     source_blocks: Option<Vec<Vec<image_ie::bam_v2::Block>>>,
+    retained_frames: Option<Vec<bool>>,
     indices: Option<Vec<usize>>,
 }
 fn model(bytes: &[u8], options: &mut Encode) -> Result<Animation, Failure> {

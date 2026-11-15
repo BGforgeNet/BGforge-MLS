@@ -26,7 +26,10 @@ write to stdout. Results use JSON, indented unless `--json` is given. Errors go
 to stderr; failures exit with status 1. Commands never prompt or emit colour.
 
 `export` writes the [animation interchange format](../../binary-editor/src/image/io/manifest.ts):
-`manifest.json` v1 and indexed or RGBA PNGs in sequence directories. The shared
+`manifest.json` and indexed or RGBA PNGs in sequence directories. Ordinary exports keep the exact
+v1 bytes. Version 2 carries missing cycle references and zero-size frame geometry without a PNG,
+preserves palette alpha through PNG tRNS, and stores the palette in the manifest only when there
+are no frame PNGs. Both versions import. The shared
 exporter is also used by the editor. `export-set` reads an IE install through the
 shared session and archive layer. Supply the game flavour (for example `bgee` or
 `tob`) and hexadecimal animation id. It writes [set.json v1](../../binary-editor/src/animation/io/set-manifest.ts)
@@ -48,7 +51,10 @@ archive, consecutive numbered patches and configured loose patch directories.
 directory. For one animation, OUTPUT is a new file, except `fr0-fr5`, where it is
 a stem for six files. BAM v2 writes new `MOSNNNN.PVRZ` pages beside the BAM, starting
 at page zero; a set allocates disjoint pages to its members. Existing destinations
-are refused. Parent directories must exist. A failed multi-file write can leave
+are refused, except a single BAM v2 import may replace an existing BAM v2. With that original
+and its PVRZ pages available, equal decoded frames keep their original BC1/BC3 blocks and page
+layout; only changed frames use fresh BC3 pages above the original page range. Fresh v2 imports
+report BC3 compression in losses. Parent directories must exist. A failed multi-file write can leave
 partial output; remove those files before retrying.
 
 FRM output requires six equal-length indexed cycles and transparency at index zero.
@@ -56,11 +62,10 @@ FRM stores PNG indices; its colours come from the game's palette. BAM v1/BAMC re
 pixels. BAM v2 accepts indexed or RGBA pixels and uses lossy BC3 compression.
 Interchange retains sequence content, offsets and playback metadata; it does not
 retain container padding, unused frames, aliases or compression choices.
-The current shared interchange codec normalizes palette alpha to one transparent
-index. Empty animations carry no PNG palette. Out-of-range frame references and
-zero-sized frames cannot be exported as PNG sequences. An exhaustive install test
-reports these refusals and any content changes; BAM v2 recompression is not an
-exact-pixel round trip.
+Version 2 carries out-of-range cycle entries and zero-size frames without inventing PNGs.
+Palette alpha survives through tRNS and the manifest's transparentAlpha; transparentIndex
+stays authoritative. Empty animations carry their palette in the manifest. An exhaustive
+install test reports any remaining refusals or content changes.
 
 `convert` uses the neutral conversion planner and returns a loss report. Declared
 FRM directions and a detected single IE8 block are interpreted; other inputs keep

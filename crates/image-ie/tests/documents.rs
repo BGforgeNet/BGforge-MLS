@@ -189,7 +189,9 @@ fn empty_cycle_sentinel_and_invalid_frame_reference_are_distinct() {
     assert_eq!(invalid.diagnostics[0].code, "frame-reference");
     let mut changed = invalid.animation().unwrap();
     changed.frames[0].offset_x += 1;
-    assert!(invalid.write(&changed).is_err());
+    let encoded = Bam::open(invalid.write(&changed).unwrap()).unwrap();
+    assert_eq!(encoded.sequences, [vec![65535]]);
+    assert_eq!(encoded.animation().unwrap().frames, changed.frames);
 }
 
 #[test]
@@ -276,10 +278,9 @@ fn unchanged_invalid_references_and_playback_only_edits_preserve_source() {
     a.fps = 43;
     assert_eq!(d.write(&a).unwrap(), source);
     a.frames[0].offset_x += 1;
-    assert_eq!(
-        d.write(&a),
-        Err(Error::Invalid("Frame reference outside frame pool".into()))
-    );
+    let edited = Bam::open(d.write(&a).unwrap()).unwrap().animation().unwrap();
+    assert_eq!(edited.sequences, a.sequences);
+    assert_eq!(edited.frames, a.frames);
 }
 
 #[test]

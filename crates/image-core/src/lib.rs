@@ -93,6 +93,8 @@ pub struct Animation {
     pub model: ColourModel,
     pub palette: Option<Palette>,
     pub frames: Vec<Frame>,
+    /// Ordered frame indices. BAM lookup entries may name a missing frame; consumers
+    /// that need pixels must use `frames.get(index)` or `validate_references()`.
     pub sequences: Vec<Vec<usize>>,
     pub fps: u16,
     pub action_frame: u16,
@@ -122,6 +124,11 @@ impl Animation {
                 return Err(Error::TooLarge);
             }
         }
+        Ok(())
+    }
+    /// Require drawable references for formats and operations that cannot carry missing entries.
+    pub fn validate_references(&self) -> Result<(), Error> {
+        self.validate()?;
         for seq in &self.sequences {
             if seq.iter().any(|&i| i >= self.frames.len()) {
                 return Err(Error::Invalid("Frame reference outside frame pool".into()));

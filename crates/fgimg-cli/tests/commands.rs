@@ -324,6 +324,7 @@ fn game_export_resolves_bam_v2_pages_through_the_ie_namespace() {
         image_ie::bam_v2::WriteOptions {
             base_page: Some(4200),
             source_blocks: None,
+            retained_frames: None,
         },
     )
     .unwrap();
@@ -534,6 +535,16 @@ fn ie_install_every_bam_interchange_roundtrip() {
         let target = s.0.join("target");
         fs::create_dir(&target).unwrap();
         let output = target.join(output.file_name().unwrap());
+        if format == "bamv2" {
+            fs::write(&output, &bytes).unwrap();
+            for page in image_ie::bam_v2::BamV2::open(bytes.clone())
+                .unwrap()
+                .required_pages(None)
+            {
+                let name = format!("MOS{page:04}.PVRZ");
+                fs::copy(s.0.join(&name), target.join(name)).unwrap();
+            }
+        }
         let out = cli(&["import", text(&directory), format, text(&output), "--json"]);
         if out.status.success() {
             if format == "bamv2" {
@@ -542,13 +553,17 @@ fn ie_install_every_bam_interchange_roundtrip() {
                 let contents = |a: &image_core::Animation| {
                     a.sequences
                         .iter()
-                        .map(|refs| refs.iter().map(|&i| a.frames[i].clone()).collect::<Vec<_>>())
+                        .map(|refs| {
+                            refs.iter()
+                                .map(|&i| a.frames.get(i).cloned().ok_or(i))
+                                .collect::<Vec<_>>()
+                        })
                         .collect::<Vec<_>>()
                 };
                 if contents(&a) == contents(&b) {
                     passed += 1;
                 } else {
-                    failures.push(format!("{name}: RGBA content changed after BC3 recompression"));
+                    failures.push(format!("{name}: RGBA content changed after import over the original"));
                 }
             } else {
                 let source = image_ie::bam::Bam::open(bytes).unwrap();
@@ -558,7 +573,11 @@ fn ie_install_every_bam_interchange_roundtrip() {
                 let contents = |a: &image_core::Animation| {
                     a.sequences
                         .iter()
-                        .map(|refs| refs.iter().map(|&i| a.frames[i].clone()).collect::<Vec<_>>())
+                        .map(|refs| {
+                            refs.iter()
+                                .map(|&i| a.frames.get(i).cloned().ok_or(i))
+                                .collect::<Vec<_>>()
+                        })
                         .collect::<Vec<_>>()
                 };
                 if contents(&a) == contents(&b) && a.palette == b.palette && source.transparent == target.transparent {
@@ -597,6 +616,73 @@ fn member_at(path: &Path) -> image_core::Animation {
         .unwrap()
         .animation()
         .unwrap()
+}
+
+#[test]
+fn import_over_original_v2_retains_pages_and_encodes_only_changed_frames() {
+    let s = Scratch::new();
+    let frame = image_core::Frame {
+        width: 4,
+        height: 4,
+        offset_x: 1,
+        offset_y: -2,
+        pixels: (0_u8..64).map(|value| value.saturating_mul(3)).collect(),
+    };
+    let animation = image_core::Animation {
+        model: image_core::ColourModel::Rgba,
+        palette: None,
+        frames: vec![frame.clone(), frame],
+        sequences: vec![vec![0, 1]],
+        ..Default::default()
+    };
+    let encoded = image_ie::bam_v2::encode(
+        &animation,
+        image_ie::bam_v2::WriteOptions {
+            base_page: Some(7),
+            ..Default::default()
+        },
+    )
+    .unwrap();
+    let original = encoded.bam.clone();
+    let input = s.0.join("image.bam");
+    fs::write(&input, &encoded.bam).unwrap();
+    for (page, bytes) in &encoded.pages {
+        fs::write(s.0.join(format!("MOS{page:04}.PVRZ")), bytes).unwrap();
+    }
+    let directory = s.0.join("directory");
+    success(&["export", text(&input), text(&directory), "--json"]);
+    let result = success(&["import", text(&directory), "bamv2", text(&input), "--json"]);
+    assert_eq!(result["losses"], serde_json::json!([]));
+    assert_eq!(fs::read(&input).unwrap(), original);
+    assert_eq!(fs::read(s.0.join("MOS0007.PVRZ")).unwrap(), encoded.pages[&7]);
+    let path = directory.join("00/001.png");
+    let mut decoded = image_core::png::Png::open(fs::read(&path).unwrap())
+        .unwrap()
+        .decode()
+        .unwrap();
+    decoded.frame.pixels.fill(255);
+    fs::write(
+        path,
+        image_core::png::encode(&decoded.frame, decoded.model, decoded.palette.as_ref()).unwrap(),
+    )
+    .unwrap();
+    let changed = success(&["import", text(&directory), "bamv2", text(&input), "--json"]);
+    assert_eq!(changed["losses"], serde_json::json!(["BC3 texture compression"]));
+    let new = image_ie::bam_v2::BamV2::open(fs::read(&input).unwrap()).unwrap();
+    let old = image_ie::bam_v2::BamV2::open(original).unwrap();
+    assert_eq!(new.frame_blocks(&new.frames[0]), old.frame_blocks(&old.frames[0]));
+    assert_eq!(fs::read(s.0.join("MOS0007.PVRZ")).unwrap(), encoded.pages[&7]);
+    assert!(s.0.join("MOS0008.PVRZ").is_file());
+    let fresh = s.0.join("fresh");
+    fs::create_dir(&fresh).unwrap();
+    let result = success(&[
+        "import",
+        text(&directory),
+        "bamv2",
+        text(&fresh.join("image.bam")),
+        "--json",
+    ]);
+    assert_eq!(result["losses"], serde_json::json!(["BC3 texture compression"]));
 }
 
 #[test]

@@ -20,7 +20,9 @@ The editor opens FRM and split-set tables before requesting selected frame batch
 FRM geometry and undo snapshots share reference-counted immutable sources; display messages never become editable pixels. Each output packet owns its bytes;
 indexed samples remain indexed and palette bytes are sent once per revision. No shared memory is used.
 PNG supports non-interlaced 8-bit indexed and RGBA images. Other depths, colour types and Adam7 remain
-unsupported pixel projections. APNG is export-only. The v1 manifest keys and frame filenames are unchanged.
+unsupported pixel projections. APNG is export-only. Ordinary exports keep the exact v1 manifest and PNG
+bytes. [Version 2](spec/png.json) adds frame tables for missing cycle references and zero-size frames,
+palette alpha through PNG tRNS, and a manifest palette only when no frame PNG exists. Both versions import.
 TypeScript PNG encoding remains available to BAM thumbnails; the FRM thumbnail path uses the core.
 
 The image editor's BAM v1/BAMC path, BMP previews and replacement palettes, and creature colours use
@@ -40,7 +42,8 @@ BMP decoding supports uncompressed 4/8/24/32-bit pixels and 32-bit bitfields. Un
 open with diagnostics; an accessible indexed palette remains available independently. The host selects
 each install's MPALETTE resource. The core decodes its gradient rows and applies the seven colour ranges.
 Unchanged BAM saves retain all source bytes, including compressed wrappers and invalid references.
-Edited output validates its frame references and representable fields. Compatibility entry points
+Edited output preserves representable BAM lookup values, including references past the frame table.
+Operations that require drawable frames validate their references separately. Compatibility entry points
 delegate to the core for animation conversion and other existing callers.
 
 PVRZ BC1/BC3 pixels and BAM v2 tables, composition and writes also use `image-ie`. Page discovery is
@@ -50,7 +53,8 @@ BAM v2 editor documents retain decoded frames in the core. A composed image reta
 display copies only requested spans under a checked lease. Multipart composition takes native source handles.
 Source diagnostics stay beside an opened document, including missing pages and unreadable frames.
 Unchanged BAM and page bytes are retained verbatim. Pixel edits repack BC3 pages with an explicit base
-page allocation; the core never guesses which page numbers are free. The host owns backups and writes.
+page allocation; unchanged frames retain their BC1/BC3 blocks and original pages, including on PNG
+re-import over the original document. The core never guesses which page numbers are free. The host owns backups and writes.
 
 ## Entry points
 

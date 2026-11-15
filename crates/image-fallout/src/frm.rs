@@ -301,7 +301,7 @@ fn invalid() -> Error {
     Error::Invalid("FRM requires six equal-length indexed sequences and representable fields".into())
 }
 pub fn encode(anim: &Animation) -> Result<Vec<u8>, Error> {
-    anim.validate()?;
+    anim.validate_references()?;
     let count = anim.sequences.first().map_or(0, Vec::len);
     if anim.model != ColourModel::Indexed
         || anim.sequences.len() != 6
@@ -346,7 +346,7 @@ pub fn encode(anim: &Animation) -> Result<Vec<u8>, Error> {
     Ok(out)
 }
 pub fn split(anim: &Animation) -> Result<[Animation; 6], Error> {
-    anim.validate()?;
+    anim.validate_references()?;
     let mut result = std::array::from_fn(|_| Animation::default());
     for (d, part) in result.iter_mut().enumerate() {
         let refs = anim.sequences.get(d).map_or(&[][..], Vec::as_slice);
@@ -367,7 +367,7 @@ pub fn combine(parts: &[Option<Animation>; 6]) -> Result<Animation, Error> {
         let Some(part) = part else {
             continue;
         };
-        part.validate()?;
+        part.validate_references()?;
         if !have_meta {
             out.fps = part.fps;
             out.action_frame = part.action_frame;

@@ -117,20 +117,7 @@ impl Asset {
             });
         }
         let bytes = files::read(path)?;
-        let mut pages = BTreeMap::new();
-        if bytes.starts_with(b"BAM V2  ") {
-            let source = bam_v2::BamV2::open(bytes.clone())?;
-            let parent = path.parent().unwrap_or(Path::new("."));
-            let entries = std::fs::read_dir(parent)?.collect::<std::io::Result<Vec<_>>>()?;
-            for page in source.required_pages(None) {
-                let name = format!("MOS{page:04}.PVRZ");
-                let entry = entries
-                    .iter()
-                    .find(|e| e.file_name().to_string_lossy().eq_ignore_ascii_case(&name))
-                    .ok_or_else(|| format!("missing PVRZ page {name}"))?;
-                pages.insert(name, files::read(&entry.path())?);
-            }
-        }
+        let pages = read_pages(path, &bytes)?;
         Self::from_bytes(bytes, &pages)
     }
 
@@ -150,6 +137,73 @@ impl Asset {
             "meta": self.meta,
             "diagnostics": self.diagnostics.iter().map(|d| json!({"code": d.code, "frame": d.frame, "message": d.message})).collect::<Vec<_>>()})
     }
+}
+
+fn read_pages(path: &Path, bytes: &[u8]) -> Result<BTreeMap<String, Vec<u8>>> {
+    let mut pages = BTreeMap::new();
+    if bytes.starts_with(b"BAM V2  ") {
+        let source = bam_v2::BamV2::open(bytes.to_vec())?;
+        let parent = path.parent().unwrap_or(Path::new("."));
+        let entries = std::fs::read_dir(parent)?.collect::<std::io::Result<Vec<_>>>()?;
+        for page in source.required_pages(None) {
+            let name = format!("MOS{page:04}.PVRZ");
+            let entry = entries
+                .iter()
+                .find(|e| e.file_name().to_string_lossy().eq_ignore_ascii_case(&name))
+                .ok_or_else(|| format!("missing PVRZ page {name}"))?;
+            pages.insert(name, files::read(&entry.path())?);
+        }
+    }
+    Ok(pages)
+}
+
+pub(crate) fn import_onto(source: &Asset, output: &Path) -> Result<(Vec<String>, bool)> {
+    let bytes = files::read(output)?;
+    if !bytes.starts_with(b"BAM V2  ") {
+        return Err("existing import target must be BAM v2".into());
+    }
+    let pages = read_pages(output, &bytes)?;
+    let document = MemberDocument::open(bytes, &pages)?;
+    let base = document
+        .pages()
+        .and_then(|pages| pages.keys().next_back().copied())
+        .map_or(Some(0), |page| page.checked_add(1))
+        .ok_or("texture page allocation overflow")?;
+    let result = document.write(
+        Some(&rgba(source)?),
+        Some(&bam_v2::WriteOptions {
+            base_page: Some(base),
+            ..Default::default()
+        }),
+    )?;
+    let parent = output.parent().unwrap_or(Path::new("."));
+    let mut written = Vec::new();
+    let lossy = result
+        .pages
+        .iter()
+        .any(|(page, bytes)| pages.get(&format!("MOS{page:04}.PVRZ")) != Some(bytes));
+    // All collisions are checked before replacing the BAM. Original pages stay verbatim.
+    for (page, bytes) in &result.pages {
+        let name = format!("MOS{page:04}.PVRZ");
+        if pages.get(&name) == Some(bytes) {
+            continue;
+        }
+        if parent.join(&name).exists() {
+            return Err(format!("output already exists: {name}").into());
+        }
+    }
+    for (page, bytes) in &result.pages {
+        let name = format!("MOS{page:04}.PVRZ");
+        if pages.get(&name) == Some(bytes) {
+            continue;
+        }
+        let path = parent.join(name);
+        files::create(&path, bytes)?;
+        written.push(path.to_string_lossy().into_owned());
+    }
+    std::fs::write(output, result.bam)?;
+    written.push(output.to_string_lossy().into_owned());
+    Ok((written, lossy))
 }
 
 pub(crate) fn inspect(path: &Path) -> Result<Value> {
@@ -262,6 +316,7 @@ pub(crate) fn encode_at(asset: &Asset, format: &str, output: &Path, base_page: u
                 bam_v2::WriteOptions {
                     base_page: Some(base_page),
                     source_blocks: None,
+                    retained_frames: None,
                 },
             )?;
             artifacts.insert(name.to_owned(), result.bam);

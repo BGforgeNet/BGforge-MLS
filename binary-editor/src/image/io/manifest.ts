@@ -1,7 +1,7 @@
 // Versioned on-disk manifest for an exported animation directory (PNG frames + manifest.json).
 // This is a FROZEN wire format, deliberately decoupled from the internal `Animation` IR so the IR
-// can evolve without breaking directories exported by older builds. No palette and no colour model
-// here - both live in the exported PNGs themselves.
+// can evolve without breaking directories exported by older builds. The core writes extended v2
+// fields for missing references, zero-size frames and palettes without a frame PNG.
 import {
     type Animation,
     type AnimationMeta,
@@ -144,8 +144,9 @@ export function writeManifest(anim: Animation): ManifestV1 {
             facing: seq.facing,
             offsets: seq.frameRefs.map((ref): [number, number] => {
                 const frame = anim.frames[ref];
-                if (!frame) throw new Error(`sequence references out-of-range frame index ${ref}`);
-                return [frame.offsetX, frame.offsetY];
+                // This envelope supplies metadata and facing labels to the core exporter.
+                // Its v2 frame table preserves missing references without a fabricated PNG.
+                return frame ? [frame.offsetX, frame.offsetY] : [0, 0];
             }),
         })),
     };
@@ -153,9 +154,7 @@ export function writeManifest(anim: Animation): ManifestV1 {
 
 export function readManifest(m: unknown): { meta: AnimationMeta; sequences: ManifestV1["sequences"] } {
     if (!isRecord(m)) throw new Error("manifest must be a JSON object");
-    if (m.manifestVersion !== 1) {
-        // Seam for the next format bump: add `migrateV1toV2(m)` here once a v2 schema exists,
-        // and widen the version check instead of always rejecting non-1 values.
+    if (m.manifestVersion !== 1 && m.manifestVersion !== 2) {
         throw new Error(`unsupported manifest version: ${JSON.stringify(m.manifestVersion)}`);
     }
     if (m.kind !== "bgforge-animation") {

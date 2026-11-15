@@ -261,6 +261,7 @@ fn write_bam(bytes: &[u8], extra: &mut Encode) -> Result<Vec<u8>, Failure> {
         bam_v2::WriteOptions {
             base_page: extra.base_page,
             source_blocks: extra.source_blocks.take(),
+            retained_frames: extra.retained_frames.take(),
         },
     )
     .map_err(failure)?;

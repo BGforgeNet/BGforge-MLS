@@ -172,7 +172,13 @@ fn import(directory: &Path, format: &str, output: &Path) -> Result<Value> {
         return Ok(json!({"files": written}));
     }
     let source = Asset::open(directory)?;
-    Ok(json!({"files": asset::encode(&source, format, output)?}))
+    if format == "bamv2" && output.exists() {
+        let (files, lossy) = asset::import_onto(&source, output)?;
+        return Ok(json!({"files": files, "losses": if lossy { vec!["BC3 texture compression"] } else { vec![] }}));
+    }
+    Ok(
+        json!({"files": asset::encode(&source, format, output)?, "losses": if format == "bamv2" { vec!["BC3 texture compression"] } else { vec![] }}),
+    )
 }
 
 fn convert(input: &Path, format: &str, output: &Path) -> Result<Value> {
