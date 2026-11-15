@@ -1,9 +1,30 @@
 # fgimg
 
 Native image and animation commands over the shared Rust image codecs. No external
-runtime is required. After the [repository prerequisites](../../docs/development.md),
-build with `cargo build --release -p fgimg-cli`; the binary is
-`target/release/fgimg`.
+runtime is required.
+
+## Install
+
+Download a binary and `SHA256SUMS` from an
+[`fgimg/vX.Y.Z` release](https://github.com/BGforgeNet/BGforge-MLS/releases?q=fgimg%2F).
+Choose `fgimg` for Linux x64, `fgimg-arm64` for Linux arm64, `fgimg-macos` for either Mac architecture,
+or `fgimg.exe` for Windows x64. Compare the download's SHA-256 with its entry in `SHA256SUMS`:
+`sha256sum fgimg` on Linux, `shasum -a 256 fgimg-macos` on macOS, or
+`Get-FileHash .\fgimg.exe -Algorithm SHA256` in PowerShell. On Linux and macOS, run
+`chmod +x` on the downloaded file, then rename it to `fgimg` and put it on your PATH.
+
+Windows may show a SmartScreen warning because the binary is unsigned. After checking the checksum and
+download source, use **More info**, then **Run anyway**, if those options are available. If Windows blocks
+the download, open the file's **Properties** and select **Unblock** before running it from a terminal.
+
+macOS may block the unsigned download at first launch. After checking the checksum and download source,
+attempt to run it, then open **System Settings > Privacy & Security** and select **Open Anyway** for the
+blocked binary. Confirm the prompt, then run it again from a terminal.
+
+To build from source, follow the [repository prerequisites](../../docs/development.md), then run
+`cargo build --release -p fgimg-cli`; the binary is `target/release/fgimg`.
+
+## Commands
 
 ```text
 fgimg inspect INPUT [--game GAME] [--json]

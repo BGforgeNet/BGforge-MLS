@@ -1,0 +1,207 @@
+name: fgimg
+
+on:
+  push:
+    tags:
+      - "fgimg/v[0-9]+.[0-9]+.[0-9]+"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  version:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check tag version
+        if: github.event_name == 'push'
+        run: |
+          version=$(sed -n 's/^version = "\([^"]*\)"$/\1/p' crates/fgimg-cli/Cargo.toml)
+          test "$GITHUB_REF_NAME" = "fgimg/v$version"
+
+  build:
+    needs: version
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: x86_64-unknown-linux-musl
+            rust-targets: x86_64-unknown-linux-musl
+            packages: musl-tools
+            cargo: build
+            asset: fgimg
+            binary: fgimg
+          - target: aarch64-unknown-linux-musl
+            rust-targets: aarch64-unknown-linux-musl
+            packages: ""
+            cargo: zigbuild
+            asset: fgimg-arm64
+            binary: fgimg
+          - target: universal2-apple-darwin
+            rust-targets: x86_64-apple-darwin aarch64-apple-darwin
+            packages: ""
+            cargo: zigbuild
+            asset: fgimg-macos
+            binary: fgimg
+          - target: x86_64-pc-windows-gnu
+            rust-targets: x86_64-pc-windows-gnu
+            packages: gcc-mingw-w64
+            cargo: build
+            asset: fgimg.exe
+            binary: fgimg.exe
+    env:
+      TARGET: ${{ matrix.target }}
+      RUST_TARGETS: ${{ matrix.rust-targets }}
+      PACKAGES: ${{ matrix.packages }}
+      CARGO_COMMAND: ${{ matrix.cargo }}
+      ASSET: ${{ matrix.asset }}
+      BINARY: ${{ matrix.binary }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install Rust
+        run: rustup toolchain install && rustup show active-toolchain
+      - name: Install targets
+        run: |
+          read -ra targets <<< "$RUST_TARGETS"
+          rustup target add "${targets[@]}"
+      - name: Install packages
+        if: matrix.packages != ''
+        run: |
+          read -ra packages <<< "$PACKAGES"
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends "${packages[@]}"
+      - name: Download Zig
+        if: matrix.cargo == 'zigbuild'
+        working-directory: ${{ runner.temp }}
+        run: |
+          curl -fsSL https://ziglang.org/download/0.17.0/zig-x86_64-linux-0.17.0.tar.xz -o zig.tar.xz
+          echo '1cbe9df9f27e6b78d14ccbca43b6703a404ef79ef1c463de901d7f088d4e2026  zig.tar.xz' | sha256sum -c -
+          tar -xf zig.tar.xz
+      - name: Download cargo-zigbuild
+        if: matrix.cargo == 'zigbuild'
+        working-directory: ${{ runner.temp }}
+        run: |
+          curl -fsSL https://github.com/rust-cross/cargo-zigbuild/releases/download/v0.24.0/cargo-zigbuild-x86_64-unknown-linux-musl.tar.xz -o zigbuild.tar.xz
+          echo '52be2cb85ad3875682564a29bac1832b2ab3db68b1c504765c92d5249cc9b96f  zigbuild.tar.xz' | sha256sum -c -
+          tar -xf zigbuild.tar.xz
+      - name: Add cross tools to PATH
+        if: matrix.cargo == 'zigbuild'
+        run: |
+          echo "$RUNNER_TEMP/zig-x86_64-linux-0.17.0" >> "$GITHUB_PATH"
+          echo "$RUNNER_TEMP/cargo-zigbuild-x86_64-unknown-linux-musl" >> "$GITHUB_PATH"
+      - name: Build
+        run: cargo "$CARGO_COMMAND" --locked --release -p fgimg-cli --target "$TARGET"
+      - name: Name asset
+        run: cp "target/$TARGET/release/$BINARY" "$RUNNER_TEMP/$ASSET"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: build-${{ matrix.asset }}
+          path: ${{ runner.temp }}/${{ matrix.asset }}
+          if-no-files-found: error
+
+  smoke:
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-24.04
+            asset: fgimg
+          - runner: ubuntu-24.04
+            asset: fgimg-arm64
+          - runner: macos-26-intel
+            asset: fgimg-macos
+          - runner: macos-26
+            asset: fgimg-macos
+          - runner: windows-latest
+            asset: fgimg.exe
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 10
+    env:
+      ASSET: ${{ matrix.asset }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: build-${{ matrix.asset }}
+          path: ${{ runner.temp }}/assets
+      - name: Install qemu
+        if: matrix.asset == 'fgimg-arm64'
+        run: sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends qemu-user
+      - name: Prepare fixtures
+        run: |
+          xxd -r -p crates/image-ie/tests/fixtures/stored.bamc.hex > "$RUNNER_TEMP/W-input.bamc"
+          chmod +x "$RUNNER_TEMP/assets/$ASSET"
+      # Two frames, one cycle, a full palette and RLE pixels. Conversion expands
+      # the compact palette and encodes both frames, including the clipped final run.
+      - name: Prepare expected BAM
+        run: |
+          printf '%s' '42414d20563120200200010718000000340000003404000003000100feff040038040000040001000300fbff3c040000020000000302010006050480' | xxd -r -p > "$RUNNER_TEMP/W-expected.bam"
+          dd if=/dev/zero bs=1016 count=1 >> "$RUNNER_TEMP/W-expected.bam"
+          printf '%s' '00000100010700010701010700' | xxd -r -p >> "$RUNNER_TEMP/W-expected.bam"
+      - name: Smoke test
+        run: |
+          prefix=(); if [ "$ASSET" = fgimg-arm64 ]; then prefix=(qemu-aarch64); fi
+          "${prefix[@]}" "$RUNNER_TEMP/assets/$ASSET" --help
+          "${prefix[@]}" "$RUNNER_TEMP/assets/$ASSET" convert "$RUNNER_TEMP/W-input.bamc" bam "$RUNNER_TEMP/W-output.bam"
+      - name: Compare converted bytes
+        run: cmp "$RUNNER_TEMP/W-expected.bam" "$RUNNER_TEMP/W-output.bam"
+
+  assets:
+    needs: smoke
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: build-*
+          merge-multiple: true
+          path: ${{ runner.temp }}/assets
+      - name: Checksum assets
+        working-directory: ${{ runner.temp }}/assets
+        run: sha256sum fgimg fgimg-arm64 fgimg-macos fgimg.exe > SHA256SUMS
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: fgimg
+          path: ${{ runner.temp }}/assets/*
+          if-no-files-found: error
+
+  release:
+    needs: assets
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/fgimg/v')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: fgimg
+          path: ${{ runner.temp }}/assets
+      - uses: softprops/action-gh-release@efb35369e0ad2afab669f228072c1b0d510eae64 # zizmor: ignore[superfluous-actions] pinned release upload, v3.0.3
+        with:
+          tag_name: ${{ github.ref_name }}
+          name: ${{ github.ref_name }}
+          make_latest: false
+          files: ${{ runner.temp }}/assets/*
+          fail_on_unmatched_files: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

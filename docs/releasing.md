@@ -16,10 +16,30 @@ The extension is the repository's primary product, so it uses the bare, GitHub-s
 | `transpile/vX.Y.Z`      | `publish-library.yml` | Publishes `@bgforge/transpile` to npm.                                                                                                                                    |
 | `tssl/vX.Y.Z`           | `publish-library.yml` | Publishes `@bgforge/tssl` to npm.                                                                                                                                         |
 | `ssl/vX.Y.Z`            | `publish-library.yml` | Publishes `@bgforge/ssl` to npm.                                                                                                                                          |
+| `fgimg/vX.Y.Z`          | `fgimg.yml`           | Publishes native `fgimg` binaries and `SHA256SUMS` on a GitHub Release.                                                                                                   |
 | `actions/<name>/vX.Y.Z` | none                  | Immutable release ref for a reusable Action (`<name>` is `binary`, `format`, `transpile`, or `tssl`).                                                                     |
 | `actions/<name>/v1`     | none                  | Moving major alias, re-pointed to the latest `actions/<name>/v1.x`.                                                                                                       |
 
-`build.yml` filters its push trigger to `v[0-9]+.[0-9]+.[0-9]+`, and `publish-library.yml` to the `<lib>/v...` patterns. Any tag matching neither - including every `actions/*` tag - starts no workflow. An Action needs none: it is consumed directly from its source at the pinned git ref, not built or published.
+`build.yml` filters its push trigger to `v[0-9]+.[0-9]+.[0-9]+`, `publish-library.yml` to the `<lib>/v...` patterns,
+and `fgimg.yml` to `fgimg/v[0-9]+.[0-9]+.[0-9]+`. The other workflows do not accept tag pushes.
+Each release tag starts only its own workflow. Every `actions/*` tag starts no workflow: an Action is consumed
+directly from its source at the pinned git ref, not built or published.
+
+### Releasing fgimg
+
+The version in `fgimg/vX.Y.Z` must equal `crates/fgimg-cli/Cargo.toml`'s package version; a mismatch fails before
+building. Run the `fgimg` workflow manually to build and smoke-test every target without creating a release.
+For a release, push the commit first, then create and push its `fgimg/vX.Y.Z` tag.
+
+The workflow cross-builds on Ubuntu: Linux x64 with musl-tools, Linux arm64 and macOS universal2 with
+cargo-zigbuild, and Windows x64 with MinGW. It runs `--help` and converts a committed BAMC fixture to BAM,
+comparing every output byte with the expected fixture. Linux arm64 runs under qemu; the other smoke runs use
+Linux x64, macOS Intel, macOS arm64 and Windows runners. Both macOS slices must pass.
+
+Only after all builds and smoke runs pass does the workflow create the release with `fgimg` (Linux x64),
+`fgimg-arm64` (Linux arm64), `fgimg-macos` (universal2), `fgimg.exe` (Windows x64), and `SHA256SUMS`.
+The binaries are unsigned. The release job downloads the tested artifacts and does not rebuild them.
+The component release does not replace the extension as the repository's latest release.
 
 ### Release assets
 
