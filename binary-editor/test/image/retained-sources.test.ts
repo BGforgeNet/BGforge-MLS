@@ -23,6 +23,7 @@ function source(): RgbaAnimation {
 
 test("retained RGBA snapshots survive source disposal without owning display pixels", () => {
     const animation = source();
+    expect(animation.sequences.every((sequence) => sequence.facing === "none")).toBe(true);
     const snapshot = cloneBamAnimation(animation);
     if (!snapshot || snapshot.colorModel !== "rgba") throw new Error("Expected a retained RGBA snapshot");
     freeBamPixels(animation);
@@ -117,5 +118,39 @@ test("FRM saves and edited snapshots retain deferred pixels and opaque source by
     } finally {
         freeFrmPixels(original);
         freeFrmPixels(snapshot);
+    }
+});
+
+test("mixed retained members use the native output colour model", async () => {
+    const { serializeBamV1, emptyPalette } = await import("@bgforge/binary-editor/image");
+    const { openBamLazy, composeRetained } = await import("../../src/image/ie-lazy.ts");
+    const indexed = openBamLazy(
+        serializeBamV1({
+            palette: emptyPalette(),
+            meta: { sourceFormat: "bam", transparentIndex: 0 },
+            frames: [0, 1].map((n) => ({
+                width: 2,
+                height: 1,
+                offsetX: n,
+                offsetY: 0,
+                pixels: new Uint8Array([1, 1]),
+            })),
+            sequences: [{ frameRefs: [0, 1], facing: "none" }],
+        }),
+    );
+    const rgba = source();
+    const indexedOnly = composeRetained([indexed, indexed])?.animation;
+    const combined = composeRetained([indexed, rgba])?.animation;
+    try {
+        expect(indexedOnly?.meta.sourceFormat).toBe("bam");
+        expect(indexedOnly?.sequences.every((sequence) => sequence.facing === "none")).toBe(true);
+        expect(combined?.colorModel).toBe("rgba");
+        expect(combined?.meta.sourceFormat).toBe("bamv2");
+        expect(combined?.sequences.every((sequence) => sequence.facing === "none")).toBe(true);
+    } finally {
+        freeBamPixels(indexed);
+        freeBamPixels(rgba);
+        if (indexedOnly) freeBamPixels(indexedOnly);
+        if (combined) freeBamPixels(combined);
     }
 });

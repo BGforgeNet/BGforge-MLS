@@ -180,7 +180,7 @@ export function rgbaAnimationFromMetadata(metadata: ImageMetadata): RgbaAnimatio
     const animation: RgbaAnimation = {
         colorModel: "rgba",
         frames: indexed.frames,
-        sequences: indexed.sequences,
+        sequences: indexed.sequences.map((sequence) => ({ ...sequence, facing: "none" })),
         meta: {
             sourceFormat: "bamv2",
             fps: 15,
@@ -194,7 +194,7 @@ export function rgbaAnimationFromMetadata(metadata: ImageMetadata): RgbaAnimatio
 export function composeRetained(parts: readonly Animation[]): { animation: Animation | undefined } | undefined {
     const first = parts[0];
     if (!first) return;
-    const metadata = parts.map(bamMetadata);
+    const metadata = parts.map((part) => bamMetadata(part));
     if (metadata.some((m) => !m)) return;
     const result = defaultCore().imageCall<ImageMetadata | null>(metadata[0]!.handle, {
         op: "compose",
@@ -202,8 +202,13 @@ export function composeRetained(parts: readonly Animation[]): { animation: Anima
         transparent: isRgbaAnimation(first) ? 0 : (first.meta.transparentIndex ?? 0),
     });
     if (!result) return { animation: undefined };
-    const animation = isRgbaAnimation(first) ? rgbaAnimationFromMetadata(result) : bamAnimationFromMetadata(result);
-    animation.meta = { ...first.meta };
+    const animation = result.model === "rgba" ? rgbaAnimationFromMetadata(result) : bamAnimationFromMetadata(result);
+    if (isRgbaAnimation(animation)) {
+        animation.meta = isRgbaAnimation(first) ? { ...first.meta } : { ...animation.meta, fps: first.meta.fps ?? 15 };
+    } else {
+        animation.meta = isRgbaAnimation(first) ? { sourceFormat: "bam", transparentIndex: 0 } : { ...first.meta };
+    }
+    animation.sequences = animation.sequences.map((sequence) => ({ ...sequence, facing: "none" }));
     return { animation };
 }
 /** Read-only batches end before another core call. Copy pixels that must survive the callback. */

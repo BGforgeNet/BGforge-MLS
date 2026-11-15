@@ -25,8 +25,8 @@ export function packetFrames(packet: Uint8Array, allowUnreadable = false): Frame
         const at = 32 + i * 40;
         if (!allowUnreadable && view.getUint32(at + 28, true) === 0)
             throw new Error(`Frame ${view.getUint32(at, true)} is unreadable`);
-        const offset = view.getUint32(at + 32, true),
-            length = view.getUint32(at + 36, true);
+        const offset = view.getUint32(at + 32, true);
+        const length = view.getUint32(at + 36, true);
         const pixels = packet.subarray(offset, offset + length);
         frames.push({
             width: view.getUint32(at + 4, true),

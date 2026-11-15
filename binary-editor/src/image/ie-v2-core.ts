@@ -19,9 +19,9 @@ export function openBamV2Lazy(bytes: Uint8Array, resolve: PvrzResolver): RgbaAni
     const sourcePages = new Map<number, Uint8Array>();
     const files = new Map<string, Uint8Array>([["source.bam", sourceBytes]]);
     for (const page of structure.requiredPages) {
-        const bytes = resolve(page);
-        if (bytes) {
-            const owned = new Uint8Array(bytes);
+        const pageBytes = resolve(page);
+        if (pageBytes) {
+            const owned = new Uint8Array(pageBytes);
             sourcePages.set(page, owned);
             files.set(`page-${page}.pvrz`, owned);
         }

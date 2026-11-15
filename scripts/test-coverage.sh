@@ -16,8 +16,14 @@ cd "$(dirname "$0")/.."
 # The config extension differs per package (.ts vs .mts), so resolve rather than assume.
 config_for() {
     case "$1" in
-        binary-editor-image) printf '%s\n' binary-editor/vitest.image.config.ts; return 0 ;;
-        binary-editor-animation) printf '%s\n' binary-editor/vitest.animation.config.ts; return 0 ;;
+        binary-editor-image)
+            printf '%s\n' binary-editor/vitest.image.config.ts
+            return 0
+            ;;
+        binary-editor-animation)
+            printf '%s\n' binary-editor/vitest.animation.config.ts
+            return 0
+            ;;
     esac
     for ext in ts mts; do
         if [ -f "$1/vitest.config.$ext" ]; then

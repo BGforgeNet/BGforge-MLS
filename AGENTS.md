@@ -38,7 +38,7 @@ Pick the cheapest tool that answers the actual question.
   config. The root `vitest.config.ts` names every project but the Stryker mutation configs and the SSL corpus sweep,
   which `pnpm -C compilers/ssl test:integration` runs. Project names are in each package's own config
   (`rg -n '^\s+name: "' -g 'vitest*.config.*'`), and they carry a suffix the directory does not -
-  `animation-lib`, not `animation`. **Pass the file filter while iterating**: a package's whole suite over a real
+  `binary-editor-animation`, not `animation`. **Pass the file filter while iterating**: a package's whole suite over a real
   install runs for minutes, and one file answers in seconds - keep the unfiltered run for close-out.
 - **Any visual/CSS/layout change to the binary editor** -> render it, do not reason about the cascade blind. Run
   order: `pnpm -C binary build` (only if `binary/src` changed) -> `pnpm exec tsx binary-editor/test/harness/build.mts`
