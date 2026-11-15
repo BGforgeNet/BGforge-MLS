@@ -64,6 +64,7 @@ export interface ImageEncode {
         | "bc3-read"
         | "bc3";
     readonly basePage?: number;
+    readonly retainedFrames?: readonly boolean[];
     readonly sourceBlocks?: readonly (readonly {
         readonly page: number;
         readonly sourceX: number;

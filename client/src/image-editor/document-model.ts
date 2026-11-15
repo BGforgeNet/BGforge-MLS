@@ -31,6 +31,7 @@ import {
     bamPacketView,
     writeBamLazy,
     serializeBamCore,
+    retainBamV2Frames,
 } from "@bgforge/binary-editor/image";
 import type { DocumentBackup } from "./backup";
 import { chooseActivePalette } from "./sidecar";
@@ -486,7 +487,12 @@ export class ImageDocumentModel {
         const current = this.animationValue;
         if (isRgbaAnimation(current)) {
             if (!isRgbaAnimation(next)) throw new Error(COLOUR_MODEL_MISMATCH);
-            this.commitSplice(spliceInto(current, next, mode));
+            const incoming = retainBamV2Frames(current, next);
+            this.commitSplice({
+                ...spliceInto(current, incoming, mode),
+                sourcePages: incoming.sourcePages ?? current.sourcePages,
+                sourceBytes: mode === "replace" ? incoming.sourceBytes : undefined,
+            });
             return;
         }
         if (isRgbaAnimation(next)) throw new Error(COLOUR_MODEL_MISMATCH);

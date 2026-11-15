@@ -16,6 +16,7 @@ import {
     DEFAULT_FALLOUT_PALETTE,
     convertToBamV2,
     importPngDirectory,
+    retainBamV2Frames,
     isRgbaAnimation,
     LossReport,
     needsFreshPages,
@@ -884,11 +885,14 @@ export async function handleImport(document: ImageEditorDocument, mode: "replace
             document.replaceSequences(reshapeImportToFrm(indexed, pick), "replace");
             return;
         }
-        // Imported frames come from PNGs, so no PVRZ page describes them and the save that
-        // follows must allocate. Asked BEFORE the splice, not after: dismissing then cancels the
-        // import outright rather than leaving behind a document that cannot be saved at all.
-        if (!(await ensureBasePage(document, isRgbaAnimation(document.animation)))) return;
-        document.replaceSequences(adapted.animation, mode);
+        const current = document.animation;
+        const incoming =
+            isRgbaAnimation(current) && isRgbaAnimation(adapted.animation)
+                ? retainBamV2Frames(current, adapted.animation)
+                : adapted.animation;
+        // Matching PNG pixels retain their original blocks. Only changed pixels need allocation.
+        if (!(await ensureBasePage(document, isRgbaAnimation(incoming) && needsFreshPages(incoming)))) return;
+        document.replaceSequences(incoming, mode);
     } catch (error) {
         void vscode.window.showErrorMessage(`Import failed: ${errorText(error)}`);
     }

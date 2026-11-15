@@ -13,7 +13,10 @@ import {
     readBamV2StructureCore,
     readPvrzCore,
     serializeBamV2Core,
+    retainBamV2Frames,
 } from "../../src/image/ie-v2-core.ts";
+import { exportPngDirectory, importPngDirectory } from "../../src/image/io/png-directory.ts";
+import type { RgbaAnimation } from "../../src/image/model/animation.ts";
 import { corpusFiles, IE_CORPUS } from "./fixtures.ts";
 
 function pageFixture(extraBlock = false): Uint8Array {
@@ -36,6 +39,26 @@ function pageFixture(extraBlock = false): Uint8Array {
     if (extraBlock) view.setUint32(72, 8, true);
     return b;
 }
+test("retains original cycle block positions when equal-pixel frames change pool order", () => {
+    const frame = { width: 4, height: 4, offsetX: 0, offsetY: 0, pixels: new Uint8Array(64).fill(75) };
+    const input: RgbaAnimation = {
+        colorModel: "rgba",
+        frames: [frame, { ...frame, pixels: new Uint8Array(frame.pixels) }],
+        sequences: [
+            { frameRefs: [1], facing: "none" },
+            { frameRefs: [0], facing: "none" },
+        ],
+        meta: { sourceFormat: "bamv2", fps: 15 },
+    };
+    const output = serializeBamV2Core(input, { basePage: 7 });
+    const pages = new Map(output.pages.map((page) => [page.page, page.bytes]));
+    const original = decodeBamV2Core(output.bam, (page) => pages.get(page));
+    const imported = importPngDirectory(exportPngDirectory(original));
+    if (imported.colorModel !== "rgba") throw new Error("Expected RGBA import");
+    const retained = retainBamV2Frames(original, imported);
+    expect(retained.frames[0]!.sourceBlocks).toEqual(original.frames[1]!.sourceBlocks);
+    expect(retained.frames[1]!.sourceBlocks).toEqual(original.frames[0]!.sourceBlocks);
+});
 test("retains unreadable projection diagnostics and owned source bytes", () => {
     const core = defaultCore();
     const encode = core.imageEncode.bind(core);

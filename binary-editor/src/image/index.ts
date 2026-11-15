@@ -85,6 +85,7 @@ export {
     readBamV2StructureCore,
     serializeBamV2Core,
     createPvrzCoreCache,
+    retainBamV2Frames,
 } from "./ie-v2-core.ts";
 export { type PairBlocks, combineIeBamPair, splitIeBamBlocks, splitIeBamPair } from "./bam/pair.ts";
 export { isBamc, decodeBamc, encodeBamc } from "./bam/bamc.ts";

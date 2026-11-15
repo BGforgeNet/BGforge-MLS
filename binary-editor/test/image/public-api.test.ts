@@ -47,6 +47,7 @@ const REQUIRED_VALUE_EXPORTS = [
     // Format codecs
     "readBmpPalette",
     "readBmpRgba",
+    "retainBamV2Frames",
     "parseFrm",
     "openFrmLazy",
     "prepareFrmPixels",

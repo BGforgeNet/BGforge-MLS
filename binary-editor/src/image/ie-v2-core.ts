@@ -2,7 +2,7 @@
 import { defaultCore } from "@bgforge/binary/core";
 import { packArtifacts, unpackArtifacts } from "./core-artifacts.ts";
 import { modelInput, packetFrames } from "./core.ts";
-import type { RgbaAnimation, RgbaFrame } from "./model/animation.ts";
+import type { Frame, RgbaAnimation, RgbaFrame } from "./model/animation.ts";
 import { directionLayoutOf, interpretIeDirections } from "./model/ie-direction.ts";
 import type { BamV2Structure } from "./bam/v2-structure.ts";
 import type { PvrzResolver, PvrzPageCache } from "./bam/v2-parse.ts";
@@ -10,7 +10,7 @@ import { pvrzResourceName } from "./pvrz/resource.ts";
 import type { BamV2SaveOptions, BamV2SaveResult } from "./bam/v2-serialize.ts";
 import type { PvrTexture } from "./pvrz/texture.ts";
 import { MAX_ANIMATION_PIXELS, MAX_INFLATED_BYTES } from "./limits.ts";
-import { rgbaAnimationFromMetadata } from "./ie-lazy.ts";
+import { rgbaAnimationFromMetadata, withBamFrames, retainedPixelLength } from "./ie-lazy.ts";
 
 /** Open directly into a retained core document; display requests copy only selected frame batches. */
 export function openBamV2Lazy(bytes: Uint8Array, resolve: PvrzResolver): RgbaAnimation {
@@ -283,23 +283,114 @@ export function decodeBamV2Core(
 export function serializeBamV2Core(animation: RgbaAnimation, options: BamV2SaveOptions = {}): BamV2SaveResult {
     const unchanged =
         animation.sourcePages !== undefined && animation.frames.every((f) => f.sourceBlocks !== undefined);
+    const referencedPages = new Set(
+        animation.frames.flatMap((frame) => frame.sourceBlocks?.map((block) => block.page) ?? []),
+    );
     const retained =
-        unchanged && options.emitUnchangedPages
-            ? [...animation.sourcePages!].map(([page, bytes]) => ({ page, bytes }))
+        animation.sourcePages !== undefined && (options.emitUnchangedPages || !unchanged)
+            ? [...animation.sourcePages!]
+                  .filter(([page]) => unchanged || referencedPages.has(page))
+                  .map(([page, bytes]) => ({ page, bytes }))
             : [];
     if (unchanged && animation.sourceBytes) return { bam: animation.sourceBytes, pages: retained };
     const input = modelInput(animation, "bamv2");
     const files = unpackArtifacts(
         defaultCore().imageEncode(input.bytes, {
             ...input.options,
-            ...(unchanged ? { sourceBlocks: animation.frames.map((f) => f.sourceBlocks ?? []) } : {}),
+            ...(animation.sourcePages !== undefined
+                ? {
+                      sourceBlocks: animation.frames.map((f) => f.sourceBlocks ?? []),
+                      retainedFrames: animation.frames.map((f) => f.sourceBlocks !== undefined),
+                  }
+                : {}),
             ...(options.basePage === undefined ? {} : { basePage: options.basePage }),
         }),
     );
     const bam = artifact(files, "image.bam");
     files.delete("image.bam");
+    if (retained.some(({ page }) => files.has(`MOS${String(page).padStart(4, "0")}.PVRZ`))) {
+        throw new Error("BAM v2 page allocation overlaps original pages");
+    }
     return {
         bam,
         pages: [...retained, ...[...files].map(([name, bytes]) => ({ page: Number(name.slice(3, -5)), bytes }))],
+    };
+}
+
+/** Restore source block provenance only for imported frames with equal decoded pixels. */
+export function retainBamV2Frames(current: RgbaAnimation, next: RgbaAnimation): RgbaAnimation {
+    if (!current.sourcePages) return next;
+    const matched = new Map<number, number>();
+    // Cycle positions disambiguate equal-pixel frames stored at different atlas positions.
+    const preferred = new Map<number, number>();
+    next.sequences.forEach((sequence, cycle) =>
+        sequence.frameRefs.forEach((index, position) => {
+            const source = current.sequences[cycle]?.frameRefs[position];
+            if (source !== undefined && current.frames[source] !== undefined && !preferred.has(index))
+                preferred.set(index, source);
+        }),
+    );
+    const incoming = new Map<number, Frame>();
+    // Source leases cannot nest. Own borrowed incoming pixels before reading the
+    // original document; ordinary PNG pixels already have independent storage.
+    withBamFrames(next, [...next.frames.keys()], (decoded) => {
+        for (const [i, frame] of decoded)
+            incoming.set(
+                i,
+                retainedPixelLength(next.frames[i]!) === undefined
+                    ? frame
+                    : { ...frame, pixels: new Uint8Array(frame.pixels) },
+            );
+    });
+    withBamFrames(current, [...current.frames.keys()], (original) => {
+        for (const [i, frame] of incoming) {
+            if (matched.has(i)) continue;
+            const candidates = [...original];
+            const own = original.get(i);
+            if (own) candidates.unshift([i, own]);
+            const preferredSource = preferred.get(i);
+            const atPosition = preferredSource === undefined ? undefined : original.get(preferredSource);
+            if (preferredSource !== undefined && atPosition) candidates.unshift([preferredSource, atPosition]);
+            for (const [j, source] of candidates) {
+                if (
+                    current.frames[j]?.sourceBlocks === undefined ||
+                    frame.width !== source.width ||
+                    frame.height !== source.height ||
+                    frame.pixels.length !== source.pixels.length
+                )
+                    continue;
+                if (frame.pixels.every((byte, at) => byte === source.pixels[at])) {
+                    matched.set(i, j);
+                    break;
+                }
+            }
+        }
+    });
+    const identical =
+        next.frames.length === current.frames.length &&
+        next.frames.every(
+            (frame, i) =>
+                matched.get(i) === i &&
+                frame.offsetX === current.frames[i]?.offsetX &&
+                frame.offsetY === current.frames[i]?.offsetY,
+        ) &&
+        next.sequences.length === current.sequences.length &&
+        next.sequences.every((sequence, i) => {
+            const refs = current.sequences[i]?.frameRefs;
+            return (
+                refs !== undefined &&
+                sequence.frameRefs.length === refs.length &&
+                sequence.frameRefs.every((ref, at) => ref === refs[at])
+            );
+        });
+    return {
+        ...next,
+        sourcePages: current.sourcePages,
+        sourceBytes: identical ? current.sourceBytes : undefined,
+        frames: next.frames.map((frame, i) => {
+            const sourceBlocks = current.frames[matched.get(i) ?? -1]?.sourceBlocks;
+            if (sourceBlocks === frame.sourceBlocks) return frame;
+            return { ...frame, pixels: frame.pixels, sourceBlocks };
+        }),
     };
 }

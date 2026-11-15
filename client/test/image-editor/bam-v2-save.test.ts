@@ -5,7 +5,14 @@
  */
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import type * as vscode from "vscode";
-import { decodeBamV2, serializeBamV1, serializeBamV2, type RgbaAnimation } from "@bgforge/binary-editor/image";
+import {
+    decodeBamV2,
+    serializeBamV1,
+    serializeBamV2,
+    exportPngDirectory,
+    importPngDirectory,
+    type RgbaAnimation,
+} from "@bgforge/binary-editor/image";
 import { decodeBackup, encodeBackup } from "../../src/image-editor/backup";
 import { makeMiniBam } from "./fixtures";
 
@@ -161,6 +168,50 @@ describe("saving a BAM v2", () => {
         const writes = writeFileMock.mock.calls.map((call: unknown[]) => String(call[0]));
         expect(writes).toEqual(["file:/data/MAPICONS.BAM"]);
         expect(writeFileMock.mock.calls[0]?.[1]).toEqual(source.bam);
+    });
+
+    it("reimports unchanged PNG pixels over the open v2 without allocating pages", async () => {
+        const provider = new ImageEditorProvider(context);
+        const document = await provider.openCustomDocument(uri("/data/MAPICONS.BAM"), openContext(), token);
+        const imported = importPngDirectory(exportPngDirectory(document.animation));
+        document.replaceSequences(imported, "replace");
+        await provider.saveCustomDocument(document, token);
+        expect(showInputBoxMock).not.toHaveBeenCalled();
+        expect(writeFileMock.mock.calls.map((call: unknown[]) => String(call[0]))).toEqual(["file:/data/MAPICONS.BAM"]);
+        expect(writeFileMock.mock.calls[0]?.[1]).toEqual(source.bam);
+    });
+
+    it("keeps original blocks beside a changed imported frame", async () => {
+        const provider = new ImageEditorProvider(context);
+        const document = await provider.openCustomDocument(uri("/data/MAPICONS.BAM"), openContext(), token);
+        const imported = importPngDirectory(exportPngDirectory(document.animation));
+        if (imported.colorModel !== "rgba") throw new Error("expected RGBA import");
+        const original = imported.frames[0]!;
+        imported.frames.push({ ...original, pixels: new Uint8Array(original.pixels.length).fill(255) });
+        imported.sequences[0]!.frameRefs.push(1);
+        document.setBasePage(4300);
+        document.replaceSequences(imported, "replace");
+        await provider.saveCustomDocument(document, token);
+        const saved = writeFileMock.mock.calls.find(
+            (call: unknown[]) => String(call[0]) === "file:/data/MAPICONS.BAM",
+        )?.[1] as Uint8Array;
+        const pages = new Map<number, Uint8Array>([[4200, source.page]]);
+        for (const call of writeFileMock.mock.calls) {
+            if (String(call[0]) === "file:/data/MOS4300.PVRZ") pages.set(4300, call[1] as Uint8Array);
+        }
+        const reopened = decodeBamV2(saved, (page) => pages.get(page));
+        expect(reopened.frames[0]!.pixels).toEqual(original.pixels);
+        expect(reopened.frames[0]!.sourceBlocks?.[0]?.page).toBe(4200);
+        expect(reopened.frames[1]!.sourceBlocks?.[0]?.page).toBe(4300);
+    });
+
+    it("appends unchanged PNG frames over a lazy v2 without nesting source leases", async () => {
+        const provider = new ImageEditorProvider(context);
+        const document = await provider.openCustomDocument(uri("/data/MAPICONS.BAM"), openContext(), token);
+        const imported = importPngDirectory(exportPngDirectory(document.animation));
+        document.replaceSequences(imported, "append");
+        expect(document.animation.frames).toHaveLength(2);
+        expect(document.getBytes().subarray(0, 8)).toEqual(new TextEncoder().encode("BAM V2  "));
     });
 
     it("asks for a page number rather than failing when an edited v2 is saved in place", async () => {
