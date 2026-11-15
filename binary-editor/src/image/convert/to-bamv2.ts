@@ -19,6 +19,7 @@ export function needsFreshPages(anim: RgbaAnimation): boolean {
 
 /** Is every cycle already a contiguous ascending run of frame indices? */
 function cyclesAreContiguous(sequences: Sequence[]): boolean {
+    // The per-reference callback runs only on a nonempty frameRefs array.
     return sequences.every((seq) => seq.frameRefs.every((ref, i) => ref === seq.frameRefs[0]! + i));
 }
 

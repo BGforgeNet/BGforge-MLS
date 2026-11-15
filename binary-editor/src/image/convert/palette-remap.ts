@@ -74,6 +74,7 @@ export function remapToDefault(
     const remappedFrames = frames.map((f) => {
         const pixels = new Uint8Array(f.pixels.length);
         f.pixels.forEach((idx, i) => {
+            // The preceding loop mapped every index used by these unchanged pixel arrays.
             pixels[i] = indexMap.get(idx)!;
         });
         // Pixels were re-indexed; rawEncoding described the OLD indices, so it must not carry over

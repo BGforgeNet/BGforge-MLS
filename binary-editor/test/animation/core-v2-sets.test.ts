@@ -1,6 +1,12 @@
-import { expect, it } from "vitest";
+import { assert, expect, it } from "vitest";
 import { defaultCore } from "@bgforge/binary/core";
-import { serializeBamV2, decodeBamV2Core, parseBamV1, type RgbaAnimation } from "@bgforge/binary-editor/image";
+import {
+    serializeBamV2,
+    decodeBamV2Core,
+    parseBamV1,
+    isRgbaAnimation,
+    type RgbaAnimation,
+} from "@bgforge/binary-editor/image";
 import { readNeutralSetCore, convertSetCore } from "../../src/animation/core-set";
 import { writeNeutralSet } from "../../src/animation/neutral/write";
 import { IE_8_POINT_MIRRORED } from "../../src/animation/convert/target";
@@ -199,7 +205,9 @@ it("composes RGBA parts before converting their complete anchored picture", () =
 it("reuses source pages for an anchor edit and allocates pages for changed pixels", () => {
     const { declaration, io, encoded } = fixture();
     const set = readNeutralSetCore(declaration, io, { flavour: "bg2ee" }).set;
-    const frame = set.variants[0]!.files.get("TESTWK")!.frames[0]!;
+    const member = set.variants[0]!.files.get("TESTWK")!;
+    assert(isRgbaAnimation(member), "Expected an RGBA member");
+    const frame = member.frames[0]!;
     frame.offsetX = -12;
     const anchored = writeNeutralSet(set);
     const pages = new Map(
@@ -218,7 +226,7 @@ it("reuses source pages for an anchor edit and allocates pages for changed pixel
     // Frame 1 is unchanged, so it keeps its source blocks and their pages byte for byte; only the cleared frame
     // takes pages from the requested base.
     const original = new Map(encoded.pages.map((page) => [page.page, page.bytes]));
-    const keptPages = [...new Set(set.variants[0]!.files.get("TESTWK")!.frames[1]!.sourceBlocks!.map((b) => b.page))];
+    const keptPages = [...new Set(member.frames[1]!.sourceBlocks!.map((b) => b.page))];
     expect([...allocated.keys()].filter((page) => original.has(page))).toEqual(keptPages);
     expect(keptPages.map((page) => allocated.get(page))).toEqual(keptPages.map((page) => original.get(page)));
     const fresh = [...allocated.keys()].filter((page) => !original.has(page));

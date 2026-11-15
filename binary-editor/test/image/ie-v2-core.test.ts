@@ -18,6 +18,33 @@ import {
 import { exportPngDirectory, importPngDirectory } from "../../src/image/io/png-directory.ts";
 import type { RgbaAnimation } from "../../src/image/model/animation.ts";
 import { corpusFiles, IE_CORPUS } from "./fixtures.ts";
+import { packArtifacts } from "../../src/image/core-artifacts.ts";
+
+test("rejects generated pages that overlap retained original pages", () => {
+    const page = encodePvrzCore({ width: 4, height: 4, rgba: new Uint8Array(64).fill(255) });
+    const original = decodeBamV2Core(pageFixture(), () => page);
+    // The added frame requires encoding while the imported frame keeps page 7.
+    original.frames.push({ width: 1, height: 1, offsetX: 0, offsetY: 0, pixels: new Uint8Array(4) });
+    expect(() => serializeBamV2Core(original, { basePage: 7 })).toThrow(
+        "BAM v2 page allocation overlaps retained pages",
+    );
+    // The host also rejects overlap if a core response bypasses the native refusal.
+    const mocked = vi.spyOn(defaultCore(), "imageEncode").mockReturnValue(
+        packArtifacts(
+            new Map([
+                ["image.bam", new Uint8Array()],
+                ["MOS0007.PVRZ", new Uint8Array([2])],
+            ]),
+        ),
+    );
+    try {
+        expect(() => serializeBamV2Core(original, { basePage: 7 })).toThrow(
+            "BAM v2 page allocation overlaps original pages",
+        );
+    } finally {
+        mocked.mockRestore();
+    }
+});
 
 function pageFixture(extraBlock = false): Uint8Array {
     const b = new Uint8Array(extraBlock ? 100 : 72);

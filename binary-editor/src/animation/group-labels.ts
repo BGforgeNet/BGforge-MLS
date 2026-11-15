@@ -116,7 +116,7 @@ function capitalized(name: string): string {
 
 /** `a`, `a or b`, `a, b or c` - a shared band reads as the list of sequences it is played for. */
 function joined(parts: readonly string[]): string {
-    if (parts.length <= 1) return parts[0]!;
+    if (parts.length <= 1) return parts[0] ?? "";
     return `${parts.slice(0, -1).join(", ")} or ${parts[parts.length - 1]}`;
 }
 
