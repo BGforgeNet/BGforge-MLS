@@ -39,6 +39,7 @@ The same build also produces an ESM browser initializer. The package's `browser`
 `@bgforge/td-plugin/browser` select it; the installed `bgforge-td-plugin` package exposes the same condition and
 subpath. The standalone server package carries it as `out/td-plugin-browser.mjs`. Its default export accepts
 `{ typescript }` and returns the same plugin module as the desktop initializer.
+The VSIX includes both entries and the package manifest.
 
 The browser build embeds the ambient declarations and their global-name list. It supplies the runtime through
 language-service host snapshots, versions and reads, without a native path or filesystem access. All other

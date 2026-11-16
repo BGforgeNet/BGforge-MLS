@@ -26,6 +26,7 @@ pnpm --filter @bgforge/binary build
 echo "=== Building harness bundles (app.html + image-app.html) ==="
 pnpm exec tsx binary-editor/test/harness/build.mts
 pnpm exec tsx client/src/dialog-editor/test/harness/build.mts
+pnpm build:td-plugin
 
 # Every *.mts except the two build scripts is an assertion-bearing driver - this already picks up the
 # animation-editor drivers (render-frm.mts, render-bam.mts), which live alongside the binary-editor ones.
@@ -55,10 +56,15 @@ for d in "${drivers[@]}"; do
     fi
 done
 
+# Browser-only transform and authoring checks use real workers and a read-only virtual workspace.
+if ! pnpm exec tsx client/test/transform/harness/drive.mts "${TRANSFORM_BROWSER_OUTPUT:-$PWD/tmp/transform-browser}"; then
+    failed+=("browser transforms")
+fi
+
 echo
 if ((${#failed[@]} > 0)); then
     echo "HARNESS FAILED (${#failed[@]}/${#drivers[@]} drivers):"
     printf '  %s\n' "${failed[@]}"
     exit 1
 fi
-echo "HARNESS OK: all ${#drivers[@]} drivers passed"
+echo "HARNESS OK: all ${#drivers[@]} webview drivers and browser transforms passed"
