@@ -64,15 +64,26 @@ impl Service {
     }
 }
 
-fn compile(request: &Request, sources: &[ParsedModule], control: &crate::Control) -> EvalResult<TransformResult> {
-    let allocator = Allocator::default();
+pub(crate) struct Linked<'a> {
+    pub evaluator: Evaluator<'a>,
+    pub scopes: Vec<usize>,
+    pub exports: Vec<usize>,
+    pub order: Vec<usize>,
+}
+
+pub(crate) fn link<'a>(
+    allocator: &'a Allocator,
+    request: &Request,
+    sources: &'a [ParsedModule],
+    control: &'a crate::Control,
+) -> EvalResult<Linked<'a>> {
     let modules: Vec<_> = sources
         .iter()
         .map(|module| {
             let source = &module.source;
             let program = allocator.alloc(
                 Parser::new(
-                    &allocator,
+                    allocator,
                     &source.text,
                     SourceType::ts().with_typescript_definition(module.declarations),
                 )
@@ -241,7 +252,6 @@ fn compile(request: &Request, sources: &[ParsedModule], control: &crate::Control
             break;
         }
     }
-    let mut builder = Builder::default();
     // Execute dependencies before their importer. A visited set bounds cyclic and repeated edges.
     let mut order = Vec::new();
     let mut visited = BTreeSet::new();
@@ -261,6 +271,23 @@ fn compile(request: &Request, sources: &[ParsedModule], control: &crate::Control
             }
         }
     }
+    Ok(Linked {
+        evaluator,
+        scopes,
+        exports,
+        order,
+    })
+}
+
+fn compile(request: &Request, sources: &[ParsedModule], control: &crate::Control) -> EvalResult<TransformResult> {
+    let allocator = Allocator::default();
+    let Linked {
+        mut evaluator,
+        scopes,
+        exports,
+        order,
+    } = link(&allocator, request, sources, control)?;
+    let mut builder = Builder::default();
     for module in order {
         if sources[module].declarations {
             continue;
@@ -301,7 +328,7 @@ fn declared_names(declaration: &Declaration<'_>) -> Vec<String> {
         _ => Vec::new(),
     }
 }
-fn export_name<'a>(name: &'a ModuleExportName<'a>) -> &'a str {
+pub(crate) fn export_name<'a>(name: &'a ModuleExportName<'a>) -> &'a str {
     match name {
         ModuleExportName::IdentifierName(id) => id.name.as_str(),
         ModuleExportName::IdentifierReference(id) => id.name.as_str(),
@@ -721,8 +748,12 @@ fn conditions(evaluator: &Evaluator<'_>, condition: &Condition, at: Site) -> Eva
     }
     Ok(clauses)
 }
-fn statement_kind(statement: &Statement<'_>) -> &'static str {
+pub(crate) fn statement_kind(statement: &Statement<'_>) -> &'static str {
     match statement {
+        Statement::IfStatement(_) => "IfStatement",
+        Statement::ForStatement(_) => "ForStatement",
+        Statement::ForOfStatement(_) => "ForOfStatement",
+        Statement::BlockStatement(_) => "Block",
         Statement::WhileStatement(_) => "WhileStatement",
         Statement::DoWhileStatement(_) => "DoStatement",
         Statement::TryStatement(_) => "TryStatement",
@@ -750,7 +781,7 @@ fn statement_kind(statement: &Statement<'_>) -> &'static str {
     }
 }
 
-fn bundling_needed(text: &str) -> bool {
+pub(crate) fn bundling_needed(text: &str) -> bool {
     // The source contract detects import heads at line starts, including heads inside comments.
     let starts = std::iter::once(0).chain(text.char_indices().filter_map(|(offset, ch)| {
         matches!(ch, '\n' | '\r' | '\u{2028}' | '\u{2029}').then_some(offset + ch.len_utf8())

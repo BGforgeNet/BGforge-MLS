@@ -18,6 +18,8 @@ modules, dead code and side-effect order. Its `files` inventory is the host's co
 The portable parser retains original source and does not perform these bundling transformations.
 
 The differential helper passes the same entry bytes, identity, snapshots and translation policy to both adapters.
+The imported-state provenance case includes the dependency's original source snapshot as captured by the
+declaration check. This snapshot supplies the graph input; its frozen output and metadata are unchanged.
 Tests compare output strings exactly and structured results through their JSON representation. The native parser
 and core wasm compare source spans against the TypeScript statement oracle. The asynchronous fake host returns
 snapshots from memory; the wasm module imports no filesystem or process API.

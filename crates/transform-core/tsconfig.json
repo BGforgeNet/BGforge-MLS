@@ -3,6 +3,9 @@
     "compilerOptions": {
         "lib": ["es2024"],
         "allowImportingTsExtensions": true,
+        "paths": {
+            "@bgforge/transpile/internal": ["../../transpilers/src/internal.ts"]
+        },
         "noEmit": true,
         "tsBuildInfoFile": "../../tmp/S1-transform-core.tsbuildinfo"
     },

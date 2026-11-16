@@ -14,6 +14,7 @@ mod eval;
 mod line_index;
 mod loops;
 mod tbaf;
+mod td;
 mod value;
 pub use eval::{Control, evaluate, evaluate_with_control};
 pub use value::{StringReference, Value};

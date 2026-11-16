@@ -93,6 +93,27 @@ pub unsafe extern "C" fn transform_tbaf(bytes: *const u8, len: usize) -> u32 {
     })())
 }
 
+/// Compiles immutable TD module snapshots to D bytes and authored-source line origins.
+///
+/// # Safety
+/// The input must be a live initialized allocation from [`alloc`].
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn transform_td(bytes: *const u8, len: usize) -> u32 {
+    // SAFETY: the host initialized this live allocation through alloc.
+    let bytes = unsafe { input(bytes, len) };
+    reply((|| {
+        let requests: Vec<transform_core::Request> = parse(bytes, "TD requests")?;
+        let results: Vec<_> = TRANSFORMS.with(|service| {
+            let mut service = service.borrow_mut();
+            requests
+                .into_iter()
+                .map(|request| service.transform_td(request))
+                .collect()
+        });
+        json(&results)
+    })())
+}
+
 /// Returns the bundled Fallout palette in one IMG1 packet without creating a document.
 #[unsafe(no_mangle)]
 pub extern "C" fn image_default_palette() -> u32 {

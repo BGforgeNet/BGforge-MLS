@@ -409,7 +409,12 @@
                     null
                 ]
             },
-            "modules": [],
+            "modules": [
+                {
+                    "file": "/fixture/transient/bgforge-td-map/td-shared.ts",
+                    "source": "export function shared() {\n    say(\"from the import\")\n}\n"
+                }
+            ],
             "options": {
                 "translation": {
                     "policy": "source"

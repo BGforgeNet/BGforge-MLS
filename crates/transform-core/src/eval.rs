@@ -16,7 +16,7 @@ use oxc_ast::ast::{
 use oxc_parser::Parser;
 use oxc_span::{GetSpan, SourceType, Span};
 use oxc_syntax::number::ToJsString;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::sync::atomic::{AtomicBool, Ordering};
 
 type ScopeId = usize;
@@ -144,6 +144,53 @@ pub fn evaluate_with_control(source: &Snapshot, binding: &str, control: &Control
 }
 
 impl<'a> Evaluator<'a> {
+    /// Follows lexical function references without evaluating unused initializers.
+    pub(crate) fn function_references(&self, scope: usize, name: &str) -> BTreeSet<usize> {
+        use oxc_ast_visit::Visit;
+        #[derive(Default)]
+        struct References(BTreeSet<String>);
+        impl<'a> Visit<'a> for References {
+            fn visit_identifier_reference(&mut self, node: &oxc_ast::ast::IdentifierReference<'a>) {
+                self.0.insert(node.name.to_string());
+            }
+        }
+        let mut pending = vec![(scope, name.to_string())];
+        let mut seen = BTreeSet::new();
+        let mut functions = BTreeSet::new();
+        while let Some((scope, name)) = pending.pop() {
+            if !seen.insert((scope, name.clone())) {
+                continue;
+            }
+            match self.scopes[scope].bindings.get(&name) {
+                Some(Binding::Done(value)) => {
+                    let mut values = vec![value];
+                    while let Some(value) = values.pop() {
+                        match value {
+                            Value::Function { function, .. } => {
+                                functions.insert(*function);
+                            }
+                            Value::Array { items } => values.extend(items),
+                            Value::Record { fields } => values.extend(fields.iter().map(|(_, value)| value)),
+                            _ => {}
+                        }
+                    }
+                }
+                Some(Binding::Pending(initializer)) => {
+                    let mut references = References::default();
+                    references.visit_expression(initializer.expression);
+                    pending.extend(references.0.into_iter().map(|name| (scope, name)));
+                }
+                Some(Binding::Alias { scope, name }) => pending.push((*scope, name.clone())),
+                None => {
+                    if let Some(parent) = self.scopes[scope].parent {
+                        pending.push((parent, name));
+                    }
+                }
+                _ => {}
+            }
+        }
+        functions
+    }
     pub fn with_control(modules: Vec<Module<'a>>, control: &'a Control) -> Self {
         Self {
             modules,

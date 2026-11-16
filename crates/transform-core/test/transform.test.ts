@@ -178,7 +178,7 @@ beforeAll(async () => {
 describe("portable compile-time transforms", () => {
     it("finishes the native JSON transports when the output pipe closes", async () => {
         const outcomes = await Promise.all(
-            ["prepare", "evaluate", "tbaf"].map(async (name) => {
+            ["prepare", "evaluate", "tbaf", "td"].map(async (name) => {
                 const executable = path.join(REPO_ROOT, "target/debug/examples", name);
                 fs.accessSync(executable, fs.constants.X_OK);
                 const child = spawn(executable, { stdio: "pipe", timeout: SPAWN_TIMEOUT_MS });
@@ -205,7 +205,7 @@ describe("portable compile-time transforms", () => {
         expect(
             outcomes.map((outcome) => outcome.code),
             JSON.stringify(outcomes),
-        ).toEqual([0, 0, 0]);
+        ).toEqual([0, 0, 0, 0]);
     });
     it("preserves imported helper bindings, enum kinds and bounded expansion", async () => {
         const cases = [
@@ -461,6 +461,7 @@ describe("portable compile-time transforms", () => {
         expect(inputs.length).toBeGreaterThan(20);
     });
     it("matches every repository TBAF file through the live comparison implementation", async () => {
+        const missingImports: { baselineMessage: string; code: string | undefined; file: string | undefined }[] = [];
         const samples = "server/test/tbaf/samples";
         const files = [
             ...fs
@@ -500,11 +501,12 @@ describe("portable compile-time transforms", () => {
             } catch (error) {
                 if (!(error instanceof TranspileError)) throw error;
                 if (file.includes("unresolved-import")) {
-                    expect(error.message).toContain('Could not resolve "@bgforge/no-such-package-exists"');
-                    expect(result.status).toBe("refused");
                     if (result.status !== "refused") throw new Error("Missing import was accepted", { cause: error });
-                    expect(result.diagnostics[0]?.code).toBe("missing-module");
-                    expect(result.diagnostics[0]?.file).toBe(`/fixture/${file}`);
+                    missingImports.push({
+                        baselineMessage: error.message,
+                        code: result.diagnostics[0]?.code,
+                        file: result.diagnostics[0]?.file,
+                    });
                     continue;
                 }
                 expected = {
@@ -518,5 +520,12 @@ describe("portable compile-time transforms", () => {
             }
             expect(normalized(result), file).toEqual(expected);
         }
+        expect(missingImports).toEqual([
+            {
+                baselineMessage: expect.stringContaining('Could not resolve "@bgforge/no-such-package-exists"'),
+                code: "missing-module",
+                file: "/fixture/transpilers/test/fixtures/unresolved-import/bare-package.tbaf",
+            },
+        ]);
     });
 });
