@@ -20,6 +20,7 @@ The index of every document in the repo. Start here.
 | ------------------------------------------------ | ---------------------------------------------------------------------------------------- |
 | [development.md](development.md)                 | Prerequisites, quick start, everyday commands, verification tiers, CI, debugging         |
 | [architecture.md](architecture.md)               | System overview, build pipeline, client/server/CLI structure, packaging                  |
+| [browser-transforms.md](browser-transforms.md)   | Portable TD/TBAF workers, virtual workspace snapshots and browser checks                 |
 | [lsp-api.md](lsp-api.md)                         | Public LSP commands, conventions layered on standard methods, and integration notes      |
 | [../server/INTERNALS.md](../server/INTERNALS.md) | Server internals: provider registry, symbol system, data flow, tree-sitter               |
 | [../binary/INTERNALS.md](../binary/INTERNALS.md) | Binary library internals: spec system, external references, format adapters, KEY/BIF     |

@@ -158,6 +158,8 @@ export default defineConfig({
                 "client/src/gallery/register.ts",
                 "client/src/gallery/worker.ts",
                 "client/src/gallery/worker-port.ts",
+                // Dedicated Web Worker entry: the Chromium transform drive exercises its message loop.
+                "client/src/transform/worker.ts",
                 "client/src/gallery/webview/main.ts",
                 // Shared webview-context helpers (navigator/globalThis/document); like the
                 // bundle entry points above, they run only inside the webview, not in vitest.

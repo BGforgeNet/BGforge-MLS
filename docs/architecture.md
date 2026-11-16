@@ -248,6 +248,13 @@ D parses (`server/src/dialog.ts`, `server/src/weidu-d/dialog.ts`) run on the ser
 TD and TSSL parses (`server/src/td/dialog-source.ts`, `server/src/tssl/dialog-source.ts`) on ts-morph in the
 transpile worker.
 
+The portable TD/TBAF browser host is built separately under `client/out/transform/`: `browser.mjs` exports its
+asynchronous workspace adapter and worker client, and `worker.mjs` runs the Rust wasm transforms and TD source
+parser. The host supplies wasm bytes and URI-keyed snapshots, resumes pending imports through asynchronous
+workspace reads, and writes artifacts only when requested. Unsaved imported buffers take precedence over stored
+files. Package imports and configured path mappings can use the workspace's resolver. This host is independent of
+the desktop TSSL worker. See [browser transforms](browser-transforms.md) for its contract and browser checks.
+
 ## CLI Tools
 
 Standalone command-line tools with no VS Code dependency. Each is a bin of the library package it belongs to, and
