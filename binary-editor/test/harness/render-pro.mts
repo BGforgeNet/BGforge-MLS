@@ -84,8 +84,33 @@ check(
     JSON.stringify(dom.panelTitles),
 );
 check("Stats matrix has 4 column groups", dom.matrixGroups === 4, `count=${dom.matrixGroups}`);
-// The matrix wraps its groups in a narrow editor; the PRO content cap must still hold all four in one row.
-check("Stats matrix groups share one row at the content cap", dom.matrixRows === 1, `rows=${dom.matrixRows}`);
+// A group's intrinsic minimum can exceed its declared width with a different font. Packing follows the
+// rendered group widths, rather than assuming that all four always fit inside the content cap.
+const matrixPacking = await page.evaluate(() => {
+    const matrix = document.querySelector<HTMLElement>(".matrix")!;
+    const gap = Number.parseFloat(getComputedStyle(matrix).columnGap);
+    const widths = Array.from(matrix.querySelectorAll(".mcol"), (el) => el.getBoundingClientRect().width);
+    let expectedRows = 1;
+    let used = 0;
+    for (const width of widths) {
+        const next = used === 0 ? width : used + gap + width;
+        if (used > 0 && next > matrix.clientWidth + 0.5) {
+            expectedRows++;
+            used = width;
+        } else used = next;
+    }
+    return {
+        expectedRows,
+        widths,
+        available: matrix.clientWidth,
+        overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    };
+});
+check(
+    "Stats matrix packs its rendered group widths into rows without page overflow",
+    dom.matrixRows === matrixPacking.expectedRows && matrixPacking.overflow === 0,
+    JSON.stringify({ rows: dom.matrixRows, ...matrixPacking }),
+);
 check("Skills grid has 18 entries", dom.skills === 18, `count=${dom.skills}`);
 // Scripts & AI holds two flag boxes: behavior `critterFlags` (2 columns) + `flagsExt` action flags (1 column).
 check(
@@ -171,7 +196,7 @@ if (!target) {
     );
 }
 
-await page.screenshot({ path: shotPath("shot-pro-critter.png") });
+await page.screenshot({ path: shotPath("shot-pro-critter.png"), fullPage: true });
 await browser.close();
 
 console.log("\n=== PRO critter harness results ===");

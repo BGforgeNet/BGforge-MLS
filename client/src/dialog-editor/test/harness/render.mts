@@ -379,7 +379,15 @@ await page.goto("file://" + appHtml);
 await page.setViewportSize({ width: 360, height: 800 });
 await postModel();
 await page.waitForSelector(".tree .line", { timeout: 10_000 });
-await page.waitForTimeout(150); // let each line's ResizeObserver run its initial clipped-or-not sync
+// Let each line's ResizeObserver sync its title after the narrow layout settles.
+await page.waitForFunction(
+    () =>
+        [...document.querySelectorAll<HTMLElement>(".tree .rtext")].every((el) =>
+            el.scrollWidth > el.clientWidth ? el.title === el.textContent : !el.hasAttribute("title"),
+        ),
+    undefined,
+    { timeout: 5000 },
+);
 const tips = await page.evaluate(() => {
     const opts = [...document.querySelectorAll<HTMLElement>(".tree .rtext")];
     let fitNoTitle = 0;
@@ -413,6 +421,31 @@ check(
         tips.linesAllTitled,
     JSON.stringify(tips),
 );
+
+// Force a placeholder to clip regardless of the host's font metrics. Placeholder text needs the same
+// disclosure as a spoken option; a narrow pane can truncate either one.
+const silentOption = page.locator(".tree .rtext.silent").first();
+await silentOption.evaluate((el) => {
+    el.style.maxWidth = "1px";
+});
+const placeholderTitled = await page
+    .waitForFunction(
+        () => {
+            const el = document.querySelector<HTMLElement>(".tree .rtext.silent");
+            return el !== null && el.scrollWidth > el.clientWidth && el.title === el.textContent;
+        },
+        undefined,
+        { timeout: 5000 },
+    )
+    .then(
+        () => true,
+        () => false,
+    );
+check("a clipped continue placeholder exposes its full displayed text", placeholderTitled);
+await silentOption.evaluate((el) => {
+    el.style.removeProperty("max-width");
+});
+await page.screenshot({ path: path.join(outDir, "dialog-option-tooltips.png"), fullPage: true });
 
 // The state id is shown inline as a dimmed `.nodeid` handle (restored so the writer can see/rename nodes), AND
 // each state's conversation line still exposes the id in its tooltip (title starts with the data-sid) - the

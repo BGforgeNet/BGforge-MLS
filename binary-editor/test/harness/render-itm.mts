@@ -236,13 +236,25 @@ const dom = await page.evaluate(() => {
     }
     let mainColGap = -1;
     let mainBlockGap = -1;
+    const measuredColGaps: number[] = [];
+    for (const grid of document.querySelectorAll(".layout-root .kv.kv-multi")) {
+        const columns = new Map<number, number>();
+        for (const field of grid.querySelectorAll(":scope > .field")) {
+            const rect = field.getBoundingClientRect();
+            columns.set(rect.left, Math.max(columns.get(rect.left) ?? 0, rect.right));
+        }
+        const entries = [...columns].sort(([a], [b]) => a - b);
+        for (let i = 1; i < entries.length; i++) measuredColGaps.push(entries[i]![0] - entries[i - 1]![1]);
+    }
     const kv = mainPanel?.querySelector(".kv.kv-multi");
     const flagsBox = mainPanel?.querySelector(".flag-group");
-    if (kv && flagsBox && mainFields.length >= 7) {
-        mainColGap = mainFields[6]!.getBoundingClientRect().left - mainFields[0]!.getBoundingClientRect().right;
+    if (kv && flagsBox) {
+        // Main may shed its second column to preserve control widths. Its spacing token still governs
+        // the other fitted grids; measure their actual column edges instead of assuming a field index.
+        mainColGap = Number.parseFloat(getComputedStyle(kv).columnGap);
         mainBlockGap = flagsBox.getBoundingClientRect().left - kv.getBoundingClientRect().right;
     }
-    return { panels, usabilityGroups, kitGroups, minGap, mainColMajor, mainColGap, mainBlockGap };
+    return { panels, usabilityGroups, kitGroups, minGap, mainColMajor, mainColGap, mainBlockGap, measuredColGaps };
 });
 check(
     "layout: General tab panels render",
@@ -265,8 +277,10 @@ check("layout: label/value gap is positive (no overlap)", dom.minGap >= 4, `minG
 check("layout: multi-column fields fill top-down first (column-major)", dom.mainColMajor, `${dom.mainColMajor}`);
 check(
     "layout: inter-block gap equals inter-column gap (uniform spacing)",
-    dom.mainColGap > 0 && Math.abs(dom.mainColGap - dom.mainBlockGap) <= 2,
-    `colGap=${dom.mainColGap}px blockGap=${dom.mainBlockGap}px`,
+    dom.mainColGap > 0 &&
+        Math.abs(dom.mainColGap - dom.mainBlockGap) <= 2 &&
+        dom.measuredColGaps.every((gap) => Math.abs(gap - dom.mainBlockGap) <= 2),
+    `colGap=${dom.mainColGap}px blockGap=${dom.mainBlockGap}px measured=${JSON.stringify(dom.measuredColGaps)}`,
 );
 
 // Field tooltips: a rich IESDP `desc` surfaces as the field label's `title` (Field.svelte), while a desc that

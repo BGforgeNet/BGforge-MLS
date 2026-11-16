@@ -717,6 +717,7 @@
 
 {#snippet replyRow(row: Extract<FlatRow, { kind: "reply" }>, top: number)}
     {@const r = row.reply}
+    {@const optionText = r.hasText ? r.text || "(empty option)" : "(continue)"}
     {@const depth = row.depth}
     {@const ownerId = row.ownerId}
     {@const index = row.index}
@@ -788,8 +789,8 @@
                 class:r-good={r.hasText && r.reaction === "good"}
                 class:r-bad={r.hasText && r.reaction === "bad"}
                 class:r-neutral={r.hasText && r.reaction === "neutral"}
-                use:clipTitle={{ text: r.hasText ? r.text : undefined }}
-            >{r.hasText ? r.text || "(empty option)" : "(continue)"}</span>
+                use:clipTitle={{ text: optionText }}
+            >{optionText}</span>
         {/if}
         {#if r.action}<span class="ract" title={r.action}>[do]</span>{/if}
         {@render leaf(r)}

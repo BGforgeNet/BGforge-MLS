@@ -551,18 +551,26 @@ check(
     `minGridGap=${sound.minGridGap}px`,
 );
 
-// 100 slots is a long scroll, so they pack four across - but a strref control is sized to show its dialog.tlk
-// line, and four of those must still fit the panel at this viewport. Guards both halves at once: the column
-// count is what makes the block compact, the overflow check is what stops that packing from running off-panel.
+// Four is the packing cap. The minimum cell width follows the rendered font and control tiers, so fewer
+// columns can be correct even at this viewport. Check the count against the space those cells actually need.
 // Column count is measured from where the cells actually land, not from the template, so the assertion holds
 // whatever mechanism does the fitting.
-const measureGrid = async (): Promise<{ columns: number; gridWidth: number; docOverflow: number } | null> =>
+const measureGrid = async (): Promise<{
+    columns: number;
+    expectedColumns: number;
+    gridWidth: number;
+    docOverflow: number;
+} | null> =>
     page.evaluate(() => {
         const grid = document.querySelector<HTMLElement>(".layout-root .grid");
         if (!grid) return null;
         const xs = new Set(Array.from(grid.querySelectorAll(".skill"), (s) => Math.round(s.getBoundingClientRect().x)));
+        const style = getComputedStyle(grid);
+        const minimum = Number.parseFloat(style.columnWidth);
+        const gap = Number.parseFloat(style.columnGap);
         return {
             columns: xs.size,
+            expectedColumns: Math.min(4, Math.max(1, Math.floor((grid.clientWidth + gap) / (minimum + gap)))),
             gridWidth: Math.round(grid.getBoundingClientRect().width),
             docOverflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
         };
@@ -570,10 +578,11 @@ const measureGrid = async (): Promise<{ columns: number; gridWidth: number; docO
 
 const soundGrid = await measureGrid();
 check(
-    "layout: sound slots pack four columns without overflowing the panel",
-    soundGrid !== null && soundGrid.columns === 4 && soundGrid.docOverflow === 0,
+    "layout: sound slots pack up to four columns at their measured minimum width without overflow",
+    soundGrid !== null && soundGrid.columns === soundGrid.expectedColumns && soundGrid.docOverflow === 0,
     JSON.stringify(soundGrid),
 );
+await page.screenshot({ path: shotPath("shot-cre-sounds.png"), fullPage: true });
 
 // The panel is not always this wide - a narrow window, a split editor, or (with a game open) IDS slot names
 // three times longer than "Sound 12". The block must shed columns to fit rather than run off the panel, so the
@@ -583,7 +592,10 @@ const narrowGrid = await measureGrid();
 await page.setViewportSize({ width: 1280, height: 900 });
 check(
     "layout: sound slots shed columns instead of overflowing a narrow panel",
-    narrowGrid !== null && narrowGrid.columns < 4 && narrowGrid.columns >= 1 && narrowGrid.docOverflow === 0,
+    narrowGrid !== null &&
+        narrowGrid.columns === narrowGrid.expectedColumns &&
+        narrowGrid.columns < (soundGrid?.columns ?? 0) &&
+        narrowGrid.docOverflow === 0,
     JSON.stringify(narrowGrid),
 );
 
