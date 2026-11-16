@@ -1,4 +1,5 @@
-//! Evaluated dialog content and edits, independent of any output format.
+//! Dialog content and edits, independent of any output format. State, transition and trigger content
+//! parameters preserve source expressions before evaluation; their defaults describe evaluated values.
 use crate::{DiagnosticLocation, Value};
 use oxc_syntax::number::ToJsString;
 use std::{cmp::Ordering, fmt};
@@ -41,13 +42,18 @@ pub struct EngineCall {
     pub arguments: Vec<Value>,
 }
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Predicate {
-    pub call: EngineCall,
+pub struct Predicate<C = EngineCall> {
+    pub call: C,
     pub negated: bool,
 }
 /// All groups must hold; each group contains alternatives.
-#[derive(Debug, Clone, PartialEq, Eq, Default)]
-pub struct Trigger(pub Vec<Vec<Predicate>>);
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Trigger<P = Predicate>(pub Vec<Vec<P>>);
+impl<P> Default for Trigger<P> {
+    fn default() -> Self {
+        Self(Vec::new())
+    }
+}
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Text {
     Translation {
@@ -89,25 +95,51 @@ pub enum Destination {
         late: bool,
     },
 }
-#[derive(Debug, Clone, PartialEq, Eq, Default)]
-pub struct Transition {
-    pub trigger: Trigger,
-    pub reply: Option<Text>,
-    pub actions: Vec<EngineCall>,
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Transition<T = Text, C = Trigger, A = EngineCall> {
+    pub trigger: C,
+    pub reply: Option<T>,
+    pub actions: Vec<A>,
     pub destination: Destination,
-    pub journal: Option<Text>,
-    pub solved_journal: Option<Text>,
-    pub unsolved_journal: Option<Text>,
+    pub journal: Option<T>,
+    pub solved_journal: Option<T>,
+    pub unsolved_journal: Option<T>,
     pub flags: Option<i32>,
 }
-#[derive(Debug, Clone, PartialEq, Eq, Default)]
-pub struct State {
+impl<T, C: Default, A> Default for Transition<T, C, A> {
+    fn default() -> Self {
+        Self {
+            trigger: C::default(),
+            reply: None,
+            actions: Vec::new(),
+            destination: Destination::Exit,
+            journal: None,
+            solved_journal: None,
+            unsolved_journal: None,
+            flags: None,
+        }
+    }
+}
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct State<T = Text, C = Trigger, R = Transition> {
     pub label: String,
-    pub trigger: Trigger,
+    pub trigger: C,
     pub weight: Option<i32>,
-    pub texts: Vec<Text>,
-    pub transitions: Vec<Transition>,
+    pub texts: Vec<T>,
+    pub transitions: Vec<R>,
     pub origin: Option<DiagnosticLocation>,
+}
+impl<T, C: Default, R> Default for State<T, C, R> {
+    fn default() -> Self {
+        Self {
+            label: String::new(),
+            trigger: C::default(),
+            weight: None,
+            texts: Vec::new(),
+            transitions: Vec::new(),
+            origin: None,
+        }
+    }
 }
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct Speech {

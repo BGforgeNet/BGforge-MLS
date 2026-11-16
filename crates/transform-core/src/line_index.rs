@@ -60,4 +60,11 @@ impl<'a> LineIndex<'a> {
             end: self.position(end),
         }
     }
+
+    /// Absolute UTF-16 offset for source edit anchors, using the same sparse corrections as positions.
+    pub fn utf16_offset(&self, offset: u32) -> u32 {
+        let byte = self.text.floor_char_boundary((offset as usize).min(self.text.len()));
+        let correction = self.corrections[self.corrections.partition_point(|(end, _)| *end <= byte) - 1].1;
+        (byte - correction) as u32
+    }
 }
