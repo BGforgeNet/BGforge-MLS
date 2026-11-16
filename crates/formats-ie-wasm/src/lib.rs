@@ -31,6 +31,29 @@ mod text_api;
 mod tlk_api;
 mod tra_api;
 
+thread_local! {
+    static TRANSFORMS: RefCell<transform_core::Service> = RefCell::default();
+}
+
+/// Prepares source-module graphs from a JSON array of portable transform requests. Each result is ready,
+/// pending host snapshots, or refused with source diagnostics. The caller retains its input allocation.
+///
+/// # Safety
+/// The input must be a live initialized allocation from [`alloc`].
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn transform_prepare(bytes: *const u8, len: usize) -> u32 {
+    // SAFETY: the host initialized this live allocation through alloc.
+    let bytes = unsafe { input(bytes, len) };
+    reply((|| {
+        let requests: Vec<transform_core::Request> = parse(bytes, "transform requests")?;
+        let results: Vec<_> = TRANSFORMS.with(|service| {
+            let mut service = service.borrow_mut();
+            requests.into_iter().map(|request| service.prepare(request)).collect()
+        });
+        json(&results)
+    })())
+}
+
 /// Returns the bundled Fallout palette in one IMG1 packet without creating a document.
 #[unsafe(no_mangle)]
 pub extern "C" fn image_default_palette() -> u32 {

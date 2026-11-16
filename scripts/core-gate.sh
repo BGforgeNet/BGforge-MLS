@@ -26,6 +26,9 @@ MLS_REQUIRE_BUILT_ARTIFACTS=1 pnpm test:project binary-lib core/exports
 # The Node-API addon is a cdylib whose test harness cannot link outside Node: excluded from `cargo test` only,
 # by name (with `--workspace`, a default-members exclusion would be overridden).
 cargo test --workspace --exclude core-node --locked
+cargo build -p transform-core --example prepare --locked
+pnpm exec tsc --project crates/transform-core/tsconfig.json
+pnpm test:project transform-core
 RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps --locked
 cargo deny check
 cargo machete

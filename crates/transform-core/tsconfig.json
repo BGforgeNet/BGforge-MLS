@@ -1,0 +1,10 @@
+{
+    "extends": "../../tsconfig.base.json",
+    "compilerOptions": {
+        "lib": ["es2024"],
+        "allowImportingTsExtensions": true,
+        "noEmit": true,
+        "tsBuildInfoFile": "../../tmp/S1-transform-core.tsbuildinfo"
+    },
+    "include": ["test", "vitest.config.ts"]
+}
