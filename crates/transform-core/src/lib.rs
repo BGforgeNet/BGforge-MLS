@@ -5,9 +5,12 @@
 //! evaluator. Byte ranges are half-open UTF-8; editor lines and UTF-16 columns
 //! are zero-based. CRLF is one line break. Refusal and warning locations use the same coordinates.
 
+mod condition;
 mod declarations;
 mod eval;
 mod line_index;
+mod loops;
+mod tbaf;
 mod value;
 pub use eval::{Control, evaluate, evaluate_with_control};
 pub use value::{StringReference, Value};

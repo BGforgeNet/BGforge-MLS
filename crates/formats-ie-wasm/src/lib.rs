@@ -54,6 +54,45 @@ pub unsafe extern "C" fn transform_prepare(bytes: *const u8, len: usize) -> u32 
     })())
 }
 
+/// Evaluates immutable source bindings from a JSON array, without filesystem or engine callbacks.
+///
+/// # Safety
+/// The input must be a live initialized allocation from [`alloc`].
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn transform_evaluate(bytes: *const u8, len: usize) -> u32 {
+    // SAFETY: the host initialized this live allocation through alloc.
+    let bytes = unsafe { input(bytes, len) };
+    reply((|| {
+        let requests: Vec<transform_core::EvaluationRequest> = parse(bytes, "evaluation requests")?;
+        let results: Vec<_> = requests
+            .iter()
+            .map(transform_core::EvaluationRequest::evaluate)
+            .collect();
+        json(&results)
+    })())
+}
+
+/// Compiles immutable TBAF module snapshots to BAF bytes and authored-source line origins.
+///
+/// # Safety
+/// The input must be a live initialized allocation from [`alloc`].
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn transform_tbaf(bytes: *const u8, len: usize) -> u32 {
+    // SAFETY: the host initialized this live allocation through alloc.
+    let bytes = unsafe { input(bytes, len) };
+    reply((|| {
+        let requests: Vec<transform_core::Request> = parse(bytes, "TBAF requests")?;
+        let results: Vec<_> = TRANSFORMS.with(|service| {
+            let mut service = service.borrow_mut();
+            requests
+                .into_iter()
+                .map(|request| service.transform_tbaf(request))
+                .collect()
+        });
+        json(&results)
+    })())
+}
+
 /// Returns the bundled Fallout palette in one IMG1 packet without creating a document.
 #[unsafe(no_mangle)]
 pub extern "C" fn image_default_palette() -> u32 {
