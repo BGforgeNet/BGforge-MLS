@@ -6,7 +6,10 @@
 //! are zero-based. CRLF is one line break. Refusal and warning locations use the same coordinates.
 
 mod condition;
+mod d_writer;
+pub use d_writer::write_d;
 mod declarations;
+pub mod dialog;
 mod eval;
 mod line_index;
 mod loops;

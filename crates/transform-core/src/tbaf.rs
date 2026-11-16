@@ -887,7 +887,7 @@ fn emit(request: &Request, builder: Builder, evaluator: &Evaluator<'_>) -> EvalR
     })
 }
 
-fn translation_tag(text: &str) -> Option<String> {
+pub(crate) fn translation_tag(text: &str) -> Option<String> {
     for (start, _) in text.match_indices("@tra") {
         let rest = &text[start + 4..];
         if !rest.chars().next().is_some_and(js_space) {
