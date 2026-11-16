@@ -114,6 +114,24 @@ pub unsafe extern "C" fn transform_td(bytes: *const u8, len: usize) -> u32 {
     })())
 }
 
+/// Parses raw TD buffers into source dialog views, including UTF-16 edit anchors.
+///
+/// # Safety
+/// The input must be a live initialized allocation from [`alloc`].
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn transform_td_source(bytes: *const u8, len: usize) -> u32 {
+    // SAFETY: the host initialized this live allocation through alloc.
+    let bytes = unsafe { input(bytes, len) };
+    reply((|| {
+        let sources: Vec<String> = parse(bytes, "TD source buffers")?;
+        let results: Vec<_> = sources
+            .iter()
+            .map(|source| transform_core::td_source::parse_td_source(source).dialog_data())
+            .collect();
+        json(&results)
+    })())
+}
+
 /// Returns the bundled Fallout palette in one IMG1 packet without creating a document.
 #[unsafe(no_mangle)]
 pub extern "C" fn image_default_palette() -> u32 {
