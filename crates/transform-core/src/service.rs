@@ -141,6 +141,7 @@ impl Service {
 }
 fn diagnostic(source: &Snapshot, code: &str, message: &str, span: SourceSpan) -> Diagnostic {
     Diagnostic {
+        unmapped: false,
         code: code.into(),
         message: message.into(),
         file: source.id.clone(),

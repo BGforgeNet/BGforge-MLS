@@ -100,6 +100,7 @@ fn diagnostics(source: &Snapshot, index: &LineIndex<'_>, errors: &oxc_diagnostic
                 .first()
                 .map_or((0, 0), |label| (label.offset(), label.offset() + label.len()));
             Diagnostic {
+                unmapped: false,
                 code: "syntax".into(),
                 message: error.to_string(),
                 file: source.id.clone(),
