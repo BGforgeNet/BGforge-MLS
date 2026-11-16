@@ -127,7 +127,7 @@ declare -A suite_prefixes=(
     # The front end builds the IR the ssl back end emits, and both routes share `desugar.ts`, so a
     # change under compilers/ssl reaches tssl too.
     [tssl]="compilers/tssl/ compilers/ssl/ transpilers/ shared/"
-    [transpilers]="transpilers/ shared/"
+    [transpilers]="transpilers/ shared/ server/src/td/ server/src/logger.ts server/src/lsp-connection.ts"
     [scripts]="scripts/ shared/"
     ["tssl-plugin"]="plugins/tssl-plugin/ shared/"
     ["td-plugin"]="plugins/td-plugin/ shared/"

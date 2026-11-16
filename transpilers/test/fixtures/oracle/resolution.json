@@ -1,0 +1,242 @@
+[
+    {
+        "name": "inferred type only import",
+        "entry": "main.td",
+        "files": {
+            "main.td": "import {Missing} from './missing';\ntype Value=Missing;\nUse(1);"
+        },
+        "expected": {
+            "code": "// main.td\nUse(1);\n",
+            "origins": [
+                null,
+                {
+                    "file": "/graph/main.td",
+                    "line": 2
+                }
+            ]
+        }
+    },
+    {
+        "name": "unused named import",
+        "entry": "main.td",
+        "files": {
+            "main.td": "import {Missing} from './missing';\nUse(1);"
+        },
+        "expected": {
+            "code": "// main.td\nUse(1);\n",
+            "origins": [
+                null,
+                {
+                    "file": "/graph/main.td",
+                    "line": 1
+                }
+            ]
+        }
+    },
+    {
+        "name": "declaration before source",
+        "entry": "main.td",
+        "files": {
+            "main.td": "import {N} from './lib';\nN();",
+            "lib.d.ts": "export declare function N():void;",
+            "lib.ts": "export function N(){ Other(); }"
+        },
+        "expected": {
+            "code": "// main.td\nN();\n",
+            "origins": [
+                null,
+                {
+                    "file": "/graph/main.td",
+                    "line": 1
+                }
+            ]
+        }
+    },
+    {
+        "name": "explicit tbaf and enum spelling",
+        "entry": "main.tbaf",
+        "files": {
+            "main.tbaf": "import {N} from './lib.tbaf';\nif(True()){SetGlobal(\"x\",\"GLOBAL\",N.VALUE);}",
+            "lib.tbaf": "export enum N { VALUE=0x0010 }"
+        },
+        "expected": {
+            "code": "// lib.tbaf\nvar N_VALUE = 16;\n\n// main.tbaf\nif (True()) {\n  SetGlobal(\"x\", \"GLOBAL\", N_VALUE);\n}\n",
+            "origins": [
+                null,
+                {
+                    "file": "/graph/lib.tbaf",
+                    "line": 1
+                },
+                null,
+                null,
+                {
+                    "file": "/graph/main.tbaf",
+                    "line": 1
+                },
+                {
+                    "file": "/graph/main.tbaf",
+                    "line": 1
+                },
+                {
+                    "file": "/graph/main.tbaf",
+                    "line": 1
+                }
+            ]
+        }
+    },
+    {
+        "name": "aliases reexports defaults collisions and repeats",
+        "entry": "main.td",
+        "files": {
+            "main.td": "import value, {n as left} from './a';\nimport {n as right} from './b';\nimport {again} from './bridge';\nUse(value,left,right,again);",
+            "a.ts": "export const n=1; export default 7;",
+            "b.ts": "export const n=2;",
+            "bridge.ts": "export {n as again} from './a';"
+        },
+        "expected": {
+            "code": "// a.ts\nvar n = 1;\nvar a_default = 7;\n\n// b.ts\nvar n2 = 2;\n\n// main.td\nUse(a_default, n, n2, n);\n",
+            "origins": [
+                null,
+                {
+                    "file": "/graph/a.ts",
+                    "line": 0
+                },
+                {
+                    "file": "/graph/a.ts",
+                    "line": 0
+                },
+                null,
+                null,
+                {
+                    "file": "/graph/b.ts",
+                    "line": 0
+                },
+                null,
+                null,
+                {
+                    "file": "/graph/main.td",
+                    "line": 3
+                }
+            ]
+        }
+    },
+    {
+        "name": "package exports",
+        "entry": "main.td",
+        "files": {
+            "main.td": "import {n} from 'pkg/value';\nUse(n);",
+            "node_modules/pkg/package.json": "{\"name\":\"pkg\",\"exports\":{\"./value\":\"./value.ts\"}}",
+            "node_modules/pkg/value.ts": "export const n=3;"
+        },
+        "expected": {
+            "code": "// node_modules/pkg/value.ts\nvar n = 3;\n\n// main.td\nUse(n);\n",
+            "origins": [
+                null,
+                {
+                    "file": "/graph/node_modules/pkg/value.ts",
+                    "line": 0
+                },
+                null,
+                null,
+                {
+                    "file": "/graph/main.td",
+                    "line": 1
+                }
+            ]
+        }
+    },
+    {
+        "name": "dead code and side effect order",
+        "entry": "main.td",
+        "files": {
+            "main.td": "import {n} from './lib';\nimport './effect';\nfunction orphan(){Unused();}\nUse(n);",
+            "lib.ts": "EffectA(); export const n=1; export function unused(){Unused();}",
+            "effect.ts": "EffectB();"
+        },
+        "expected": {
+            "code": "// lib.ts\nEffectA();\nvar n = 1;\n\n// effect.ts\nEffectB();\n\n// main.td\nUse(n);\n",
+            "origins": [
+                null,
+                {
+                    "file": "/graph/lib.ts",
+                    "line": 0
+                },
+                {
+                    "file": "/graph/lib.ts",
+                    "line": 0
+                },
+                null,
+                null,
+                {
+                    "file": "/graph/effect.ts",
+                    "line": 0
+                },
+                null,
+                null,
+                {
+                    "file": "/graph/main.td",
+                    "line": 3
+                }
+            ]
+        }
+    },
+    {
+        "name": "missing relative import",
+        "entry": "main.td",
+        "files": {
+            "main.td": "import {n} from './missing';\nUse(n);"
+        },
+        "expected": {
+            "refusal": "Build failed with 1 error:\nmain.td:2:16: ERROR: Could not resolve \"./missing\""
+        }
+    },
+    {
+        "name": "extensionless index",
+        "entry": "main.td",
+        "files": {
+            "main.td": "import {n} from './lib';\nUse(n);",
+            "lib/index.ts": "export const n=4;"
+        },
+        "expected": {
+            "code": "// lib/index.ts\nvar n = 4;\n\n// main.td\nUse(n);\n",
+            "origins": [
+                null,
+                {
+                    "file": "/graph/lib/index.ts",
+                    "line": 0
+                },
+                null,
+                null,
+                {
+                    "file": "/graph/main.td",
+                    "line": 1
+                }
+            ]
+        }
+    },
+    {
+        "name": "explicit ts and declaration enum",
+        "entry": "main.td",
+        "files": {
+            "main.td": "import {n} from './lib.ts';\nimport {Mode} from './engine';\nUse(n,Mode.VALUE);",
+            "lib.ts": "export const n=1;",
+            "engine.d.ts": "export declare enum Mode { VALUE=1 }"
+        },
+        "expected": {
+            "code": "// lib.ts\nvar n = 1;\n\n// main.td\nUse(n, VALUE);\n",
+            "origins": [
+                null,
+                {
+                    "file": "/graph/lib.ts",
+                    "line": 0
+                },
+                null,
+                null,
+                {
+                    "file": "/graph/main.td",
+                    "line": 2
+                }
+            ]
+        }
+    }
+]

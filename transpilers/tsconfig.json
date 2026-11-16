@@ -9,7 +9,10 @@
         // the repo, not this directory. Inert under `noEmit`, but TS 6.0 defaults `rootDir` to the
         // config's own directory and then rejects those files (TS6059).
         "rootDir": "..",
-        "tsBuildInfoFile": "../tmp/transpilers-lib.tsbuildinfo"
+        "tsBuildInfoFile": "../tmp/transpilers-lib.tsbuildinfo",
+        "paths": {
+            "@bgforge/transpile/internal": ["./src/internal.ts"]
+        }
     },
     "include": ["src", "test", "common", "tbaf", "td"]
 }

@@ -45,14 +45,15 @@ The index of every document in the repo. Start here.
 
 ## Libraries and packages
 
-| Document                                                         | Contents                                                                     |
-| ---------------------------------------------------------------- | ---------------------------------------------------------------------------- |
-| [../server/README.md](../server/README.md)                       | The server as a published npm package                                        |
-| [../binary/README.md](../binary/README.md)                       | Binary library and the `fgbin` CLI (Fallout PRO/MAP, IE ITM/SPL/EFF/CRE/DLG) |
-| [../crates/fgimg-cli/README.md](../crates/fgimg-cli/README.md)   | Native image CLI and animation interchange commands                          |
-| [../format/README.md](../format/README.md)                       | Formatter library and the `fgfmt` CLI                                        |
-| [../crates/image-core/README.md](../crates/image-core/README.md) | Image core and host adapters: conversions, PNG/APNG import/export            |
-| [../crates/image-ie/README.md](../crates/image-ie/README.md)     | IE images and animation sets: declarations, file layout, cycle bands, facets |
+| Document                                                                 | Contents                                                                     |
+| ------------------------------------------------------------------------ | ---------------------------------------------------------------------------- |
+| [../server/README.md](../server/README.md)                               | The server as a published npm package                                        |
+| [../binary/README.md](../binary/README.md)                               | Binary library and the `fgbin` CLI (Fallout PRO/MAP, IE ITM/SPL/EFF/CRE/DLG) |
+| [../crates/fgimg-cli/README.md](../crates/fgimg-cli/README.md)           | Native image CLI and animation interchange commands                          |
+| [../format/README.md](../format/README.md)                               | Formatter library and the `fgfmt` CLI                                        |
+| [../crates/image-core/README.md](../crates/image-core/README.md)         | Image core and host adapters: conversions, PNG/APNG import/export            |
+| [../crates/image-ie/README.md](../crates/image-ie/README.md)             | IE images and animation sets: declarations, file layout, cycle bands, facets |
+| [../crates/transform-core/README.md](../crates/transform-core/README.md) | Portable TypeScript parsing and asynchronous module snapshots                |
 
 ## Test harnesses
 
@@ -63,6 +64,7 @@ The index of every document in the repo. Start here.
 | [../crates/image-core/tests/fixtures/README.md](../crates/image-core/tests/fixtures/README.md)           | Independent PNG wire vector                          |
 | [../crates/image-fallout/tests/fixtures/README.md](../crates/image-fallout/tests/fixtures/README.md)     | Independent Fallout image wire vectors               |
 | [../crates/image-ie/tests/fixtures/README.md](../crates/image-ie/tests/fixtures/README.md)               | Independent BAM, BAMC and BMP wire vectors           |
+| [../transpilers/test/fixtures/oracle/README.md](../transpilers/test/fixtures/oracle/README.md)           | Frozen TD/TBAF sources, results and module behavior  |
 | [../client/src/dialog-editor/test/harness/README.md](../client/src/dialog-editor/test/harness/README.md) | Dialog-editor webview harness                        |
 
 ## Data, grammars, and assets
