@@ -8,8 +8,10 @@
 import { defineConfig } from "vitest/config";
 import path from "path";
 import { coverageConfig } from "../../scripts/utils/src/vitest-coverage-config.ts";
+import { runtimeDefines } from "./runtime-assets.mts";
 
 export default defineConfig({
+    define: runtimeDefines(),
     test: {
         name: "td-plugin",
         // Absolute so discovery works both from this dir and from the repo root
