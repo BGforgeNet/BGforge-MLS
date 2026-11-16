@@ -90,6 +90,19 @@ beforeAll(async () => {
 });
 
 describe("portable transform parsing", () => {
+    it("preserves indexed coordinates for a large generated source in native and wasm", () => {
+        const source = Array.from({ length: 5000 }, (_, i) => `const v${i} = '\u{1F600}';\r\n`).join("");
+        const inputs = [request("/src/large.td", source)];
+        const result = native(inputs);
+        expect(wasm(inputs)).toEqual(result);
+        const first = result[0];
+        if (!first || first.status !== "ready") throw new Error("Generated source was refused");
+        expect(first.modules[0]?.statements.at(-1)?.start).toEqual({
+            byte: new TextEncoder().encode(source.slice(0, source.lastIndexOf("const"))).length,
+            line: 4999,
+            column: 0,
+        });
+    });
     it("matches native and wasm on every frozen entry and compares original statement spans", async () => {
         const inputs = [
             ...oracle.syntax.map((item) => request(item.file, item.source)),

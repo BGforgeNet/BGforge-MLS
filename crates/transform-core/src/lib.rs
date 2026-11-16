@@ -5,8 +5,10 @@
 //! supply executable callbacks to the parser. Byte ranges are half-open UTF-8; editor lines and UTF-16 columns
 //! are zero-based. CRLF is one line break. Refusal and warning locations use the same coordinates.
 
+mod line_index;
 mod parse;
 mod service;
+pub use line_index::LineIndex;
 pub use parse::parse;
 use serde::{Deserialize, Serialize};
 pub use service::Service;
@@ -53,39 +55,9 @@ pub struct SourceSpan {
     pub end: Position,
 }
 impl SourceSpan {
+    /// Converts an isolated range. Use one `LineIndex` for repeated ranges in the same snapshot.
     pub fn at(text: &str, start: u32, end: u32) -> Self {
-        fn position(text: &str, offset: u32) -> Position {
-            let end = (offset as usize).min(text.len());
-            let end = text.floor_char_boundary(end);
-            let mut line = 0;
-            let mut column = 0;
-            let mut chars = text[..end].chars().peekable();
-            while let Some(ch) = chars.next() {
-                match ch {
-                    '\r' => {
-                        if chars.peek() == Some(&'\n') {
-                            chars.next();
-                        }
-                        line += 1;
-                        column = 0;
-                    }
-                    '\n' | '\u{2028}' | '\u{2029}' => {
-                        line += 1;
-                        column = 0;
-                    }
-                    _ => column += ch.len_utf16() as u32,
-                }
-            }
-            Position {
-                byte: end as u32,
-                line,
-                column,
-            }
-        }
-        Self {
-            start: position(text, start),
-            end: position(text, end),
-        }
+        LineIndex::new(text).span(start, end)
     }
 }
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

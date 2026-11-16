@@ -1,6 +1,56 @@
 use serde_json::{Value, json};
 use transform_core::Service;
 
+#[test]
+fn indexed_positions_preserve_prefix_boundaries_and_utf16_columns() {
+    let text = "a\u{1f600}\r\n\u{e9}\u{2028}z\u{2029}\rx\n";
+    let index = transform_core::LineIndex::new(text);
+    for (byte, line, column) in [
+        (0, 0, 0),
+        (1, 0, 1),
+        (5, 0, 3),
+        (6, 1, 0),
+        (7, 1, 0),
+        (9, 1, 1),
+        (12, 2, 0),
+        (13, 2, 1),
+        (16, 3, 0),
+        (17, 4, 0),
+        (18, 4, 1),
+        (19, 5, 0),
+    ] {
+        assert_eq!(index.position(byte), transform_core::Position { byte, line, column });
+    }
+    assert_eq!(index.position(3), index.position(1));
+    assert_eq!(index.position(u32::MAX), index.position(19));
+    let long = "\u{1f600}".repeat(100_000);
+    let index = transform_core::LineIndex::new(&long);
+    for column in 0..100_000 {
+        assert_eq!(index.position(column * 4).column, column * 2);
+    }
+}
+
+#[test]
+fn large_generated_source_keeps_every_statement_coordinate() {
+    use std::fmt::Write;
+    let mut source = String::new();
+    let mut starts = Vec::new();
+    for line in 0..100_000 {
+        starts.push(source.len());
+        writeln!(source, "const v{line} = '\u{1f600}';\r").unwrap();
+    }
+    let result = run(&mut Service::default(), request(&source));
+    assert_eq!(result["status"], "ready");
+    let spans = result["modules"][0]["statements"].as_array().unwrap();
+    assert_eq!(spans.len(), starts.len());
+    for (line, (span, byte)) in spans.iter().zip(starts).enumerate() {
+        assert_eq!(span["start"]["line"], line);
+        assert_eq!(span["start"]["column"], 0);
+        assert_eq!(span["start"]["byte"], byte);
+        assert_eq!(span["end"]["column"], 15 + line.to_string().len());
+    }
+}
+
 fn request(source: &str) -> Value {
     json!({"entry":{"id":"/src/main.td","revision":"buffer","text":source},"modules":[],"resolutions":[],"translation":{"policy":"source"}})
 }

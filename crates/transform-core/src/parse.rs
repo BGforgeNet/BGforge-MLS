@@ -1,4 +1,4 @@
-use crate::{Diagnostic, Import, ParsedModule, Snapshot, SourceSpan};
+use crate::{Diagnostic, Import, LineIndex, ParsedModule, Snapshot};
 use oxc_allocator::Allocator;
 use oxc_parser::Parser;
 use oxc_semantic::SemanticBuilder;
@@ -9,18 +9,19 @@ use oxc_span::{GetSpan, SourceType};
 /// # Errors
 /// Returns authored-source locations for malformed or semantically invalid syntax.
 pub fn parse(source: &Snapshot) -> Result<ParsedModule, Vec<Diagnostic>> {
+    let index = LineIndex::new(&source.text);
     let allocator = Allocator::default();
     let declarations = source.id.ends_with(".d.ts");
     let source_type = SourceType::ts().with_typescript_definition(declarations);
     let parsed = Parser::new(&allocator, &source.text, source_type).parse();
     if !parsed.diagnostics.is_empty() {
-        return Err(diagnostics(source, &parsed.diagnostics));
+        return Err(diagnostics(source, &index, &parsed.diagnostics));
     }
     let semantic = SemanticBuilder::new()
         .with_check_syntax_error(true)
         .build(&parsed.program);
     if !semantic.diagnostics.is_empty() {
-        return Err(diagnostics(source, &semantic.diagnostics));
+        return Err(diagnostics(source, &index, &semantic.diagnostics));
     }
     let mut imports = Vec::new();
     for (specifier, requests) in &parsed.module_record.requested_modules {
@@ -59,7 +60,7 @@ pub fn parse(source: &Snapshot) -> Result<ParsedModule, Vec<Diagnostic>> {
             if !request.is_type && !only_types {
                 imports.push(Import {
                     specifier: specifier.to_string(),
-                    span: SourceSpan::at(&source.text, request.span.start, request.span.end),
+                    span: index.span(request.span.start, request.span.end),
                 });
             }
         }
@@ -71,7 +72,7 @@ pub fn parse(source: &Snapshot) -> Result<ParsedModule, Vec<Diagnostic>> {
         .iter()
         .map(|statement| {
             let span = statement.span();
-            SourceSpan::at(&source.text, span.start, span.end)
+            index.span(span.start, span.end)
         })
         .collect();
     statements.extend(
@@ -79,7 +80,7 @@ pub fn parse(source: &Snapshot) -> Result<ParsedModule, Vec<Diagnostic>> {
             .program
             .directives
             .iter()
-            .map(|directive| SourceSpan::at(&source.text, directive.span.start, directive.span.end)),
+            .map(|directive| index.span(directive.span.start, directive.span.end)),
     );
     statements.sort_by_key(|span| span.start.byte);
     Ok(ParsedModule {
@@ -90,7 +91,7 @@ pub fn parse(source: &Snapshot) -> Result<ParsedModule, Vec<Diagnostic>> {
     })
 }
 
-fn diagnostics(source: &Snapshot, errors: &oxc_diagnostics::Diagnostics) -> Vec<Diagnostic> {
+fn diagnostics(source: &Snapshot, index: &LineIndex<'_>, errors: &oxc_diagnostics::Diagnostics) -> Vec<Diagnostic> {
     errors
         .iter()
         .map(|error| {
@@ -102,7 +103,7 @@ fn diagnostics(source: &Snapshot, errors: &oxc_diagnostics::Diagnostics) -> Vec<
                 code: "syntax".into(),
                 message: error.to_string(),
                 file: source.id.clone(),
-                span: SourceSpan::at(&source.text, start, end),
+                span: index.span(start, end),
             }
         })
         .collect()
