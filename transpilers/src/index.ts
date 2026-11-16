@@ -1,8 +1,8 @@
 /**
  * @bgforge/transpile - public API.
  *
- * Wraps the transpilers in this package's common, tbaf and td directories, whose own modules stay
- * internal; the in-repo plumbing consumers reach is internal.ts.
+ * TD and TBAF use core adapters. The TypeScript comparison implementations stay internal;
+ * the in-repo plumbing consumers reach is internal.ts.
  *
  * TSSL is NOT here. It moved to `compilers/tssl` and ships as `@bgforge/tssl` with its own `tssl` bin,
  * because it is a compiler now rather than a transpiler: its default output is INT bytecode and the SSL
@@ -11,8 +11,8 @@
 
 import { EXT_TBAF, EXT_TD } from "../common/extensions";
 import { UnknownTranspileExtensionError } from "../common/output-path";
-import { transpile as tbafImpl } from "../tbaf/src/index";
-import { transpile as tdImpl, type TDWarning } from "../td/src/index";
+import { tbaf as tbafImpl, td as tdImpl } from "./core-node";
+import type { TDWarning } from "../td/src/types";
 
 // Public because a failure's source location is part of what a caller gets back: a consumer placing
 // diagnostics needs to narrow to this to read the location, and every transpiler throws it.
@@ -28,7 +28,7 @@ export const td = tdImpl;
  * errors in an editor needs this to put them where the author can act on them. TD has no sibling here
  * because its `td` already returns a result object - it carries warnings - and the map rides along on it.
  */
-export { transpileWithSourceMap as tbafWithSourceMap } from "../tbaf/src/index";
+export { tbafWithSourceMap } from "./core-node";
 
 /** Where a generated line came from: an absolute path, and a 0-based line in it. */
 export type { SourcePosition } from "../common/line-map";
@@ -41,8 +41,8 @@ export type TranspileResult =
     | { kind: "tbaf"; output: string }
     | { kind: "td"; output: string; warnings: ReadonlyArray<Pick<TDWarning, "line" | "message">> };
 
-// Defined in common/output-path so a consumer needing only the output path can reach it without this
-// barrel, which imports both transpilers and so carries ts-morph. Re-exported: the public API is unchanged.
+// Defined in common/output-path so a consumer needing only the output path can reach it without
+// loading the transform adapters. Re-exported: the public API is unchanged.
 export { outputPathFor, UnknownTranspileExtensionError } from "../common/output-path";
 
 /**

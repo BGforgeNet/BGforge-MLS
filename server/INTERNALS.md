@@ -47,7 +47,7 @@ at rather than restates.
         +--> weidu-tra  fallout-msg  fallout-scripts-lst          format-only providers
         |    aliases: weidu-slb, weidu-ssl -> weidu-baf
         |
-        +--> worker threads: ts-morph (TSSL compile; TD/TBAF transpile; TD/TSSL dialog parse), SSL compile
+        +--> worker threads: core (TD/TBAF transform; TD source parse), ts-morph (TSSL compile/parse), SSL compile
 ```
 
 The registered set and the aliases are in `src/handlers/initialize.ts`.
@@ -79,7 +79,7 @@ Directory level only; each module's header says what it does.
 | `src/compile.ts`, `src/weidu-compile.ts`, `src/sslc/`                            | Compile dispatch, the WeiDU bridge, the WebAssembly `sslc` bridge                                                                                                                         |
 | `src/diagnostics.ts`, `src/diagnostic-store.ts`, `src/tree-sitter-validation.ts` | Compiler diagnostics, the per-source store, the syntax pass                                                                                                                               |
 | `src/worker/`, `src/transpile/`, `src/tssl/`                                     | Worker plumbing; the transpile worker client; the TSSL compiler client and its dialog parser                                                                                              |
-| `src/td/`                                                                        | The TD dialog source parser (ts-morph)                                                                                                                                                    |
+| `src/td/`                                                                        | The retained TypeScript TD source parser used by comparison tests                                                                                                                         |
 | `src/translation.ts`, `src/translation/`                                         | The translation service facade and its loader, features and write-back modules                                                                                                            |
 | `src/ie-resources/`                                                              | Configured game install, strref sites and strref hovers/hints                                                                                                                             |
 | `src/dialog.ts`                                                                  | The SSL dialog parser for the dialog editor                                                                                                                                               |
@@ -247,7 +247,9 @@ requests, bound each request, fail in-flight work when the thread dies.
 - **ts-morph worker** (`src/worker/ts-morph-worker.ts`) - one bundle, two instances, so a dialog parse never
   queues behind a TSSL compile. The TSSL compiler instance (`src/tssl/compile-worker-client.ts`) holds the
   ts-morph project between compiles. The transpile instance (`src/transpile/transpile-worker-client.ts`) runs the
-  TD and TBAF transpilers and the TD and TSSL dialog parses. The compiler instance starts on the first open of a
+  TD and TBAF core transforms, core TD source parsing and the TSSL dialog parser. TD source parsing reads the
+  original buffer and retains UTF-16 edit ranges. The host writes generated outputs, relocates diagnostics and
+  optionally invokes WeiDU; a game installation is not needed for TD-to-D. The compiler instance starts on the first open of a
   `.tssl`, the transpile instance on the first open of a `.tbaf` or `.td` (`prewarmWorkerFor()` in
   `src/handlers/document-lifecycle.ts`) or else on its first request, such as a TSSL dialog parse; both stop at
   shutdown.

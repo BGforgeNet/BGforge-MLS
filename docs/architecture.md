@@ -83,7 +83,7 @@ Synchronous CPU-heavy work runs off the main threads:
 | `client/src/binary-editor/worker.ts`                   | `client/src/binary-editor/worker-pool.ts`    | Editing one open binary file; ITM, SPL, EFF and CRE on the Rust core |
 | `client/src/gallery/worker.ts`                         | `client/src/gallery/panel.ts`                | Archive reads, decodes and thumbnails                                |
 | ELK layout worker (blob URL, in the webview)           | `client/src/dialog-editor/webview/layout.ts` | Dialog graph layout                                                  |
-| `server/src/worker/ts-morph-worker.ts` (two instances) | `server/src/worker/worker-client.ts`         | TSSL compile; TD/TBAF transpile; TD/TSSL dialog parse                |
+| `server/src/worker/ts-morph-worker.ts` (two instances) | `server/src/worker/worker-client.ts`         | TSSL compile/parse; core TD/TBAF transforms and TD source parse      |
 | `server/src/fallout-ssl/compile-worker.ts`             | `server/src/worker/worker-client.ts`         | The extension's own SSL compiler                                     |
 | `compilers/ssl/src/cli-worker.ts` (a pool)             | `compilers/ssl/src/cli-pool.ts`              | `ssl` CLI compiles, one input per worker                             |
 
@@ -245,8 +245,8 @@ load time.
 
 The dialog editor's server-side parses live in the server rather than a compiler or transpiler package: the SSL and
 D parses (`server/src/dialog.ts`, `server/src/weidu-d/dialog.ts`) run on the server's tree-sitter parsers, and the
-TD and TSSL parses (`server/src/td/dialog-source.ts`, `server/src/tssl/dialog-source.ts`) on ts-morph in the
-transpile worker.
+TD source parse uses the core's original-buffer model in the transpile worker, while TSSL source parse
+(`server/src/tssl/dialog-source.ts`) keeps ts-morph. The TypeScript TD source parser remains for comparisons.
 
 ## CLI Tools
 

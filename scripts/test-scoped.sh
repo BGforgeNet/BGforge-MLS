@@ -111,7 +111,7 @@ declare -A suite_cmd=(
 # A suite's prefixes cover every tree its tests import (scripts/utils/test/test-scoped-reach.test.ts checks it):
 # the server's tests drive the formatters, transpilers and compilers it serves, so a change there reaches it.
 declare -A suite_prefixes=(
-    [server]="server/ shared/ format/ transpilers/ compilers/bcs/ compilers/ssl/ binary/ binary-editor/ client/src/dialog-editor/ scripts/utils/"
+    [server]="server/ shared/ format/ transpilers/ compilers/bcs/ compilers/ssl/ binary/ binary-editor/ client/src/dialog-editor/ scripts/utils/ crates/transform-core/"
     # The set model is built on the image library's own animation model, so a change to either reaches it.
     [animation]="binary-editor/ binary/ shared/"
     [binary]="binary/ shared/ scripts/utils/"
@@ -126,8 +126,8 @@ declare -A suite_prefixes=(
     [ssl]="compilers/ssl/ shared/"
     # The front end builds the IR the ssl back end emits, and both routes share `desugar.ts`, so a
     # change under compilers/ssl reaches tssl too.
-    [tssl]="compilers/tssl/ compilers/ssl/ transpilers/ shared/"
-    [transpilers]="transpilers/ shared/ server/src/td/ server/src/logger.ts server/src/lsp-connection.ts"
+    [tssl]="compilers/tssl/ compilers/ssl/ transpilers/ shared/ binary/wasm/ crates/transform-core/"
+    [transpilers]="transpilers/ shared/ server/src/td/ server/src/logger.ts server/src/lsp-connection.ts binary/wasm/ crates/transform-core/"
     [scripts]="scripts/ shared/"
     ["tssl-plugin"]="plugins/tssl-plugin/ shared/"
     ["td-plugin"]="plugins/td-plugin/ shared/"

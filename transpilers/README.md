@@ -39,7 +39,9 @@ const baf = await tbaf("script.tbaf", sourceText);
 const dResult = await td("dialog.td", sourceText);
 ```
 
-The named exports are direct re-exports of each transpiler's underlying function - no wrapping.
+The named exports use the Rust core through WebAssembly under Node. They keep asynchronous results,
+load imported source snapshots from disk, and leave output writes to the caller. The supplied entry
+text takes precedence over its saved file.
 
 ### Map generated lines back to the source
 
@@ -133,8 +135,11 @@ This section describes the repository source, not the published package.
 - **Shared pipeline** (`transpilers/common/transpiler-pipeline.ts`): `createTranspiler()` handles extension
   validation and `@tra` tag extraction, and never writes to stdout. TBAF, TD and the TSSL compiler all build on it;
   only the TSSL compiler's `compile()` uses its file-writing variant.
-- **Shared bundler** (`transpilers/common/bundle.ts`): used by TBAF and TD. TSSL resolves imports through the
-  TypeScript checker instead (`compilers/tssl/src/program-model.ts`).
+- **Core adapters** (`src/core-node.ts`): public TD/TBAF functions load immutable module snapshots and return
+  core output, warnings and line provenance. The portable transport is under `crates/transform-core`.
+- **Comparison implementations** (`tbaf/src/`, `td/src/`, `common/bundle.ts`): the TypeScript implementations
+  remain available to differential tests. TSSL resolves imports through the TypeScript checker instead
+  (`compilers/tssl/src/program-model.ts`).
 - **Per-language IR**: TBAF has a structured IR with condition algebra (boolean conditions to CNF for BAF `OR`
   groups); TD has state and transition resolution, method-chain parsing and orphan detection.
 

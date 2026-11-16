@@ -11,6 +11,7 @@
         "rootDir": "..",
         "tsBuildInfoFile": "../tmp/transpilers-lib.tsbuildinfo",
         "paths": {
+            "@bgforge/shared/*": ["../shared/*"],
             "@bgforge/transpile/internal": ["./src/internal.ts"]
         }
     },

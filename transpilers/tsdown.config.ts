@@ -6,7 +6,7 @@ export default defineConfig({
     // Only the library entry's .d.ts is part of the published contract; the CLI is a bin, not an imported module.
     // internal.ts ships no .d.ts: getSharedProject returns a ts-morph Project, so its declarations would inline
     // ts-morph's whole type surface.
-    dts: { entry: "src/index.ts" },
+    dts: { entry: "src/index.ts", eager: true },
     // Package lint (publint, are-the-types-wrong) runs only under CI, where the publish path is exercised.
     publint: "ci-only",
     attw: "ci-only",

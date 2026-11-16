@@ -40,11 +40,11 @@ afterAll(() => {
 
 describe("@bgforge/transpile public API", () => {
     describe("named exports", () => {
-        it("tbaf re-export is referentially equal to the internal export", () => {
-            expect(tbaf).toBe(tbafDirect);
+        it("tbaf uses the core adapter while the comparison implementation stays available", () => {
+            expect(tbaf).not.toBe(tbafDirect);
         });
-        it("td re-export is referentially equal to the internal export", () => {
-            expect(td).toBe(tdDirect);
+        it("td uses the core adapter while the comparison implementation stays available", () => {
+            expect(td).not.toBe(tdDirect);
         });
     });
 
