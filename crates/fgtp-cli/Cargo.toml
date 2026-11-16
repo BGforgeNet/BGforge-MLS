@@ -1,0 +1,17 @@
+[package]
+name = "fgtp-cli"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "fgtp"
+path = "src/main.rs"
+
+[dependencies]
+transform-core = { path = "../transform-core" }
+serde_json = { version = "=1.0.154", features = ["preserve_order"] }
+
+[lints]
+workspace = true

@@ -50,6 +50,7 @@ The index of every document in the repo. Start here.
 | [../server/README.md](../server/README.md)                               | The server as a published npm package                                        |
 | [../binary/README.md](../binary/README.md)                               | Binary library and the `fgbin` CLI (Fallout PRO/MAP, IE ITM/SPL/EFF/CRE/DLG) |
 | [../crates/fgimg-cli/README.md](../crates/fgimg-cli/README.md)           | Native image CLI and animation interchange commands                          |
+| [../crates/fgtp-cli/README.md](../crates/fgtp-cli/README.md)             | Native TD/TBAF transpiler and its core-only language checks                     |
 | [../format/README.md](../format/README.md)                               | Formatter library and the `fgfmt` CLI                                        |
 | [../crates/image-core/README.md](../crates/image-core/README.md)         | Image core and host adapters: conversions, PNG/APNG import/export            |
 | [../crates/image-ie/README.md](../crates/image-ie/README.md)             | IE images and animation sets: declarations, file layout, cycle bands, facets |

@@ -115,6 +115,18 @@ a compiler rather than a transpiler: its default output is Fallout INT bytecode 
 and emitting the readable `.ssl` is one option of it (`tssl --ssl`). See
 [CHANGELOG](./CHANGELOG.md) 0.3.0 for the migration.
 
+### Native `fgtp`
+
+Build the native command with `cargo build --release -p fgtp-cli`. It uses the same core for TD and TBAF
+and needs no Node, game installation or WeiDU. It supports stdout, `--save`, `--check`, recursive directories,
+quiet output, parallel jobs and exclusion lists with the same output extensions. Failures and stale checks
+exit 1; successful runs exit 0. Warnings and failures go to stderr. A closed output pipe does not interrupt
+file writes.
+
+The native command checks TD/TBAF's own rules only. It does not run a full TypeScript type check.
+Use the npm command when that check is required; its default remains unchanged. Native `--no-typecheck`
+is accepted for command compatibility and does not disable the core's language checks.
+
 ## Per-language transpiler guides
 
 - [TBAF](./tbaf/docs/) - TypeScript to Infinity Engine BAF

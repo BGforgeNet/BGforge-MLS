@@ -25,3 +25,8 @@ checks:
 - `tssl` ([`@bgforge/tssl`](../../compilers/tssl/README.md)) and `fgtp`
   ([`@bgforge/transpile`](../../transpilers/README.md)): compile TSSL and transpile TD and TBAF; `--check` exits 1 if
   an output is out of date.
+
+The npm `fgtp` command runs a full TypeScript type check by default. The native `fgtp` command uses the
+same TD/TBAF core and checks its language rules without Node; it does not run the TypeScript type check.
+Both can generate D or BAF without a game installation or WeiDU. See the
+[transpiler guide](../../transpilers/README.md#native-fgtp).
