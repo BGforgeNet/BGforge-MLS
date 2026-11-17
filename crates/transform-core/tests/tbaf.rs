@@ -3,6 +3,27 @@ use std::collections::BTreeMap;
 use transform_core::{Request, Service, TransformResult};
 
 #[test]
+fn long_trigger_chains_do_not_consume_helper_recursion_depth() {
+    for operator in ["||", "&&"] {
+        let condition = (0..256)
+            .map(|i| format!("HaveSpell({i})"))
+            .collect::<Vec<_>>()
+            .join(operator);
+        let input = serde_json::from_value(json!({
+            "entry":{"id":"/src/main.tbaf","revision":"1","text":format!("function spells() {{ return {condition}; }} if (spells()) {{ Attack(1); }}")},
+            "modules":[],"resolutions":[],"translation":{"policy":"source"}
+        })).unwrap();
+        let result = Service::default().transform_tbaf(input);
+        let TransformResult::Success { artifacts, .. } = result else {
+            panic!("{result:?}")
+        };
+        let output = String::from_utf8(artifacts[0].bytes.clone()).unwrap();
+        assert_eq!(output.matches("HaveSpell(").count(), 256);
+        assert!(output.find("HaveSpell(0)").unwrap() < output.find("HaveSpell(255)").unwrap());
+    }
+}
+
+#[test]
 fn cancellation_bounds_statement_expansion() {
     let request = || {
         serde_json::from_value(json!({"entry":{"id":"/src/main.tbaf","revision":"1","text":"if (True()) { for (let i = 0; i < 1000; i++) { Attack(i); } }"},"modules":[],"resolutions":[],"translation":{"policy":"source"}})).unwrap()

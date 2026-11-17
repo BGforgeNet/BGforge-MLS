@@ -155,12 +155,24 @@ impl<'a> Evaluator<'a> {
         if let Expression::LogicalExpression(logical) = node
             && matches!(logical.operator, LogicalOperator::And | LogicalOperator::Or)
         {
-            let left = self.condition(&logical.left, scope)?;
-            let right = self.condition(&logical.right, scope)?;
+            // Flat authored chains do not add helper recursion. Preserve their operand order.
+            let mut pending = vec![&logical.right, &logical.left];
+            let mut items = Vec::new();
+            while let Some(expression) = pending.pop() {
+                self.tick(self.site(scope, expression.span()))?;
+                if let Expression::LogicalExpression(next) = unwrap(expression)
+                    && next.operator == logical.operator
+                {
+                    pending.push(&next.right);
+                    pending.push(&next.left);
+                } else {
+                    items.push(self.condition(expression, scope)?);
+                }
+            }
             return Ok(if logical.operator == LogicalOperator::And {
-                Condition::all(vec![left, right])
+                Condition::all(items)
             } else {
-                Condition::any(vec![left, right])
+                Condition::any(items)
             });
         }
         if let Some(call) = call_expression(node)

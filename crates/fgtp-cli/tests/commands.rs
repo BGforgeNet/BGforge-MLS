@@ -286,3 +286,22 @@ fn readonly_outputs_and_full_output_stream_fail() {
         assert_eq!(status.code(), Some(1));
     }
 }
+
+#[test]
+fn dotted_module_basenames_append_source_suffixes_and_prefer_declarations() {
+    let s = Scratch::new();
+    s.source("lib.part.ts", "export const ID = 4;");
+    s.source("engine.ids.d.ts", "export declare function See(): boolean;");
+    s.source("engine.ids.ts", "export function See(){return false;}");
+    s.source("actions.d.ts", "export declare function Probe(n: number): void;");
+    s.source(
+        "main.td",
+        "import {ID} from './lib.part'; function s(){say(tra(ID));exit();} begin('D',[s]);",
+    );
+    s.source("main.tbaf", "import {ID} from './lib.part'; import {See} from './engine.ids'; import {Probe} from './actions.d'; if(See()){Probe(ID);}");
+    for (entry, expected) in [("main.td", "SAY @4"), ("main.tbaf", "Probe(4)")] {
+        let result = s.run(&[entry]);
+        assert!(result.status.success(), "{}", String::from_utf8_lossy(&result.stderr));
+        assert!(String::from_utf8(result.stdout).unwrap().contains(expected));
+    }
+}

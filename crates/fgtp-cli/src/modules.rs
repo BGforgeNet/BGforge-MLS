@@ -21,12 +21,27 @@ fn read(path: &Path) -> Result<Option<String>> {
         Err(error) => Err(format!("{}: {error}", path.display()).into()),
     }
 }
+fn append_suffix(base: &Path, suffix: &str) -> PathBuf {
+    let mut name = base.as_os_str().to_os_string();
+    name.push(suffix);
+    PathBuf::from(name)
+}
+fn probes_source_suffixes(path: &Path) -> bool {
+    path.extension()
+        .and_then(|extension| extension.to_str())
+        .is_none_or(|extension| {
+            !matches!(
+                extension.to_ascii_lowercase().as_str(),
+                "ts" | "tsx" | "js" | "jsx" | "mts" | "cts" | "mjs" | "cjs" | "td" | "tbaf"
+            )
+        })
+}
 fn snapshot(base: &Path, extensionless: bool, relative: bool) -> Result<Option<Snapshot>> {
     let candidates = if extensionless {
         let mut candidates = if relative {
             vec![
-                PathBuf::from(format!("{}.d.ts", base.display())),
-                base.with_extension("ts"),
+                append_suffix(base, ".d.ts"),
+                append_suffix(base, ".ts"),
                 base.join("index.ts"),
             ]
         } else {
@@ -34,10 +49,10 @@ fn snapshot(base: &Path, extensionless: bool, relative: bool) -> Result<Option<S
         };
         candidates.extend([
             base.to_path_buf(),
-            base.with_extension("tsx"),
-            base.with_extension("ts"),
-            base.with_extension("jsx"),
-            base.with_extension("js"),
+            append_suffix(base, ".tsx"),
+            append_suffix(base, ".ts"),
+            append_suffix(base, ".jsx"),
+            append_suffix(base, ".js"),
             base.join("index.ts"),
             base.join("index.js"),
         ]);
@@ -102,7 +117,7 @@ fn load(importer: &str, specifier: &str) -> Result<Option<Snapshot>> {
     if specifier.starts_with('.') || Path::new(specifier).is_absolute() {
         return snapshot(
             &directory.join(specifier),
-            Path::new(specifier).extension().is_none(),
+            probes_source_suffixes(Path::new(specifier)),
             true,
         );
     }
@@ -133,7 +148,7 @@ fn load(importer: &str, specifier: &str) -> Result<Option<Snapshot>> {
                 Some("index".into())
             };
             return match target {
-                Some(target) => snapshot(&root.join(&target), Path::new(&target).extension().is_none(), false),
+                Some(target) => snapshot(&root.join(&target), probes_source_suffixes(Path::new(&target)), false),
                 None => Ok(None),
             };
         }

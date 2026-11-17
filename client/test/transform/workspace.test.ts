@@ -108,3 +108,25 @@ it("shares a stored snapshot between concurrent import resolutions", async () =>
     ]);
     expect(snapshots[0]).toEqual(snapshots[1]);
 });
+
+it("probes dotted source basenames with declaration precedence", async () => {
+    const snapshots = new Map([
+        ["mod://workspace/lib.part.ts", "export const ID = 4;"],
+        ["mod://workspace/engine.ids.d.ts", "export declare function See(): boolean;"],
+        ["mod://workspace/engine.ids.ts", "export function See(){return false;}"],
+        ["mod://workspace/actions.d.ts", "export declare function Probe(n: number): void;"],
+    ]);
+    const workspace = createWorkspaceFileSystem({
+        readFile: async (uri) => snapshots.get(uri),
+        openDocuments: () => [],
+    });
+    expect(await workspace.load("mod://workspace/main.tbaf", "./lib.part")).toMatchObject({
+        id: "mod://workspace/lib.part.ts",
+    });
+    expect(await workspace.load("mod://workspace/main.tbaf", "./engine.ids")).toMatchObject({
+        id: "mod://workspace/engine.ids.d.ts",
+    });
+    expect(await workspace.load("mod://workspace/main.tbaf", "./actions.d")).toMatchObject({
+        id: "mod://workspace/actions.d.ts",
+    });
+});

@@ -80,6 +80,10 @@ async function fileSnapshot(base: string, extensionless: boolean, relative = tru
     return null;
 }
 
+function probesSourceSuffixes(file: string): boolean {
+    return !/\.(?:[cm]?[jt]s|[jt]sx|td|tbaf)$/i.test(file);
+}
+
 /** Resolves source snapshots only. Evaluation and output writes are outside this host. */
 async function load(importer: string, specifier: string): Promise<Snapshot | null> {
     let directory = path.dirname(importer);
@@ -89,7 +93,7 @@ async function load(importer: string, specifier: string): Promise<Snapshot | nul
         if (!(error instanceof Error && "code" in error && error.code === "ENOENT")) throw error;
     }
     if (specifier.startsWith(".") || path.isAbsolute(specifier)) {
-        return fileSnapshot(path.resolve(directory, specifier), path.extname(specifier) === "");
+        return fileSnapshot(path.resolve(directory, specifier), probesSourceSuffixes(specifier));
     }
     const parts = specifier.split("/");
     const packageName = parts.slice(0, specifier.startsWith("@") ? 2 : 1).join("/");
@@ -112,7 +116,7 @@ async function load(importer: string, specifier: string): Promise<Snapshot | nul
                     : subpath.slice(1) || "index";
             return target === null
                 ? null
-                : fileSnapshot(path.resolve(root, target), path.extname(target) === "", false);
+                : fileSnapshot(path.resolve(root, target), probesSourceSuffixes(target), false);
         }
         const parent = path.dirname(directory);
         if (parent === directory) return null;
