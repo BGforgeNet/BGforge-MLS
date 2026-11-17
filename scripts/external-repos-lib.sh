@@ -11,6 +11,25 @@
 # Pinned commits make the integration tests reproducible across upstream
 # pushes; unpinned URLs follow upstream HEAD.
 
+# Verify a shared corpus without invoking reset or provisioning operations.
+verify_external_repos() {
+    local root="$1" dir checked=0
+    for dir in "$root"/fallout/*/ "$root"/infinity-engine/*/; do
+        [[ -e "$dir/.git" ]] || continue
+        if ! git --no-optional-locks -C "$dir" diff --no-ext-diff --no-textconv --quiet HEAD --; then
+            echo "External fixture has tracked changes: $dir" >&2
+            return 1
+        fi
+        git --no-optional-locks -C "$dir" submodule foreach --recursive --quiet 'git --no-optional-locks diff --no-ext-diff --no-textconv --quiet HEAD --' || return 1
+        checked=$((checked + 1))
+    done
+    if [[ "$checked" == "0" ]]; then
+        echo "No external repositories are available for read-only verification" >&2
+        return 1
+    fi
+    echo "External repositories verified read-only"
+}
+
 # Initialise any submodules of $1 (shallow, recursive). No-op when the repo
 # declares none. Some mods vendor shared libraries (e.g. BGforge-MLS-IElib) as
 # submodules, and their sources are part of the real-world corpus the
@@ -57,6 +76,24 @@ clone_repos() {
     local txt_file="$1"
     local target_dir="$2"
 
+    if [[ "${BGFORGE_EXTERNAL_READONLY:-0}" == "1" ]]; then
+        local line url commit name
+        while IFS= read -r line || [[ -n "$line" ]]; do
+            [[ -z "$line" || "$line" == \#* ]] && continue
+            read -r url commit <<<"$line"
+            name=$(basename "$url" .git)
+            if [[ ! -e "$target_dir/$name/.git" ]]; then
+                echo "Missing read-only fixture: $name" >&2
+                return 1
+            fi
+            if [[ -n "$commit" && "$(git -C "$target_dir/$name" rev-parse HEAD)" != "$commit" ]]; then
+                echo "Read-only fixture does not match its pin: $name" >&2
+                return 1
+            fi
+        done <"$txt_file"
+        return 0
+    fi
+
     mkdir -p "$target_dir"
     while IFS= read -r line || [[ -n "$line" ]]; do
         [[ -z "$line" || "$line" == \#* ]] && continue
@@ -90,6 +127,10 @@ clone_repos() {
 install_repo_deps() {
     local dir="$1"
     if [[ -f "$dir/package.json" && ! -d "$dir/node_modules" ]]; then
+        if [[ "${BGFORGE_EXTERNAL_READONLY:-0}" == "1" ]]; then
+            echo "Missing dependencies in read-only fixture: $dir" >&2
+            return 1
+        fi
         echo "Installing dependencies for $(basename "$dir")..."
         (cd "$dir" && pnpm install --ignore-workspace --lockfile-dir . --workspace-packages . --pm-on-fail=ignore \
             --ignore-scripts)
@@ -104,7 +145,11 @@ generate_tssl_ssl() {
     local cli="$2"
     [[ -z "$(git -C "$dir" ls-files '*.tssl')" ]] && return 0
     install_repo_deps "$dir"
-    node --no-warnings "$cli" "$dir" -r --ssl --no-int --no-typecheck -q
+    if [[ "${BGFORGE_EXTERNAL_READONLY:-0}" == "1" ]]; then
+        node --no-warnings "$cli" "$dir" -r --ssl --no-int --no-typecheck --check -q
+    else
+        node --no-warnings "$cli" "$dir" -r --ssl --no-int --no-typecheck -q
+    fi
 }
 
 # Clone IESDP into $1 if missing, then check out the latest remote ielib branch.

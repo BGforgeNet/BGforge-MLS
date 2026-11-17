@@ -48,21 +48,30 @@ test_repo() {
         return 0
     fi
 
-    # Reset to committed state before testing
-    git -C "$dir" checkout .
+    local output_mode="--save"
+    if [[ "${BGFORGE_EXTERNAL_READONLY:-0}" == "1" ]]; then
+        output_mode="--check"
+    else
+        git -C "$dir" checkout .
+    fi
 
     install_repo_deps "$dir"
 
     # One process per language family, and only where that family has sources. `.tssl` belongs to the
     # tssl compiler, which writes the .int its ignored build output; `fgtp` covers the rest.
     if [[ -n "$(git -C "$dir" ls-files '*.td' '*.tbaf')" ]]; then
-        if ! node --no-warnings "$CLI" "$dir" -r --save 2>&1; then
+        if ! node --no-warnings "$CLI" "$dir" -r "$output_mode" 2>&1; then
             echo "FAIL: $repo (transpilation errors)"
             return 1
         fi
     fi
     if [[ -n "$(git -C "$dir" ls-files '*.tssl')" ]]; then
-        if ! node --no-warnings "$TSSL_CLI" "$dir" -r 2>&1; then
+        if [[ "${BGFORGE_EXTERNAL_READONLY:-0}" == "1" ]]; then
+            if ! (cd "$ROOT_DIR" && pnpm exec tsx --tsconfig compilers/tssl/tsconfig.json compilers/tssl/scripts/check-types.mts "$dir"); then
+                echo "FAIL: $repo (tssl type errors)"
+                return 1
+            fi
+        elif ! node --no-warnings "$TSSL_CLI" "$dir" -r 2>&1; then
             echo "FAIL: $repo (tssl compilation errors)"
             return 1
         fi

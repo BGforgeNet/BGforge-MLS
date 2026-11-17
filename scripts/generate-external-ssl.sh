@@ -3,6 +3,7 @@
 # Write the .ssl each external Fallout mod generates from its .tssl, beside the source, as the mod's own
 # build does. The mods ignore those files as build output, so a checkout has none, and the SSL corpus
 # sweeps compile them. Needs the tssl CLI built (pnpm build:tssl); scripts/test.sh runs this after it.
+# Read-only fixtures compare existing SSL output instead of writing it.
 
 set -eu -o pipefail
 

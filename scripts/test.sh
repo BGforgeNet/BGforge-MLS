@@ -34,8 +34,15 @@ source "$SCRIPT_DIR/parallel-lib.sh"
 # Binary unit tests read external/ fixtures; reset so local drift (e.g. editor
 # saves against fixture files) doesn't fail them. Fast when already clean. It also clones a missing repo,
 # and Phase 1's script tests read the IESDP checkout, so this one stays ahead of Phase 1.
-step "Resetting External Repos"
-"$SCRIPT_DIR/reset-external.sh"
+if [[ "${BGFORGE_EXTERNAL_READONLY:-0}" == "1" ]]; then
+    # shellcheck source=scripts/external-repos-lib.sh
+    source "$SCRIPT_DIR/external-repos-lib.sh"
+    step "Verifying External Repos"
+    verify_external_repos "$ROOT_DIR/external"
+else
+    step "Resetting External Repos"
+    "$SCRIPT_DIR/reset-external.sh"
+fi
 
 # --- Phase 1: Static analysis + dead code (all independent, run in parallel) ---
 # First, so a lint or type error fails the run before any setup the later phases need. This is the only

@@ -111,7 +111,7 @@ parallel \
 # transpile-external is the one suite that WRITES to external/: it transpiles in place and verifies the
 # result by `git diff` against the committed output. That method needs a clean tree and no concurrent
 # reader, so it runs alone after the block rather than in it.
-step "Transpile external (writes external/, so it runs alone)"
+step "Transpile external (compare generated outputs)"
 ./scripts/test-transpile-external.sh
 
 timing_summary "All tests passed (full suite)"

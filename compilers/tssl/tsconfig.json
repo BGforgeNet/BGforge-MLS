@@ -6,6 +6,7 @@
         "noEmit": true,
         "tsBuildInfoFile": "../../tmp/tssl-lib.tsbuildinfo",
         "paths": {
+            "@bgforge/shared/*": ["../../shared/*"],
             "@bgforge/transform-core": ["../../transform-core/src/index.ts"],
             "@bgforge/binary/wasm": ["../../binary/src/wasm.ts"],
             "@bgforge/ssl": ["../ssl/src/index.ts"],
