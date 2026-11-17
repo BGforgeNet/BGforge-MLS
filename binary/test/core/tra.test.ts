@@ -1,8 +1,49 @@
 import { describe, expect, it } from "vitest";
-import { readTraFile, updateTraEntries, updateTraFile, formatTraText } from "../../src/core/tra";
+import {
+    readTraFile,
+    readTraEntries,
+    readInstallerTra,
+    rewriteTraEntries,
+    appendTraEntries,
+    updateTraEntries,
+    updateTraFile,
+    formatTraText,
+} from "../../src/core/tra";
 import { defaultCore } from "../../src/core/runtime";
 
 describe("TRA core views", () => {
+    it("visits the same concatenated values and UTF-16 positions as the iterable index", () => {
+        const text = "// header\n@1 = ~first~ ^ ~ second~\n@2 = ~last~\n";
+        const batch = readTraEntries(text);
+        const visited: [string, string, number, number, number, number][] = [];
+        batch.visit((...entry) => visited.push(entry));
+        expect(visited).toEqual([
+            ["1", "first second", 1, 0, 1, 24],
+            ["2", "last", 2, 0, 2, 11],
+        ]);
+        expect(
+            [...batch].map(({ key, source, line, character, endLine, endCharacter }) => [
+                key,
+                source,
+                line,
+                character,
+                endLine,
+                endCharacter,
+            ]),
+        ).toEqual(visited);
+    });
+    it("rewrites existing male values and appends only missing keys", () => {
+        const text = "@1 = ~old~ [M] ~female~ [F]\n";
+        expect(rewriteTraEntries(text, { 1: "new", 2: "next" })).toBe("@1 = ~new~ [M] ~female~ [F]\n");
+        expect(appendTraEntries(text, { 1: "new", 2: "next" })).toBe(`${text}@2 = ~next~\n`);
+    });
+    it("projects numeric installer keys and refuses a non-string value", () => {
+        expect([...readInstallerTra("@01 = ~first~\n@2 = ~second~\n")]).toEqual([
+            [1, "first"],
+            [2, "second"],
+        ]);
+        expect(() => readInstallerTra("@2 = @01\n")).toThrow("@2 has no string");
+    });
     it("retains exact host code units and concatenation ranges", () => {
         const text = '@01 = ~\uD800\uD83D\uDE00~ ^ "end" [M] ~female~ [F]\r\n@2 = @01\n';
         const { entries } = readTraFile(text);
