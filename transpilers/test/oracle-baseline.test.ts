@@ -4,8 +4,7 @@ import path from "node:path";
 import { createHash } from "node:crypto";
 import { REPO_ROOT } from "./repo-root";
 import { parseTDSource } from "../../server/src/td/dialog-source";
-import { transpile as td } from "../td/src/index";
-import { transpileWithSourceMap as tbaf } from "../tbaf/src/index";
+import { td, tbafWithSourceMap as tbaf } from "../src/core-node";
 import { differential, type PrepareRequest } from "./oracle/differential";
 
 interface Case {
@@ -45,7 +44,7 @@ describe("frozen transform oracle", () => {
         }));
         expect(actual).toEqual(oracle.models);
     });
-    it("calls both sides on the same immutable inputs, including inline refusals", async () => {
+    it("checks the core against immutable expected values, including inline refusals", async () => {
         // Imported graphs have separate bundler and module-boundary comparisons. Standalone wrappers need no disk.
         const cases = oracle.cases.filter((item) => item.modules.length === 0 && !/^\s*import\s/m.test(item.source));
         expect(cases.length).toBeGreaterThan(100);

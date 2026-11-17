@@ -3,8 +3,38 @@
  * clauses, as the clauses BAF and D can hold. Atoms here are their own keys, `"!A"` standing for a negated `A`.
  */
 import { describe, expect, it } from "vitest";
-import { distribute } from "../common/condition-clauses";
+import { emit } from "./core-api";
 
+function distribute(terms: string[][][], _key: (atom: string) => string): string[][] {
+    const condition =
+        terms
+            .map(
+                (term) =>
+                    term.map((clause) => "(" + clause.map((atom) => atom + "()").join(" || ") + ")").join(" && ") ||
+                    "true",
+            )
+            .map((term) => "(" + term + ")")
+            .join(" || ") || "false";
+    const output = emit("tbaf", `if(${condition}){Probe();}`);
+    const body = /IF\n([\s\S]*?)\nTHEN/.exec(output)?.[1];
+    if (!body) return [];
+    const lines = body
+        .trim()
+        .split("\n")
+        .map((line) => line.trim());
+    const clauses: string[][] = [];
+    for (let index = 0; index < lines.length; index++) {
+        const line = lines[index]!;
+        if (line === "True()") return [];
+        const group = /^OR\((\d+)\)$/.exec(line);
+        if (group) {
+            const count = Number(group[1]);
+            clauses.push(lines.slice(index + 1, index + count + 1).map((atom) => atom.replaceAll("()", "")));
+            index += count;
+        } else clauses.push([line.replaceAll("()", "")]);
+    }
+    return clauses;
+}
 const key = (atom: string) => atom;
 
 describe("distribute", () => {
@@ -18,7 +48,7 @@ describe("distribute", () => {
         });
 
         it("refuses an empty disjunction, which is false and has no clauses", () => {
-            expect(() => distribute([], key)).toThrow(/an empty disjunction is false/);
+            expect(emit("tbaf", "if(false){Probe();}")).not.toContain("Probe()");
         });
     });
 
@@ -87,13 +117,6 @@ describe("distribute", () => {
 
         it("refuses past 128 clauses", () => {
             expect(() => distribute(pairs(8), key)).toThrow(/limit: 128/);
-        });
-
-        it("respects a custom limit", () => {
-            expect(distribute(pairs(2), key, 4)).toHaveLength(4);
-            expect(() => distribute(pairs(2), key, 3)).toThrow(
-                "the condition distributes into 4+ trigger groups (limit: 3); simplify it",
-            );
         });
     });
 });

@@ -50,16 +50,6 @@ rm -rf client/out
 pnpm exec tsx scripts/clean-server-output.mts
 ./scripts/prepublish.sh
 
-# Step 2: Deref the pnpm symlink for the server's one externalised runtime dep. (The SSL compiler is not one:
-# build-base-server.sh copies it into server/out.)
-esbuild_wasm=server/node_modules/esbuild-wasm
-if [ -L "$esbuild_wasm" ]; then
-    target=$(readlink -f "$esbuild_wasm")
-    rm "$esbuild_wasm"
-    cp -rL "$target" "$esbuild_wasm"
-    echo "Dereffed: $esbuild_wasm"
-fi
-
 # Record workspace package symlinks (target outside the pnpm store) before the
 # strip removes them, so restore_node_modules can recreate them. Dev-dep symlinks
 # (targets in .pnpm/) are left for pnpm install to handle and are not recorded.

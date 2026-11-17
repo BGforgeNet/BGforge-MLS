@@ -6,7 +6,7 @@
 import * as fs from "fs";
 import * as path from "path";
 import { describe, expect, it } from "vitest";
-import { transpile } from "../tbaf/src/index";
+import { tbaf as transpile } from "../src/core-node";
 import { REPO_ROOT } from "./repo-root";
 
 const t = (src: string) => transpile("/virtual/foo.tbaf", src);

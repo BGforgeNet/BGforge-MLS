@@ -13,8 +13,7 @@ import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
 import { tbaf, td, transpile, outputPathFor, UnknownTranspileExtensionError } from "../src/index";
-import { transpile as tbafDirect } from "../tbaf/src/index";
-import { transpile as tdDirect } from "../td/src/index";
+import { tbaf as tbafDirect, td as tdDirect } from "../src/core-node";
 
 // Minimal fixtures that each transpiler accepts without imports.
 // TBAF: simplest IF/THEN/END block - no imports, so bundle() passes through unchanged.
@@ -40,11 +39,11 @@ afterAll(() => {
 
 describe("@bgforge/transpile public API", () => {
     describe("named exports", () => {
-        it("tbaf uses the core adapter while the comparison implementation stays available", () => {
-            expect(tbaf).not.toBe(tbafDirect);
+        it("tbaf exports the core adapter", () => {
+            expect(tbaf).toBe(tbafDirect);
         });
-        it("td uses the core adapter while the comparison implementation stays available", () => {
-            expect(td).not.toBe(tdDirect);
+        it("td exports the core adapter", () => {
+            expect(td).toBe(tdDirect);
         });
     });
 

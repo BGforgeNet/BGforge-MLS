@@ -4,7 +4,7 @@ import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { REPO_ROOT } from "../../../transpilers/test/repo-root";
 import { SPAWN_TIMEOUT_MS } from "@bgforge/shared/spawn-timeout";
-import { transpile } from "../../../transpilers/td/src/index";
+import { td as transpile } from "../../../transpilers/test/frozen-reference";
 import { TranspileError } from "../../../transpilers/common/transpile-error";
 import type { PrepareRequest, Span } from "../../../transpilers/test/oracle/differential";
 interface Diagnostic {

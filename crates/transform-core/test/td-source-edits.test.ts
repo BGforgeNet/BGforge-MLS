@@ -13,7 +13,7 @@ import {
 } from "@bgforge/shared/dialog-edit-ops";
 import { parseTDSource } from "../../../server/src/td/dialog-source";
 import { computeDialogSourceEdit } from "../../../client/src/dialog-editor/dialog-source-edit";
-import { transpile } from "../../../transpilers/td/src/index";
+import { td as transpile } from "../../../transpilers/src/core-node";
 import { REPO_ROOT } from "../../../transpilers/test/repo-root";
 import { SPAWN_TIMEOUT_MS } from "@bgforge/shared/spawn-timeout";
 import type { PrepareRequest } from "../../../transpilers/test/oracle/differential";

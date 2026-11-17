@@ -1,69 +1,80 @@
 /**
- * The compile-time evaluator TBAF and TD share (common/compile-time-eval.ts, common/compile-time-value.ts).
+ * The portable compile-time evaluator TBAF and TD share.
  *
  * Every expected value is what TypeScript computes for the same source, or a refusal where the target has no
  * faithful spelling: the evaluator's contract is that a source compiles to what it means or not at all.
  */
 import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import { Project, SyntaxKind, type SourceFile } from "ts-morph";
-import {
-    Scope,
-    checkDeclarationKinds,
-    declareStatements,
-    evaluateCondition,
-    unrollFor,
-    unrollForOf,
-    type Condition,
-} from "../common/compile-time-eval";
-import { formatArgument, type Value } from "../common/compile-time-value";
+import { evaluate, emit } from "./core-api";
 
 // One project for the file: each case only adds a source file to it.
-const project = new Project({ useInMemoryFileSystem: true, skipLoadingLibFiles: true });
-let fileSeq = 0;
-
-function load(source: string): { file: SourceFile; scope: Scope } {
-    const file = project.createSourceFile(`case${fileSeq++}.ts`, source);
-    const scope = new Scope();
-    declareStatements(scope, file.getStatements());
-    return { file, scope };
-}
-
-/** The value `result` holds in `source`. */
-function valueOf(source: string): Value | undefined {
-    const { file, scope } = load(source);
-    return scope.lookup("result", file);
-}
-
+type Value =
+    | { kind: "int"; value: number; text?: string }
+    | { kind: "string"; value: string }
+    | { kind: "bool"; value: boolean }
+    | { kind: "symbol"; name: string }
+    | { kind: "array"; items: Value[] }
+    | { kind: "object"; spec: string }
+    | { kind: "call"; name: string; args: Value[] }
+    | { kind: "strref"; ref: { form: "tra" | "tlk" | "tlkForced"; id: number; sound?: string; text?: string } };
+const valueOf = evaluate;
+// JSON transport encodes negative zero as zero; authored numeric text is checked separately.
 function int(value: number): Value {
-    return { kind: "int", value };
+    return { kind: "int", value: value === 0 ? 0 : value };
 }
-
-/** The condition of the source's last top-level statement, an `if`. */
-function conditionOf(source: string): Condition {
-    const { file, scope } = load(source);
-    const last = file.getStatements().at(-1)?.asKindOrThrow(SyntaxKind.IfStatement);
-    if (last === undefined) throw new Error("the case has no statements");
-    return evaluateCondition(last.getExpression(), scope);
+function conditionOf(source: string): unknown {
+    const output = emit("tbaf", source.replace(/\{\}\s*$/, "{Probe();}"));
+    const body = output.match(/IF\n([\s\S]*?)\nTHEN/);
+    if (!body) return false;
+    const lines = body[1]!
+        .trim()
+        .split("\n")
+        .map((line) => line.trim().replaceAll(/,\s+/g, ","));
+    const terms: unknown[] = [];
+    for (let index = 0; index < lines.length; index++) {
+        const line = lines[index]!;
+        const group = /^OR\((\d+)\)$/.exec(line);
+        if (group) {
+            const count = Number(group[1]);
+            terms.push({ or: lines.slice(index + 1, index + 1 + count) });
+            index += count;
+        } else terms.push(line === "True()" ? true : line);
+    }
+    return terms.length === 1 ? terms[0] : { and: terms };
 }
-
-/** A condition with each atom reduced to `name(args)` or `!name(args)`, for comparing shapes. */
-function shape(condition: Condition): unknown {
-    switch (condition.kind) {
-        case "constant":
-            return condition.value;
-        case "atom":
-            return `${condition.negated ? "!" : ""}${condition.name}(${condition.args.map((a) => format(a)).join(",")})`;
-        case "and":
-            return { and: condition.items.map(shape) };
-        case "or":
-            return { or: condition.items.map(shape) };
+const shape = (condition: unknown): unknown => condition;
+function expression(value: Value): string {
+    switch (value.kind) {
+        case "int":
+            return value.text ?? String(value.value);
+        case "string":
+            return JSON.stringify(value.value);
+        case "bool":
+            return String(value.value);
+        case "symbol":
+            return value.name;
+        case "object":
+            return `obj(${JSON.stringify(value.spec)})`;
+        case "array":
+            return `[${value.items.map(expression).join(",")}]`;
+        case "call":
+            return `${value.name}(${value.args.map(expression).join(",")})`;
+        case "strref":
+            return value.ref.form === "tlkForced"
+                ? `tlkForced(${value.ref.id},${JSON.stringify(value.ref.text)})`
+                : value.ref.form +
+                      "(" +
+                      value.ref.id +
+                      (value.ref.sound ? "," + JSON.stringify({ sound: value.ref.sound }) : "") +
+                      ")";
     }
 }
-
 function format(value: Value): string {
-    const anchor = project.createSourceFile(`anchor${fileSeq++}.ts`, "0;");
-    return formatArgument(value, { separator: "," }, anchor);
+    const output = emit("tbaf", `if(True()){Probe(${expression(value)});}`);
+    const argument = /Probe\((.*)\)\n/.exec(output)?.[1];
+    if (argument === undefined) throw new Error("No emitted argument");
+    return argument;
 }
 
 describe("integers", () => {
@@ -219,9 +230,9 @@ describe("names", () => {
         expect(() => valueOf("const result = undefined;")).toThrow(/'undefined' has no compile-time value/);
     });
 
-    it("refuses a name declared without a value", () => {
+    it("refuses a mutable declaration before reading its missing value", () => {
         expect(() => valueOf("declare const x: number;\nlet y;\nconst result = y;\n")).toThrow(
-            /declared without a value/,
+            /'let' declares a value that can change/,
         );
     });
 
@@ -235,11 +246,10 @@ describe("names", () => {
     });
 
     it("lets an inner scope shadow an outer binding without changing it", () => {
-        const { file, scope } = load("const v = 1;");
-        const inner = scope.child();
-        inner.bind("v", int(2));
-        expect(inner.lookup("v", file)).toEqual(int(2));
-        expect(scope.lookup("v", file)).toEqual(int(1));
+        expect(valueOf("const v=1; function inner(){const v=2;return v;} const result=[inner(),v];")).toEqual({
+            kind: "array",
+            items: [int(2), int(1)],
+        });
     });
 });
 
@@ -259,7 +269,7 @@ describe("calls", () => {
 
     it("treats obj as the reference builder even where the bundle defines it, and never reads that runtime", () => {
         const source = [
-            "var ObjectSpec = class {\n    id;\n    constructor(id) {\n        this.id = id;\n    }\n};",
+            "const ObjectSpec = class {\n    id;\n    constructor(id) {\n        this.id = id;\n    }\n};",
             "function obj(spec) {\n    return new ObjectSpec(spec);\n}",
             'const result = obj("Melicamp");',
         ].join("\n");
@@ -340,15 +350,9 @@ describe("conditions", () => {
 });
 
 describe("loops", () => {
-    function forValues(source: string, name: string): (Value | undefined)[] {
-        const { file, scope } = load(source);
-        const values: (Value | undefined)[] = [];
-        const record = (iteration: Scope) => values.push(iteration.lookup(name, file));
-        const loop = file.getFirstDescendantByKind(SyntaxKind.ForStatement);
-        if (loop) unrollFor(loop, scope, record);
-        const forOf = file.getFirstDescendantByKind(SyntaxKind.ForOfStatement);
-        if (forOf) unrollForOf(forOf, scope, record);
-        return values;
+    function forValues(source: string, name: string): Value[] {
+        const output = emit("tbaf", `if(True()){${source.replaceAll("{}", `{Probe(${name});}`)}}`);
+        return [...output.matchAll(/Probe\((-?\d+)\)/g)].map((match) => int(Number(match[1])));
     }
 
     it("runs a for loop pass by pass, its bound read from a constant", () => {
@@ -377,7 +381,7 @@ describe("loops", () => {
 
 describe("declaration kinds", () => {
     function check(source: string): void {
-        checkDeclarationKinds(project.createSourceFile(`kinds${fileSeq++}.ts`, source));
+        emit("tbaf", `${source}\nif(True()){Probe();}`);
     }
 
     it("refuses let and var outside a loop header", () => {

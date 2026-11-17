@@ -1,12 +1,8 @@
 /**
- * transpilers/common/bundle.ts's no-imports path: bundling is skipped for
- * files without imports (see the function's doc comment), but a local enum
- * still needs pre-transforming to a flat const before parsing. This is a
- * pure seam (transformEnums only, no esbuild) distinct from the esbuild
- * bundling path already covered by api.test.ts/bundle.test.ts.
+ * Standalone TBAF preserves local enum values without loading dependency modules.
  */
 import { describe, expect, it } from "vitest";
-import { transpile } from "../tbaf/src/index";
+import { tbaf as transpile } from "../src/core-node";
 
 describe("bundle(): source with no imports", () => {
     it("transforms a local enum to a flat const even without any imports to bundle", async () => {

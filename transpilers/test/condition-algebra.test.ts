@@ -8,7 +8,7 @@
  * as loop-unroll.test.ts.
  */
 import { describe, expect, it } from "vitest";
-import { transpile } from "../tbaf/src/index";
+import { tbaf as transpile } from "../src/core-node";
 
 const t = (src: string) => transpile("/virtual/foo.tbaf", src);
 

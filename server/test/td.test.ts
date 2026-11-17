@@ -3,30 +3,21 @@
  * Tests the parse and emit stages of TypeScript to WeiDU D transpilation.
  */
 
-import { assert, describe, expect, it } from "vitest";
-import { Project } from "ts-morph";
-import { parse } from "../../transpilers/td/src/parse";
-import { emitD } from "../../transpilers/td/src/emit";
-import { extractTraTag } from "../../transpilers/common/transpiler-utils";
-import { transformEnums } from "../../transpilers/common/enum-transform";
-import type { TDScript } from "../../transpilers/td/src/types";
+import { describe, expect, it } from "vitest";
+import { emit, observeTD } from "../../transpilers/test/core-api";
 
 describe("TD Transpiler", () => {
-    function parseIR(code: string): TDScript {
-        const project = new Project({ useInMemoryFileSystem: true });
-        const sourceFile = project.createSourceFile("test.td", code);
-        return { ...parse(sourceFile), traTag: extractTraTag(code) };
+    function parseIR(code: string) {
+        return observeTD(code);
     }
 
     function transpile(code: string): string {
-        // These assert the emitted text; the per-line provenance alongside it has its own suite.
-        return emitD(parseIR(code)).text;
+        return emit("td", code);
     }
 
     /** Transpile with enum pre-transform (simulates what bundle() does) */
     function transpileWithEnums(code: string): string {
-        const { code: transformed } = transformEnums(code);
-        return transpile(transformed);
+        return transpile(code);
     }
 
     describe("BEGIN with states", () => {
@@ -1304,31 +1295,10 @@ begin("DLG", [start]);
 
     describe("parse() state isolation", () => {
         it("does not leak state between calls when first call throws", () => {
-            const project = new Project({ useInMemoryFileSystem: true });
-
-            // First call: invalid begin() with no arguments - should throw
-            const badSource = project.createSourceFile("bad.td", `begin();`);
-            expect(() => parse(badSource)).toThrow("begin() requires at least 2 arguments");
-
-            // Second call: valid source - must succeed without contamination
-            const goodSource = project.createSourceFile(
-                "good.td",
-                `
-function start() {
-    say(tra(100));
-    exit();
-}
-begin("MYDLG", [start]);
-`,
-            );
-            const ir = parse(goodSource);
-            expect(ir.constructs).toHaveLength(1);
-            // Non-null safe: guarded by toHaveLength(1) assertion above
-            const begin = ir.constructs[0];
-            assert(begin?.type === "begin");
-            expect(begin.states).toHaveLength(1);
-            // Non-null safe: guarded by toHaveLength(1) assertion above
-            expect(begin.states[0]!.label).toBe("start");
+            expect(() => transpile("begin();")).toThrow("begin() requires at least 2 arguments");
+            const result = parseIR('function start(){say(tra(100));exit();} begin("MYDLG",[start]);');
+            expect(result.constructs).toHaveLength(1);
+            expect(result.constructs[0]?.states).toEqual([{ label: "start" }]);
         });
     });
 });

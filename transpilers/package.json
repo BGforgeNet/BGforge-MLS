@@ -50,8 +50,7 @@
     },
     "dependencies": {
         "cac": "catalog:",
-        "diff": "catalog:",
-        "esbuild-wasm": "catalog:"
+        "diff": "catalog:"
     },
     "devDependencies": {
         "@bgforge/shared": "workspace:*",

@@ -185,9 +185,6 @@ catalogs:
     esbuild-svelte:
       specifier: ^0.9.5
       version: 0.9.5
-    esbuild-wasm:
-      specifier: ^0.28.2
-      version: 0.28.2
     fast-check:
       specifier: ^4.10.2
       version: 4.10.2
@@ -646,10 +643,6 @@ importers:
         version: 4.1.12(@types/node@24.19.2)(@vitest/coverage-v8@4.1.12)(vite@8.3.5(@types/node@24.19.2)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))
 
   server:
-    dependencies:
-      esbuild-wasm:
-        specifier: 'catalog:'
-        version: 0.28.2
     devDependencies:
       '@bgforge/bcs':
         specifier: workspace:*
@@ -758,9 +751,6 @@ importers:
       diff:
         specifier: 'catalog:'
         version: 9.0.0
-      esbuild-wasm:
-        specifier: 'catalog:'
-        version: 0.28.2
     devDependencies:
       '@bgforge/shared':
         specifier: workspace:*
@@ -2959,11 +2949,6 @@ packages:
     peerDependencies:
       esbuild: '>=0.17.0'
       svelte: '>=4.2.1 <6'
-
-  esbuild-wasm@0.28.2:
-    resolution: {integrity: sha512-GccVwhv3mmOUVQHCQm2Ox/rby8n/EqUwvZxE6Pjfikrq/lWw9g9WX/u9EykWnpot3Ko6j426DgQdea2xWKIAQA==}
-    engines: {node: '>=18'}
-    hasBin: true
 
   esbuild@0.28.2:
     resolution: {integrity: sha512-HKVLS8dvII+xoKW9kmqxbRKrnWEXfJJr/FZhhJmiqIB0e053QNYFqOBouTMO/k5sID4MvCiUCvv8b9M4h32wIA==}
@@ -6915,8 +6900,6 @@ snapshots:
       '@jridgewell/trace-mapping': 0.3.31
       esbuild: 0.28.2
       svelte: 5.57.3
-
-  esbuild-wasm@0.28.2: {}
 
   esbuild@0.28.2:
     optionalDependencies:

@@ -39,16 +39,16 @@ const RUNTIME = [
     "server/out/server.js",
     "server/out/tree-sitter-ssl.wasm",
     "server/out/sslc-emscripten-noderawfs/sslc.mjs",
+];
+
+/** Development files and local strays a working tree carries. */
+const STRAYS = [
     "server/node_modules/esbuild-wasm/package.json",
     "server/node_modules/esbuild-wasm/esbuild.wasm",
     "server/node_modules/esbuild-wasm/bin/esbuild",
     "server/node_modules/esbuild-wasm/lib/main.js",
     "server/node_modules/esbuild-wasm/wasm_exec.js",
     "server/node_modules/esbuild-wasm/wasm_exec_node.js",
-];
-
-/** Development files and local strays a working tree carries. */
-const STRAYS = [
     "notes.md",
     "target/debug/build.bin",
     "crates/prototype/Cargo.toml",
@@ -64,8 +64,6 @@ const STRAYS = [
     "client/src/dialog-editor/test/harness/app.html",
     "client/src/dialog-editor/test/harness/styles.css",
     "server/src/server.ts",
-    "server/node_modules/esbuild-wasm/esm/browser.js",
-    "server/node_modules/esbuild-wasm/README.md",
 ];
 
 const tree = fs.mkdtempSync(path.join(os.tmpdir(), "bgforge-vsix-allowlist-"));

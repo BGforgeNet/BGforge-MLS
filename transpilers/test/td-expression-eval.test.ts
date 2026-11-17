@@ -7,7 +7,7 @@
  * across internal refactors - same convention as loop-unroll.test.ts.
  */
 import { describe, expect, it } from "vitest";
-import { transpile } from "../td/src/index";
+import { td as transpile } from "../src/core-node";
 
 /** Wrap one state body into a minimal dialog and return the emitted D text. */
 async function emit(body: string): Promise<string> {

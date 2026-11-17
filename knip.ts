@@ -33,6 +33,7 @@ const config: KnipConfig = {
             entry: [
                 "scripts/build-webviews.mjs",
                 "scripts/embed-core.mts",
+                "scripts/clean-server-output.mts",
                 "scripts/verify-vsix-runtime-deps.mjs",
                 "scripts/fallout-update/src/fallout-update.ts",
                 "scripts/ie-binary-update/src/main.ts",
@@ -123,16 +124,9 @@ const config: KnipConfig = {
                 // is irrelevant to production analysis.
                 ...(isProductionKnip ? ["src/**", "vitest.integration.config.mts", "test/**"] : []),
             ],
-            // esbuild-wasm is required at runtime: the server bundle inlines
-            // @bgforge/transpile's source and externalises esbuild-wasm in
-            // scripts/build-base-server.sh, so the dep must be declared directly
-            // in server's package.json for strict-pnpm consumers to resolve
-            // `require("esbuild-wasm")` from server's node_modules at runtime.
-            // Knip's per-workspace static analysis can't see the import chain
-            // through another workspace's bundled-in source.
             // sslc-emscripten-noderawfs is imported by path, never by name: build-base-server.sh copies it into
             // out/ and ssl_compiler.ts hands the forked wrapper its entry.
-            ignoreDependencies: ["esbuild-wasm", "sslc-emscripten-noderawfs"],
+            ignoreDependencies: ["sslc-emscripten-noderawfs"],
         },
         "plugins/tssl-plugin": {
             entry: ["src/index.ts", "test/*.test.ts"],
@@ -143,7 +137,7 @@ const config: KnipConfig = {
         "compilers/tssl": {
             // The tests are entry points of their own; nothing in src imports them. The CLI needs no
             // entry - knip reads it from the package's `bin`.
-            entry: ["test/*.test.ts"],
+            entry: ["test/*.test.ts", "scripts/*.mts"],
             ignoreDependencies: sharedCliDependencies,
         },
         transpilers: {
@@ -170,18 +164,10 @@ const config: KnipConfig = {
         "transform-core": {
             entry: ["test/**/*.test.ts"],
         },
-        image: {
-            entry: ["test/**/*.test.ts"],
-        },
         shared: {
             entry: ["**/test/**/*.test.ts"],
             // Spawned as a child process by the --jobs fan-out tests, never imported.
             ignore: ["cli/test/fixtures/**"],
-        },
-        animation: {
-            // The table generator is run by hand via `pnpm exec tsx` against a real install; nothing
-            // imports it, and it regenerates checked-in data rather than taking part in the build.
-            entry: ["test/**/*.test.ts", "test/tools/*.ts"],
         },
         "compilers/bcs": {
             entry: ["test/**/*.test.ts"],
@@ -204,7 +190,7 @@ const config: KnipConfig = {
             // The render harness's drivers run by path (scripts/test-harness.sh), and build.mts hands esbuild
             // its page entries as paths. Entries rather than ignored, so the Playwright, esbuild and Svelte
             // dependencies only the harness imports count as used.
-            entry: ["test/**/*.test.ts", "test/harness/*.mts", "test/harness/*-main.ts"],
+            entry: ["test/**/*.test.ts", "test/harness/*.mts", "test/harness/*-main.ts", "test/animation/tools/*.ts"],
             // test/fixtures holds fixture data plus standalone generators run via `pnpm exec tsx`, not imported
             // by tests.
             ignore: ["test/fixtures/**"],

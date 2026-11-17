@@ -4,26 +4,16 @@
  */
 
 import { describe, expect, it } from "vitest";
-import { Project } from "ts-morph";
-import { TBAFTransformer } from "../../transpilers/tbaf/src/transform";
-import { emitBAF } from "../../transpilers/tbaf/src/emit";
-import { transformEnums } from "../../transpilers/common/enum-transform";
+import { emit } from "../../transpilers/test/core-api";
 
 describe("TBAF Transpiler", () => {
-    const transformer = new TBAFTransformer();
-
     function transpile(code: string): string {
-        const project = new Project({ useInMemoryFileSystem: true });
-        const sourceFile = project.createSourceFile("test.tbaf", code);
-        const ir = transformer.transform(sourceFile);
-        // These assert the emitted text; the per-line provenance alongside it has its own suite.
-        return emitBAF(ir).text;
+        return emit("tbaf", code);
     }
 
     /** Transpile with enum pre-transform (simulates what bundle() does) */
     function transpileWithEnums(code: string): string {
-        const { code: transformed } = transformEnums(code);
-        return transpile(transformed);
+        return transpile(code);
     }
 
     describe("Basic IF/THEN/END blocks", () => {

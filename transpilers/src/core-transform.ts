@@ -1,7 +1,7 @@
 import { callTransform, type TransformCore, type TransformRequest, type Snapshot } from "@bgforge/transform-core";
 import type { SourcePosition } from "../common/line-map";
 import { TranspileError } from "../common/transpile-error";
-import type { TDWarning } from "../td/src/types";
+import type { TDWarning } from "../common/td-warning";
 export interface TransformOutput {
     output: string;
     warnings: TDWarning[];

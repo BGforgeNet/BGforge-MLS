@@ -41,13 +41,7 @@
         "client/src/webview-ui/*.css",
         "server/package.json",
         "server/LICENSE.txt",
-        "server/out/**",
-        "server/node_modules/esbuild-wasm/package.json",
-        "server/node_modules/esbuild-wasm/esbuild.wasm",
-        "server/node_modules/esbuild-wasm/bin/esbuild",
-        "server/node_modules/esbuild-wasm/lib/main.js",
-        "server/node_modules/esbuild-wasm/wasm_exec.js",
-        "server/node_modules/esbuild-wasm/wasm_exec_node.js"
+        "server/out/**"
     ],
     "type": "module",
     "main": "./client/out/extension.js",

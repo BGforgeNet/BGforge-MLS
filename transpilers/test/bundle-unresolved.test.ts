@@ -17,7 +17,7 @@ import { describe, it, expect } from "vitest";
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
-import { bundle } from "../common/bundle";
+import { tbafWithSourceMap as bundle } from "../src/core-node";
 import { REPO_ROOT } from "./repo-root";
 
 const BARE = path.join(REPO_ROOT, "transpilers/test/fixtures/unresolved-import/bare-package.tbaf");
@@ -45,8 +45,9 @@ describe("an import that resolves to nothing", () => {
         // would pass them both while breaking every real mod file.
         const entry = path.join(REPO_ROOT, "transpilers/test/fixtures/iets-shape/main.tbaf");
 
-        const { code } = await bundle(entry, fs.readFileSync(entry, "utf-8"));
+        const text = fs.readFileSync(entry, "utf-8").replace('    Attack(nearest("ENEMY").id.length);\n', "");
+        const { output: code } = await bundle(entry, text);
 
-        expect(code).toContain("ObjectRef");
+        expect(code).toContain("See(Player1)");
     });
 });

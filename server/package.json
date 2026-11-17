@@ -36,9 +36,6 @@
         "test:integration": "vitest run --config vitest.integration.config.mts",
         "bench": "vitest bench --run test/perf"
     },
-    "dependencies": {
-        "esbuild-wasm": "catalog:"
-    },
     "devDependencies": {
         "@bgforge/bcs": "workspace:*",
         "@bgforge/binary": "workspace:*",

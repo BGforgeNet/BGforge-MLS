@@ -4,7 +4,7 @@
  * replaced (the table in the evaluator plan), so each asserts the intended output, not the old one.
  */
 import { describe, expect, it } from "vitest";
-import { transpile } from "../td/src/index";
+import { td as transpile } from "../src/core-node";
 
 async function t(src: string): Promise<string> {
     const result = await transpile("/virtual/foo.td", src);

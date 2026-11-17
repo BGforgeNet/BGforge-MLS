@@ -6,10 +6,6 @@ import { transform } from "../src/core-transform";
 import { td, tbafWithSourceMap, TranspileError } from "../src/index";
 import { REPO_ROOT } from "./repo-root";
 
-vi.mock("esbuild-wasm", () => {
-    throw new Error("The public transform API must not load the TS evaluator");
-});
-
 describe("public core adapters", () => {
     it("transpiles unsaved TD and TBAF buffers without an evaluator or output writes", async () => {
         const directory = fs.mkdtempSync(path.join(REPO_ROOT, "tmp/S5A-api-"));

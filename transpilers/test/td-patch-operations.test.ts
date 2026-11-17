@@ -7,7 +7,7 @@
  * across internal refactors - same convention as td-expression-eval.test.ts.
  */
 import { describe, expect, it } from "vitest";
-import { transpile } from "../td/src/index";
+import { td as transpile } from "../src/core-node";
 
 async function emit(src: string): Promise<string> {
     const r = await transpile("/virtual/foo.td", src);

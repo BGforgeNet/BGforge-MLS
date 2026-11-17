@@ -1,8 +1,7 @@
 /**
  * @bgforge/transpile - public API.
  *
- * TD and TBAF use core adapters. The TypeScript comparison implementations stay internal;
- * the in-repo plumbing consumers reach is internal.ts.
+ * TD and TBAF use core adapters. In-repo plumbing consumers use internal.ts.
  *
  * TSSL is NOT here. It moved to `compilers/tssl` and ships as `@bgforge/tssl` with its own `tssl` bin,
  * because it is a compiler now rather than a transpiler: its default output is INT bytecode and the SSL
@@ -12,7 +11,7 @@
 import { EXT_TBAF, EXT_TD } from "../common/extensions";
 import { UnknownTranspileExtensionError } from "../common/output-path";
 import { tbaf as tbafImpl, td as tdImpl } from "./core-node";
-import type { TDWarning } from "../td/src/types";
+import type { TDWarning } from "../common/td-warning";
 
 // Public because a failure's source location is part of what a caller gets back: a consumer placing
 // diagnostics needs to narrow to this to read the location, and every transpiler throws it.

@@ -5,23 +5,15 @@
  */
 
 import { assert, describe, expect, it } from "vitest";
-import { Project } from "ts-morph";
-import { parse } from "../../transpilers/td/src/parse";
-import { emitD } from "../../transpilers/td/src/emit";
-import { extractTraTag } from "../../transpilers/common/transpiler-utils";
-import type { TDScript } from "../../transpilers/td/src/types";
-import { detectOrphansFromOriginal, mergeWarnings } from "../../transpilers/td/src/index";
+import { emit, observeTD } from "../../transpilers/test/core-api";
 
 describe("TD state resolution", () => {
-    function parseIR(code: string): TDScript {
-        const project = new Project({ useInMemoryFileSystem: true });
-        const sourceFile = project.createSourceFile("test.td", code);
-        return { ...parse(sourceFile), traTag: extractTraTag(code) };
+    function parseIR(code: string) {
+        return observeTD(code);
     }
 
     function transpile(code: string): string {
-        // These assert the emitted text; the per-line provenance alongside it has its own suite.
-        return emitD(parseIR(code)).text;
+        return emit("td", code);
     }
 
     // =========================================================================
@@ -394,16 +386,7 @@ function start() {
 begin("DLG", [start, state28]);
 `;
             // Parse IR from code WITHOUT state29 (as if tree-shaken)
-            const irCode = `
-function state28() { action(learnAdditional("wm_chaob")).exit(); }
-function start() {
-    say(tra(100));
-    exit();
-}
-begin("DLG", [start, state28]);
-`;
-            const ir = parseIR(irCode);
-            const warnings = detectOrphansFromOriginal(originalCode, ir);
+            const warnings = observeTD(originalCode).warnings;
             expect(warnings.some((w) => w.message.includes("state29"))).toBe(true);
             // state28 is in IR, should not be warned
             expect(warnings.some((w) => w.message.includes("state28"))).toBe(false);
@@ -416,11 +399,7 @@ function state29() { learnSpell(5); }
 function start() { say(tra(100)); exit(); }
 begin("DLG", [start]);
 `;
-            const ir = parseIR(`
-function start() { say(tra(100)); exit(); }
-begin("DLG", [start]);
-`);
-            const warnings = detectOrphansFromOriginal(originalCode, ir);
+            const warnings = observeTD(originalCode).warnings;
             // learnSpell has params -> not warned
             expect(warnings.some((w) => w.message.includes("learnSpell"))).toBe(false);
             // state29 has no params, not collected -> warned
@@ -433,37 +412,16 @@ function helper(x: number) { say(tra(x)); exit(); }
 function start() { say(tra(100)); exit(); }
 begin("DLG", [start]);
 `;
-            const ir = parseIR(`
-function start() { say(tra(100)); exit(); }
-begin("DLG", [start]);
-`);
-            const warnings = detectOrphansFromOriginal(originalCode, ir);
+            const warnings = observeTD(originalCode).warnings;
             expect(warnings).toHaveLength(0);
         });
 
         it("mergeWarnings deduplicates by message", () => {
-            const parserWarnings = [
-                {
-                    message:
-                        'Function "orphan" looks like an orphan state (not collected by any begin/append and not called as a helper)',
-                    line: 5,
-                    columnStart: 9,
-                    columnEnd: 15,
-                },
-            ];
-            const orphanWarnings = [
-                {
-                    message:
-                        'Function "orphan" looks like an orphan state (not collected by any begin/append and not called as a helper)',
-                    line: 3,
-                    columnStart: 9,
-                    columnEnd: 15,
-                },
-            ];
-            const merged = mergeWarnings(parserWarnings, orphanWarnings);
-            // Only one warning, from orphanWarnings (original source, preferred)
-            expect(merged).toHaveLength(1);
-            expect(merged[0]!.line).toBe(3);
+            const result = observeTD(
+                '\n\nfunction orphan(){say(tra(1));}\nfunction start(){say(tra(2));exit();}\nbegin("D",[start]);',
+            );
+            expect(result.warnings).toHaveLength(1);
+            expect(result.warnings[0]?.line).toBe(3);
         });
     });
 });

@@ -14,7 +14,7 @@ source "$(dirname "$0")/esbuild-lib.sh"
 core_flags=(--define:CORE_WASM_EXTERNAL=true --inject:./binary/src/core/node-bytes.ts '--define:CORE_WASM_FILE="formats-ie.wasm"')
 
 esbuild ./server/src/server.ts --bundle --outfile=server/out/server.js \
-    --external:vscode --external:esbuild-wasm --format=cjs --platform=node \
+    --external:vscode --format=cjs --platform=node \
     --banner:js="$imu_banner_with_shebang" \
     "$imu_define" \
     "${core_flags[@]}" \
@@ -24,7 +24,7 @@ esbuild ./server/src/server.ts --bundle --outfile=server/out/server.js \
 # started from its own file, and it must sit beside server.js because that is where it is looked up.
 # No shebang - it is loaded by the Worker constructor, never executed directly.
 esbuild ./server/src/fallout-ssl/compile-worker.ts --bundle --outfile=server/out/compile-worker.js \
-    --external:vscode --external:esbuild-wasm --format=cjs --platform=node \
+    --external:vscode --format=cjs --platform=node \
     --banner:js="$imu_banner" \
     "$imu_define" \
     "${core_flags[@]}" \
@@ -42,10 +42,9 @@ esbuild ./server/src/fallout-ssl/compile-worker.ts --bundle --outfile=server/out
 # because these bundles are minified and deflate-compressed while the node_modules copy would ship
 # unminified. It would also need package.sh to deref a dependency TREE (pnpm stores @ts-morph/common and
 # code-block-writer as siblings of the symlink target, not inside it) and to stop deleting
-# server/node_modules/@*/. If the VSIX needs to shrink further, esbuild-wasm's esbuild.wasm is
-# 3,785,482 bytes compressed and is the next target.
+# server/node_modules/@*/.
 esbuild ./server/src/worker/ts-morph-worker.ts --bundle --outfile=server/out/ts-morph-worker.js \
-    --external:vscode --external:esbuild-wasm --format=cjs --platform=node \
+    --external:vscode --format=cjs --platform=node \
     --banner:js="$imu_banner" \
     "$imu_define" \
     "${core_flags[@]}" \

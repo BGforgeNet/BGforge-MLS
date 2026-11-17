@@ -30,4 +30,4 @@ export {
 export { getSharedProject } from "../common/shared-project";
 
 // TD's warning shape, carried across the server's worker boundary
-export type { TDWarning } from "../td/src/types";
+export type { TDWarning } from "../common/td-warning";

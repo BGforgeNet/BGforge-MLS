@@ -17,5 +17,5 @@
             "@bgforge/transpile/internal": ["./src/internal.ts"]
         }
     },
-    "include": ["src", "test", "common", "tbaf", "td"]
+    "include": ["src", "test", "common", "td/src/td-runtime.d.ts"]
 }

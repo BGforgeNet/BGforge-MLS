@@ -3,12 +3,10 @@ import fs from "node:fs";
 import path from "node:path";
 import { spawn, spawnSync } from "node:child_process";
 import { once } from "node:events";
-import { getSharedProject } from "../../../transpilers/common/shared-project";
 import { SPAWN_TIMEOUT_MS } from "@bgforge/shared/spawn-timeout";
 import { REPO_ROOT } from "../../../transpilers/test/repo-root";
-import { Scope, checkDeclarationKinds, declareStatements } from "../../../transpilers/common/compile-time-eval";
 import { TranspileError } from "../../../transpilers/common/transpile-error";
-import { transpileWithSourceMap } from "../../../transpilers/tbaf/src/index";
+import { tbafWithSourceMap as transpileWithSourceMap, evaluations } from "../../../transpilers/test/frozen-reference";
 import type { PrepareRequest, PrepareResult, Span } from "../../../transpilers/test/oracle/differential";
 
 interface Refusal {
@@ -409,58 +407,17 @@ describe("portable compile-time transforms", () => {
         expect(cases).toHaveLength(60);
     });
     it("matches captured shared evaluator inputs used by TD", () => {
-        const project = getSharedProject();
-        const inputs: { source: PrepareRequest["entry"]; binding: string }[] = [];
-        const expected: unknown[] = [];
-        const seen = new Set<string>();
-        const refusals = [
-            "const result = typeof missing;",
-            "const result = void 0;",
-            "const a = {}; const result = delete a.n;",
-            "const n = 0; const result = n++;",
-            "const n = 0; const result = ++n;",
-            "const n = 0; const result = n = 1;",
-            "const result = 1 ?? 2;",
-            "const result = undefined ?? 1;",
-            "const result = (1, 2);",
-            "const result = this;",
-            "const result = import.meta;",
-            "const result = import('x');",
-            "const result = tag`x`;",
-            "const result = { get n() { return 1; } };",
-        ];
-        for (const item of [
-            ...oracle.syntax,
-            ...refusals.map((source) => ({ file: "/virtual/value.td", source, diagnostics: [] })),
-        ]) {
-            if (item.diagnostics.length || seen.has(item.source)) continue;
-            seen.add(item.source);
-            const file = project.createSourceFile(`/value${inputs.length}.ts`, item.source, { overwrite: true });
-            if (!file.getVariableDeclaration("result")) continue;
-            inputs.push({ source: { id: "/virtual/value.td", revision: "1", text: item.source }, binding: "result" });
-            try {
-                checkDeclarationKinds(file);
-                const scope = new Scope();
-                declareStatements(scope, file.getStatements());
-                expected.push({ status: "value", value: valueShape(scope.lookup("result", file)) });
-            } catch (error) {
-                if (!(error instanceof TranspileError)) throw error;
-                expected.push({
-                    status: "refused",
-                    message: error.message,
-                    location: { file: "/virtual/value.td", line: error.location.line },
-                });
-            }
-        }
+        const captured = evaluations();
+        const inputs = captured.map((item) => ({
+            source: { id: "/virtual/value.td", revision: "1", text: item.source },
+            binding: "result",
+        }));
         const results = native<Result>("evaluate", inputs);
         expect(wasm("transform_evaluate", inputs)).toEqual(results);
-        // Both transports use JSON, which serializes negative zero as zero. Literal text stays unchanged.
-        // oxlint-disable-next-line unicorn/prefer-structured-clone -- JSON encoding defines the transport's numeric domain.
-        const transportedExpected: unknown = JSON.parse(JSON.stringify(expected));
-        expect(results.map((result) => valueShape(normalized(result)))).toEqual(transportedExpected);
-        expect(inputs.length).toBeGreaterThan(20);
+        expect(results.map((result) => valueShape(normalized(result)))).toEqual(captured.map((item) => item.expected));
+        expect(inputs.length).toBe(362);
     });
-    it("matches every repository TBAF file through the live comparison implementation", async () => {
+    it("matches every repository TBAF file against frozen reference values", async () => {
         const missingImports: { baselineMessage: string; code: string | undefined; file: string | undefined }[] = [];
         const samples = "server/test/tbaf/samples";
         const files = [

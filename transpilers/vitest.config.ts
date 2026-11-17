@@ -40,7 +40,7 @@ export default defineConfig({
             // LOAD, so a cross-workspace import drags another package in at whatever coverage it gets
             // here - `compilers/ssl/src` arrived that way once the TSSL front end started targeting the
             // IR, ~6000 lines at 1-2%, and those files already answer to their own far stricter gate.
-            include: ["common/**/*.ts", "src/**/*.ts", "tbaf/src/**/*.ts", "td/src/**/*.ts"],
+            include: ["common/**/*.ts", "src/**/*.ts"],
             // The include above scopes what is INSIDE this package; it cannot reach a file outside it,
             // whose path relativises to `../..` and slips past every pattern. Cross-workspace imports
             // therefore need excluding by name - both these packages gate their own coverage, and far

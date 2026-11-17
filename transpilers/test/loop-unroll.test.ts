@@ -5,8 +5,7 @@
  * functions), which both unroll through the shared compile-time evaluator.
  */
 import { describe, expect, it } from "vitest";
-import { transpile as tbafTranspile } from "../tbaf/src/index";
-import { transpile as tdTranspile } from "../td/src/index";
+import { tbaf as tbafTranspile, td as tdTranspile } from "../src/core-node";
 
 describe("loop unroll: multi-variable for-initializer", () => {
     it("TBAF rejects a for loop with more than one variable in its initializer", async () => {
