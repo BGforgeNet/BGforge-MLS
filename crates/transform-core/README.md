@@ -1,5 +1,9 @@
 # Compile-time transforms
 
+The TypeScript wasm transport lives in the workspace package
+[`@bgforge/transform-core`](../../transform-core/README.md). Node and browser
+hosts share its ABI types, calls, source parser and wasm loader.
+
 This game-neutral crate validates TypeScript source, prepares immutable module graphs, evaluates the compile-time
 language shared by TD and TBAF, and emits D from TD and BAF from TBAF. Oxc uses the workspace's pinned version.
 

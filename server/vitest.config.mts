@@ -25,6 +25,8 @@ export default defineConfig({
         // without requiring a build step. The built out/ does not exist until
         // pnpm --filter @bgforge/format build runs, but tests run from source.
         alias: {
+            "@bgforge/binary/wasm": path.resolve(import.meta.dirname, "../binary/src/wasm.ts"),
+            "@bgforge/transform-core": path.resolve(import.meta.dirname, "../transform-core/src/index.ts"),
             "@bgforge/bcs": path.resolve(import.meta.dirname, "../compilers/bcs/src/index.ts"),
             "@bgforge/binary/core": path.resolve(import.meta.dirname, "../binary/src/core/index.ts"),
             "@bgforge/binary/archive": path.resolve(import.meta.dirname, "../binary/src/archive/index.ts"),

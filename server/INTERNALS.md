@@ -241,6 +241,11 @@ transpiler's generated file is moved back onto the source line that produced it
 
 ## Worker Threads
 
+TD/TBAF transforms and TD source parsing reach `@bgforge/transform-core` through
+the transpiler adapters. This workspace package shares the wasm transport and types
+with the browser worker and loads wasm through `@bgforge/binary/wasm`. Node import
+resolution and public error/result conversion stay in the transpiler host.
+
 `src/worker/worker-client.ts` is the server side of every worker: start and keep the thread, match replies to
 requests, bound each request, fail in-flight work when the thread dies.
 

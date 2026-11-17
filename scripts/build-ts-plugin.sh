@@ -21,3 +21,10 @@ esbuild "./plugins/${plugin}/src/index.ts" \
     --format=cjs \
     --platform=node \
     "${@:2}"
+
+if [[ "$plugin" == td-plugin ]]; then
+    pnpm exec tsx plugins/td-plugin/build.mts
+    cp "node_modules/bgforge-${plugin}/index.js" plugins/td-plugin/dist/index.cjs
+    cp transpilers/td/src/td-runtime.d.ts plugins/td-plugin/dist/td-runtime.d.ts
+    echo '{"name":"bgforge-td-plugin","main":"index.js","browser":"browser.mjs","exports":{".":{"browser":"./browser.mjs","default":"./index.js"},"./browser":"./browser.mjs"}}' >"node_modules/bgforge-${plugin}/package.json"
+fi

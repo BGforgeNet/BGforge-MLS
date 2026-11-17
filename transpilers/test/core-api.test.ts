@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
-import { defaultTransformCore } from "../../crates/transform-core/runtime";
-import { transform } from "../../crates/transform-core/transform";
+import { defaultTransformCore } from "@bgforge/transform-core";
+import { transform } from "../src/core-transform";
 import { td, tbafWithSourceMap, TranspileError } from "../src/index";
 import { REPO_ROOT } from "./repo-root";
 

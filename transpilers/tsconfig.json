@@ -11,6 +11,8 @@
         "rootDir": "..",
         "tsBuildInfoFile": "../tmp/transpilers-lib.tsbuildinfo",
         "paths": {
+            "@bgforge/transform-core": ["../transform-core/src/index.ts"],
+            "@bgforge/binary/wasm": ["../binary/src/wasm.ts"],
             "@bgforge/shared/*": ["../shared/*"],
             "@bgforge/transpile/internal": ["./src/internal.ts"]
         }

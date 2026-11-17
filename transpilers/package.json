@@ -55,6 +55,7 @@
     },
     "devDependencies": {
         "@bgforge/shared": "workspace:*",
+        "@bgforge/transform-core": "workspace:*",
         "fast-check": "catalog:",
         "ts-morph": "catalog:",
         "tsdown": "catalog:",

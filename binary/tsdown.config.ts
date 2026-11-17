@@ -1,10 +1,10 @@
 import { defineConfig } from "tsdown";
 
 export default defineConfig({
-    entry: ["src/index.ts", "src/archive/index.ts", "src/core/index.ts", "src/cli.ts"],
+    entry: ["src/index.ts", "src/archive/index.ts", "src/core/index.ts", "src/wasm.ts", "src/cli.ts"],
     format: ["esm"],
     // Every library entry ships .d.ts; the CLI is a bin, not an imported module.
-    dts: { entry: ["src/index.ts", "src/archive/index.ts", "src/core/index.ts"] },
+    dts: { entry: ["src/index.ts", "src/archive/index.ts", "src/core/index.ts", "src/wasm.ts"] },
     // Package lint (publint, are-the-types-wrong) runs only under CI, where the publish path is exercised.
     publint: "ci-only",
     attw: "ci-only",

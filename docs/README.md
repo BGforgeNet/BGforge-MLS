@@ -20,6 +20,7 @@ The index of every document in the repo. Start here.
 | ------------------------------------------------ | ---------------------------------------------------------------------------------------- |
 | [development.md](development.md)                 | Prerequisites, quick start, everyday commands, verification tiers, CI, debugging         |
 | [architecture.md](architecture.md)               | System overview, build pipeline, client/server/CLI structure, packaging                  |
+| [browser-transforms.md](browser-transforms.md)   | Portable TD/TBAF workers, virtual workspace snapshots and browser checks                 |
 | [lsp-api.md](lsp-api.md)                         | Public LSP commands, conventions layered on standard methods, and integration notes      |
 | [../server/INTERNALS.md](../server/INTERNALS.md) | Server internals: provider registry, symbol system, data flow, tree-sitter               |
 | [../binary/INTERNALS.md](../binary/INTERNALS.md) | Binary library internals: spec system, external references, format adapters, KEY/BIF     |
@@ -50,11 +51,12 @@ The index of every document in the repo. Start here.
 | [../server/README.md](../server/README.md)                               | The server as a published npm package                                        |
 | [../binary/README.md](../binary/README.md)                               | Binary library and the `fgbin` CLI (Fallout PRO/MAP, IE ITM/SPL/EFF/CRE/DLG) |
 | [../crates/fgimg-cli/README.md](../crates/fgimg-cli/README.md)           | Native image CLI and animation interchange commands                          |
-| [../crates/fgtp-cli/README.md](../crates/fgtp-cli/README.md)             | Native TD/TBAF transpiler and its core-only language checks                     |
+| [../crates/fgtp-cli/README.md](../crates/fgtp-cli/README.md)             | Native TD/TBAF transpiler and its core-only language checks                  |
 | [../format/README.md](../format/README.md)                               | Formatter library and the `fgfmt` CLI                                        |
 | [../crates/image-core/README.md](../crates/image-core/README.md)         | Image core and host adapters: conversions, PNG/APNG import/export            |
 | [../crates/image-ie/README.md](../crates/image-ie/README.md)             | IE images and animation sets: declarations, file layout, cycle bands, facets |
 | [../crates/transform-core/README.md](../crates/transform-core/README.md) | Portable TypeScript parsing and asynchronous module snapshots                |
+| [../transform-core/README.md](../transform-core/README.md)               | Shared TD/TBAF wasm transport for Node and browser hosts                     |
 
 ## Test harnesses
 

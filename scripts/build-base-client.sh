@@ -44,6 +44,12 @@ esbuild ./client/src/gallery/worker.ts \
     "${core_flags[@]}" '--define:CORE_WASM_FILE="../../../server/out/formats-ie.wasm"' \
     "$@"
 
+# Browser transforms receive snapshots and wasm bytes from the host, with no Node imports.
+esbuild ./client/src/transform/worker.ts \
+    --bundle --outfile=client/out/transform/worker.mjs --format=esm --platform=browser "$@"
+esbuild ./client/src/transform/index.ts \
+    --bundle --outfile=client/out/transform/browser.mjs --format=esm --platform=browser "$@"
+
 # Copy codicons font assets for webview usage
 mkdir -p client/out/codicons
 cp node_modules/@vscode/codicons/dist/codicon.css \

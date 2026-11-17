@@ -1,7 +1,7 @@
 import { promises as fs } from "node:fs";
 import path from "node:path";
-import { defaultTransformCore } from "../../crates/transform-core/runtime";
-import { transform, type Snapshot, type TransformOutput } from "../../crates/transform-core/transform";
+import { defaultTransformCore, type Snapshot } from "@bgforge/transform-core";
+import { transform, type TransformOutput } from "./core-transform";
 import { TranspileError } from "../common/transpile-error";
 
 // Core identities use URI separators; public locations keep the host's native path spelling.

@@ -27,6 +27,8 @@ MLS_REQUIRE_BUILT_ARTIFACTS=1 pnpm test:project binary-lib core/exports
 # by name (with `--workspace`, a default-members exclusion would be overridden).
 cargo test --workspace --exclude core-node --locked
 cargo build -p transform-core --examples --locked
+pnpm exec tsc --project transform-core/tsconfig.json
+pnpm test:project transform-transport
 pnpm exec tsc --project crates/transform-core/tsconfig.json
 pnpm test:project transform-core
 RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps --locked

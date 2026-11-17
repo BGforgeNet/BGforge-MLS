@@ -45,6 +45,7 @@
         "@bgforge/format": "workspace:*",
         "@bgforge/shared": "workspace:*",
         "@bgforge/ssl": "workspace:*",
+        "@bgforge/transform-core": "workspace:*",
         "@bgforge/transpile": "workspace:*",
         "@bgforge/tssl": "workspace:*",
         "@types/node": "catalog:",

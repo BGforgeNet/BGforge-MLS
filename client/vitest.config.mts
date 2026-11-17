@@ -31,6 +31,8 @@ export default defineConfig({
         // without requiring a build step. The built out/ does not exist until
         // pnpm --filter @bgforge/binary build runs, but tests run from source.
         alias: {
+            "@bgforge/binary/wasm": path.resolve(import.meta.dirname, "../binary/src/wasm.ts"),
+            "@bgforge/transform-core": path.resolve(import.meta.dirname, "../transform-core/src/index.ts"),
             // Subpath before the barrel, for the reason spelled out for @bgforge/binary-editor/image below.
             "@bgforge/binary-editor/animation/group-labels": path.resolve(
                 import.meta.dirname,
@@ -158,6 +160,8 @@ export default defineConfig({
                 "client/src/gallery/register.ts",
                 "client/src/gallery/worker.ts",
                 "client/src/gallery/worker-port.ts",
+                // Dedicated Web Worker entry: the Chromium transform drive exercises its message loop.
+                "client/src/transform/worker.ts",
                 "client/src/gallery/webview/main.ts",
                 // Shared webview-context helpers (navigator/globalThis/document); like the
                 // bundle entry points above, they run only inside the webview, not in vitest.

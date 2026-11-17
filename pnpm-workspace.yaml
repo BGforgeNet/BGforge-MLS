@@ -11,6 +11,7 @@ packages:
   - grammars/*
   - plugins/*
   - transpilers
+  - transform-core
 
 # Mechanical enforcement for the lockstep dependency groups documented in
 # docs/dependencies.md, plus single-version enforcement for deps that several

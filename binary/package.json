@@ -43,6 +43,10 @@
             "types": "./out/archive/index.d.ts",
             "import": "./out/archive/index.js"
         },
+        "./wasm": {
+            "types": "./out/wasm.d.ts",
+            "import": "./out/wasm.js"
+        },
         "./core": {
             "types": "./out/core/index.d.ts",
             "import": "./out/core/index.js"

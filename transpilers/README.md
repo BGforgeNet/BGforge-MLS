@@ -148,7 +148,7 @@ This section describes the repository source, not the published package.
   validation and `@tra` tag extraction, and never writes to stdout. TBAF, TD and the TSSL compiler all build on it;
   only the TSSL compiler's `compile()` uses its file-writing variant.
 - **Core adapters** (`src/core-node.ts`): public TD/TBAF functions load immutable module snapshots and return
-  core output, warnings and line provenance. The portable transport is under `crates/transform-core`.
+  core output, warnings and line provenance. The portable transport is `@bgforge/transform-core`.
 - **Comparison implementations** (`tbaf/src/`, `td/src/`, `common/bundle.ts`): the TypeScript implementations
   remain available to differential tests. TSSL resolves imports through the TypeScript checker instead
   (`compilers/tssl/src/program-model.ts`).

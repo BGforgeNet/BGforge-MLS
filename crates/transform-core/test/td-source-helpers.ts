@@ -5,7 +5,7 @@ import type { DDialogData } from "@bgforge/shared/dialog-types";
 import { SPAWN_TIMEOUT_MS } from "@bgforge/shared/spawn-timeout";
 import { REPO_ROOT } from "../../../transpilers/test/repo-root";
 import type { PrepareRequest } from "../../../transpilers/test/oracle/differential";
-import { createTDSourceParser, type TDSourceCore } from "../td-source";
+import { createTDSourceParser, type TDSourceCore } from "@bgforge/transform-core";
 
 export function nativeSourceModels(sources: readonly string[]): DDialogData[] {
     const child = spawnSync(path.join(REPO_ROOT, "target/debug/examples/td_source"), {

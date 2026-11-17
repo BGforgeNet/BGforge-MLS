@@ -3,6 +3,11 @@ import path from "path";
 import { coverageConfig } from "../scripts/utils/src/vitest-coverage-config.ts";
 
 export default defineConfig({
+    resolve: {
+        alias: {
+            "@bgforge/binary/wasm": path.resolve(import.meta.dirname, "../binary/src/wasm.ts"),
+        },
+    },
     test: {
         name: "transpile-lib",
         // Absolute so discovery works both from transpilers/ and from the repo root

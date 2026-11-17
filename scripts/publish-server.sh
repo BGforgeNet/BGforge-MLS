@@ -44,5 +44,6 @@ pnpm exec esbuild ./plugins/tssl-plugin/src/index.ts \
     --bundle --outfile=server/out/tssl-plugin.js --format=cjs --platform=node --minify
 pnpm exec esbuild ./plugins/td-plugin/src/index.ts \
     --bundle --outfile=server/out/td-plugin.js --format=cjs --platform=node --minify
+pnpm exec tsx plugins/td-plugin/build.mts server/out/td-plugin-browser.mjs
 
 do_publish "@bgforge/mls-server" server "$@"

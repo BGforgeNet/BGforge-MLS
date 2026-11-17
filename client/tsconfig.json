@@ -12,6 +12,8 @@
         "allowImportingTsExtensions": true,
         "tsBuildInfoFile": "../tmp/client.tsbuildinfo",
         "paths": {
+            "@bgforge/transform-core": ["../transform-core/src/index.ts"],
+            "@bgforge/binary/wasm": ["../binary/src/wasm.ts"],
             "@bgforge/binary-editor/animation": ["../binary-editor/src/animation/index.ts"],
             "@bgforge/binary-editor/animation/group-labels": ["../binary-editor/src/animation/group-labels.ts"],
             "@bgforge/bcs": ["../compilers/bcs/src/index.ts"],

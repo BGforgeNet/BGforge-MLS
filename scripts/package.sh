@@ -121,6 +121,7 @@ plugin_files=(
     "node_modules/bgforge-tssl-plugin/index.js"
     "node_modules/bgforge-td-plugin/package.json"
     "node_modules/bgforge-td-plugin/index.js"
+    "node_modules/bgforge-td-plugin/browser.mjs"
 )
 
 for f in "${plugin_files[@]}"; do
@@ -136,14 +137,15 @@ mkdir -p "$inject_dir/extension/node_modules/bgforge-tssl-plugin"
 mkdir -p "$inject_dir/extension/node_modules/bgforge-td-plugin"
 cp node_modules/bgforge-tssl-plugin/package.json node_modules/bgforge-tssl-plugin/index.js \
     "$inject_dir/extension/node_modules/bgforge-tssl-plugin/"
-cp node_modules/bgforge-td-plugin/package.json node_modules/bgforge-td-plugin/index.js \
+cp node_modules/bgforge-td-plugin/package.json node_modules/bgforge-td-plugin/index.js node_modules/bgforge-td-plugin/browser.mjs \
     "$inject_dir/extension/node_modules/bgforge-td-plugin/"
 
 (cd "$inject_dir" && zip -gX "../$vsix_file" \
     extension/node_modules/bgforge-tssl-plugin/package.json \
     extension/node_modules/bgforge-tssl-plugin/index.js \
     extension/node_modules/bgforge-td-plugin/package.json \
-    extension/node_modules/bgforge-td-plugin/index.js)
+    extension/node_modules/bgforge-td-plugin/index.js \
+    extension/node_modules/bgforge-td-plugin/browser.mjs)
 
 rm -rf "$inject_dir"
 

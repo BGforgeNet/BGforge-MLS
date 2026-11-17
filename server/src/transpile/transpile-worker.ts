@@ -6,7 +6,7 @@
  */
 
 import { td, tbafWithSourceMap, TranspileError } from "@bgforge/transpile";
-import { parseTDSourceCore } from "@bgforge/transpile/internal";
+import { createTDSourceParser, defaultTransformCore } from "@bgforge/transform-core";
 import { parseTSSLSource } from "../tssl/dialog-source";
 import type { TranspileFailure, TranspileRequest, TranspileResponse } from "./transpile-worker-protocol";
 
@@ -23,7 +23,7 @@ export async function runTranspile(request: TranspileRequest): Promise<Transpile
                 return { id: request.id, result: { output, warnings: [], sourceMap } };
             }
             case "parse-td":
-                return { id: request.id, parsed: parseTDSourceCore(request.text) };
+                return { id: request.id, parsed: createTDSourceParser(defaultTransformCore())(request.text) };
             case "parse-tssl":
                 // The set arrives with the request; see the protocol for why the worker cannot build it.
                 return { id: request.id, parsed: parseTSSLSource(request.text, new Set(request.sideEffectFns)) };

@@ -125,7 +125,8 @@ The `external/` mod trees are gitignored but reproducible - `pnpm test:external`
 real-corpus coverage belongs in a committed test, never a throwaway script.
 
 For shared corpus directories, set `BGFORGE_EXTERNAL_READONLY=1` on test commands. Fixture setup verifies that
-tracked files and initialized submodules are clean, without cloning or resetting them. The default reset refuses
+tracked files and initialized submodules are clean, without cloning or resetting them. The binary suite performs
+these checks directly and never invokes the reset entry in this mode. The default reset refuses
 directories that resolve outside the current worktree.
 
 The [TLK core corpus gate](../server/test/integration/tlk-core-parity.test.ts) uses `BGFORGE_TLK_CORPUS` for the

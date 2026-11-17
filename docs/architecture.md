@@ -112,6 +112,7 @@ modules.
 
 | Directory                            | Contents                                                                                                                                   |
 | ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `transform-core/`                    | `@bgforge/transform-core`: portable TD/TBAF wasm transport, ABI types and source parser - see [README](../transform-core/README.md)        |
 | `client/`                            | VS Code extension client: one directory per feature under `client/src/`, each with a `webview/` where it has a UI                          |
 | `server/`                            | LSP server - see [server/INTERNALS.md](../server/INTERNALS.md); `server/data/` holds the YAML engine data                                  |
 | `binary/`                            | `@bgforge/binary`: binary format parsers, the game archive layer, `fgbin` - see [binary/INTERNALS.md](../binary/INTERNALS.md)              |
@@ -247,6 +248,17 @@ The dialog editor's server-side parses live in the server rather than a compiler
 D parses (`server/src/dialog.ts`, `server/src/weidu-d/dialog.ts`) run on the server's tree-sitter parsers, and the
 TD source parse uses the core's original-buffer model in the transpile worker, while TSSL source parse
 (`server/src/tssl/dialog-source.ts`) keeps ts-morph. The TypeScript TD source parser remains for comparisons.
+
+`@bgforge/transform-core` owns the TD/TBAF wasm calls, request/result/diagnostic types, source parser and
+loading through `@bgforge/binary/wasm`. Transpilers and the browser worker import its workspace entry.
+The Node host retains filesystem resolution and public-result adaptation.
+
+The portable TD/TBAF browser host is built separately under `client/out/transform/`: `browser.mjs` exports its
+asynchronous workspace adapter and worker client, and `worker.mjs` runs the Rust wasm transforms and TD source
+parser. The host supplies wasm bytes and URI-keyed snapshots, resumes pending imports through asynchronous
+workspace reads, and writes artifacts only when requested. Unsaved imported buffers take precedence over stored
+files. Package imports and configured path mappings can use the workspace's resolver. This host is independent of
+the desktop TSSL worker. See [browser transforms](browser-transforms.md) for its contract and browser checks.
 
 ## CLI Tools
 

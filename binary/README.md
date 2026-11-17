@@ -10,6 +10,10 @@ Round-trips bytes <-> structured data <-> canonical JSON snapshots, suitable for
 diff-friendly version control of binary fixtures and for the BGforge MLS
 binary editor.
 
+`@bgforge/binary/wasm` exports the encoded core module for portable transport
+bundles, including `@bgforge/transform-core`. Hosts can also supply installed wasm
+bytes rather than embedding the encoded module.
+
 ITM, SPL, EFF and CRE use the bundled Rust core for parsing, writing and structural edits.
 `itmParser`, `splParser`, `effParser` and `creParser` remain synchronous and need no initialization or separate wasm download.
 The editor uses the core's undo journal. Their snapshots keep

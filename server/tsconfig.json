@@ -13,6 +13,8 @@
         "rootDir": "..",
         "tsBuildInfoFile": "../tmp/server.tsbuildinfo",
         "paths": {
+            "@bgforge/transform-core": ["../transform-core/src/index.ts"],
+            "@bgforge/binary/wasm": ["../binary/src/wasm.ts"],
             "@bgforge/binary/core": ["../binary/src/core/index.ts"],
             "@bgforge/bcs": ["../compilers/bcs/src/index.ts"],
             "@bgforge/binary/archive": ["../binary/src/archive/index.ts"],

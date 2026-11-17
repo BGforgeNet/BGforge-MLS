@@ -1,8 +1,12 @@
-import { afterAll, expect, it, vi } from "vitest";
+import { afterAll, beforeAll, expect, it, vi } from "vitest";
 
 vi.mock("node:path", async (importOriginal) => {
     const original = await importOriginal<typeof import("node:path")>();
     return { ...original.win32, default: original.win32 };
+});
+beforeAll(() => {
+    // This project shares module registries across files. Reload the host after installing its path mock.
+    vi.resetModules();
 });
 afterAll(() => {
     vi.doUnmock("node:path");

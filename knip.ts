@@ -59,6 +59,9 @@ const config: KnipConfig = {
         },
         client: {
             entry: [
+                "src/transform/worker.ts",
+                "test/transform/harness/drive.mts",
+                "test/transform/harness/main.ts",
                 // esbuild entry points (moved from package.json to scripts/*.sh)
                 "src/extension.ts",
                 "src/binary-editor/worker.ts",
@@ -135,7 +138,7 @@ const config: KnipConfig = {
             entry: ["src/index.ts", "test/*.test.ts"],
         },
         "plugins/td-plugin": {
-            entry: ["src/index.ts", "test/*.test.ts"],
+            entry: ["src/index.ts", "build.mts", "test/*.test.ts"],
         },
         "compilers/tssl": {
             // The tests are entry points of their own; nothing in src imports them. The CLI needs no
@@ -163,6 +166,9 @@ const config: KnipConfig = {
             // test/tools/ holds the spec exporter, run through the root `spec-export` script.
             entry: ["vitest.mutation.config.ts", "test/**/*.test.ts", "test/tools/*.ts", "src/core/node-bytes.ts"],
             ignoreDependencies: sharedCliDependencies,
+        },
+        "transform-core": {
+            entry: ["test/**/*.test.ts"],
         },
         image: {
             entry: ["test/**/*.test.ts"],

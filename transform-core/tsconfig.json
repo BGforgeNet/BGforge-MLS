@@ -1,0 +1,12 @@
+{
+    "extends": "../tsconfig.base.json",
+    "compilerOptions": {
+        "lib": ["es2024"],
+        "paths": {
+            "@bgforge/shared/*": ["../shared/*"],
+            "@bgforge/binary/wasm": ["../binary/src/wasm.ts"]
+        },
+        "tsBuildInfoFile": "../tmp/transform-core.tsbuildinfo"
+    },
+    "include": ["src", "test", "vitest.config.ts"]
+}

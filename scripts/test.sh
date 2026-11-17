@@ -62,6 +62,7 @@ parallel \
     "Typecheck binary-editor" "(cd binary-editor && tsc --noEmit)" \
     "Typecheck binary-editor harness" "tsc --project binary-editor/test/harness/tsconfig.json" \
     "Typecheck format" "(cd format && tsc --noEmit)" \
+    "Typecheck transform transport" "tsc --project transform-core/tsconfig.json" \
     "Typecheck transpilers" "(cd transpilers && tsc --noEmit)" \
     "Typecheck bcs" "(cd compilers/bcs && tsc --noEmit)" \
     "Typecheck ssl" "(cd compilers/ssl && tsc --noEmit)" \
