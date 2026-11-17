@@ -4,6 +4,11 @@ TD is a TypeScript DSL that transpiles to WeiDU D dialog files for Infinity Engi
 
 ## Core Concepts
 
+TD expands through the same Rust core in Node, native tools and browser workers. Imported modules supply
+compile-time values and helpers; they are not arbitrary JavaScript programs. The npm `fgtp` command also runs
+the full TypeScript check by default. Native `fgtp` checks TD language rules without Node. Editor TypeScript
+services continue to supply authoring types and intellisense.
+
 WeiDU D files describe dialog trees. The fundamental building blocks are:
 
 - **States** -- NPC text with transitions. Each state has a label, optional trigger, SAY text, and a list of transitions.

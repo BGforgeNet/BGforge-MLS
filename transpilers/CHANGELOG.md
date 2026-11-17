@@ -2,6 +2,11 @@
 
 Notable changes to `@bgforge/transpile` (the library and the `fgtp` CLI).
 
+## Unreleased
+
+- TD and TBAF use the Rust wasm core. Remove the TypeScript evaluator and runtime bundler, preserving output,
+  warnings, refusals and line provenance. npm `fgtp` keeps its full TypeScript check by default.
+
 ## 0.6.0
 
 ### Changed

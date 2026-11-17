@@ -136,7 +136,7 @@ is accepted for command compatibility and does not disable the core's language c
 
 This section describes the repository source, not the published package.
 
-- **One package**: `common/`, `tbaf/` and `td/` are directories of `@bgforge/transpile`, not packages of their own.
+- **One package**: the Node adapters, CLI, common helpers and TD declarations ship as `@bgforge/transpile`.
   The public API is `src/index.ts`. `src/internal.ts` is the second entry point, `@bgforge/transpile/internal`: the
   pipeline, error type, line provenance, output-path mapping, shared parse project, TD warning shape and the
   type-check helpers (which tsconfig.json governs a script, the error it gets) that the BGforge MLS server and the
@@ -145,15 +145,18 @@ This section describes the repository source, not the published package.
   (`compilers/tssl/src/typecheck.ts`) over the helpers in `common/script-typecheck.ts`. The TD runtime declarations
   it needs ship beside the bundle as `out/td-runtime.d.ts`, copied by the build.
 - **Shared pipeline** (`transpilers/common/transpiler-pipeline.ts`): `createTranspiler()` handles extension
-  validation and `@tra` tag extraction, and never writes to stdout. TBAF, TD and the TSSL compiler all build on it;
-  only the TSSL compiler's `compile()` uses its file-writing variant.
+  validation and `@tra` tag extraction for TSSL, and never writes to stdout.
 - **Core adapters** (`src/core-node.ts`): public TD/TBAF functions load immutable module snapshots and return
   core output, warnings and line provenance. The portable transport is `@bgforge/transform-core`.
-- **Comparison implementations** (`tbaf/src/`, `td/src/`, `common/bundle.ts`): the TypeScript implementations
-  remain available to differential tests. TSSL resolves imports through the TypeScript checker instead
-  (`compilers/tssl/src/program-model.ts`).
-- **Per-language IR**: TBAF has a structured IR with condition algebra (boolean conditions to CNF for BAF `OR`
-  groups); TD has state and transition resolution, method-chain parsing and orphan detection.
+  Relative imports probe declaration and source suffixes even when the basename contains dots, such as
+  `lib.dialog.ts` or `engine.ids.d.ts`; declarations take precedence over runtime sources.
+- **One evaluator**: native and wasm TD/TBAF use the Rust core. Tests compare both against frozen output,
+  warnings, refusals, source maps and source-dialog models. No TypeScript evaluator is shipped or required.
+  TSSL retains its TypeScript path and resolves imports through its checker.
+- **Type-check policy**: npm `fgtp` retains the full TypeScript check by default. Native `fgtp` checks the TD/TBAF
+  language rules without Node. Browser workers use the same core with asynchronous workspace snapshots.
+- **Per-language IR** in the core: TBAF has condition algebra for BAF `OR` groups; TD has a dialog model,
+  state and transition resolution, method-chain parsing and orphan detection.
 
 `transpilers/common/` plays the role the rest of the repo names "shared". The name stays: renaming it would churn
 every importer for no functional gain.

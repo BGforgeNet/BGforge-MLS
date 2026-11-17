@@ -4,6 +4,10 @@ TBAF is a TypeScript subset that transpiles to BAF (Infinity Engine AI scripts).
 
 ## Core Concept
 
+TBAF expands through the same Rust core in Node, native tools and browser workers. Imports supply
+compile-time values and helpers. The npm `fgtp` command also runs the full TypeScript check by default;
+native `fgtp` checks TBAF language rules without Node. TSSL keeps its separate TypeScript compiler path.
+
 BAF has no variables, loops, or functions at runtime. An AI script is a sequence of `IF condition THEN action END` blocks. The engine evaluates them top to bottom and executes the first matching block. TBAF lets you use TypeScript abstractions that **expand entirely at compile time** into those flat blocks.
 
 ```typescript

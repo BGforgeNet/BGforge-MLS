@@ -16,6 +16,9 @@ Aliases: SCS SSL (`.ssl`) and SLB (`.slb`) are treated as WeiDU BAF.
 
 Transpiler support (TypeScript to target language): TSSL, TBAF, TD.
 
+TD and TBAF transforms and TD source-dialog parsing use the Rust wasm core. The standalone package includes
+the core bytes and needs no runtime bundler. TSSL retains its TypeScript compiler and authoring services.
+
 ## Installation
 
 ```bash

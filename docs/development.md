@@ -5,6 +5,15 @@ architecture and internals guides.
 
 This project uses `pnpm` exclusively - `pnpm exec <command>`, never `npx`.
 
+TD/TBAF changes are checked against committed frozen outputs in `transpilers/test/fixtures/oracle/`
+and `transpilers/test/fixtures/core-reference.json`. Native and wasm tests compare bytes, refusals,
+warnings, provenance and source-dialog models with those values. They require no TypeScript evaluator.
+Keep the npm CLI's TypeScript check and TSSL's TypeScript path separate from core language validation.
+
+For shared, provisioned external fixtures, `BGFORGE_EXTERNAL_READONLY=1 pnpm test:all` verifies the checkouts and
+compares generated outputs without resets, installs or output writes. The fixture dependencies and generated SSL
+must already be available; missing prerequisites fail the gate.
+
 ## Prerequisites
 
 - **Node.js 24**, the line CI builds and tests on. The published packages declare `engines.node` `>=22`, which is the

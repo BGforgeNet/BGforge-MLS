@@ -37,11 +37,11 @@ So, per bump:
 - The lockstep groups and the single-version entries are defined once in the `catalog:` map in
   `pnpm-workspace.yaml` and referenced as `"catalog:"` from every member `package.json`. Editing a version
   therefore means editing the one catalog entry every member resolves. The lockstep groups
-  are the LSP triplet, `ts-morph` with `typescript`, `vitest` with `@vitest/coverage-v8`, `esbuild` with
-  `esbuild-wasm`, and `tree-sitter-cli` with `web-tree-sitter`; every other catalog entry is a single-version entry,
+  are the LSP triplet, `ts-morph` with `typescript`, `vitest` with `@vitest/coverage-v8`,
+  and `tree-sitter-cli` with `web-tree-sitter`; every other catalog entry is a single-version entry,
   one bump site for a dependency several packages declare. The hold rationale for the LSP triplet,
   `ts-morph`/`typescript`, `@types/node` and `tree-sitter-cli` lives in the bullets below, and the catalog comment
-  beside the `vitest` and `esbuild` pairs says why each pair moves together - the catalog only centralizes the version
+  beside the `vitest` pair says why it moves together - the catalog only centralizes the version
   strings.
 - The LSP triplet (`vscode-languageclient`, `vscode-languageserver`, `vscode-languageserver-protocol`) moves TOGETHER,
   never independently: each client/server release pins one protocol version, and bumping the protocol patch alone
@@ -83,11 +83,9 @@ So, per bump:
   that uses them, so version moves are deliberate: bump the pin and verify via the render harness drivers that exercise those primitives
   (`render-primitives.mts`, `render-resource-picker.mts`, `render-creature-palette.mts`) - never let a caret drift
   change webview rendering as a side effect of an unrelated install.
-- `esbuild-wasm` is caret-pinned, but bumps must re-verify the child-runtime workaround: esbuild-wasm's Node build
-  spawns `node <bin/esbuild>` via a bare PATH lookup, and `transpilers/common/node-runtime.ts` points that lookup at
-  the editor's own runtime before esbuild spawns. The fix is coupled to esbuild-wasm's spawn mechanism, so after any
-  version move confirm the spawn shape is unchanged (see the node-runtime.ts header) and re-run the transpile smoke
-  path.
+- Native `esbuild` remains a build dependency for extension bundles, webviews and TypeScript plugins.
+  TD and TBAF execute through the Rust core and need no runtime bundler or child-Node shim.
+  `ts-morph` stays for TSSL and the npm `fgtp` TypeScript check; it is bundled into those Node entry points.
 - `tree-sitter-cli` is exact-pinned (no caret) so a regenerated parser is reproducible from the manifest alone, and
   it shares a catalog group with `web-tree-sitter` because the CLI decides the parser ABI that runtime has to load.
   Nothing tracked but `shared/syntax-types/*.ts` can change when the pin moves: the generated `src/` and every

@@ -39,7 +39,7 @@ the package docs linked below - so this page names each piece and points there.
 |   client/src/extension.ts            |                   |   handlers -> ProviderRegistry |
 |   custom editors, panels, FS         |                   |   -> per-language providers    |
 |   providers, in-process libraries    |                   |   worker threads               |
-|   worker threads                     |                   |   spawns: WeiDU, sslc, esbuild |
+|   worker threads                     |                   |   spawns: WeiDU, sslc          |
 +--------------------------------------+                   +--------------------------------+
      |                   |                                         |
      | postMessage       | reads, writes override/                 | reads
@@ -94,8 +94,6 @@ The server spawns every external program; the extension host spawns none.
 - **WeiDU** - parse-checks BAF, D and TP2 (`server/src/weidu-compile.ts`).
 - **An external `sslc`/`compile.exe`** named by `bgforge.falloutSSL.compilePath` (`server/src/fallout-ssl/compiler.ts`).
 - **The reference `sslc` built to WebAssembly** - forked as a Node child process (`server/src/sslc/ssl_compiler.ts`).
-- **esbuild** - `esbuild-wasm` runs its binary in a `node` child process, started from the transpile worker; the
-  runtime it uses is pinned in `transpilers/common/node-runtime.ts`.
 
 WeiDU and external compiler runs go through `server/src/process-runner.ts`.
 
@@ -237,17 +235,18 @@ the reference `sslc`), `tssl` (a TypeScript subset compiled straight to INT thro
 compiler, not a transpiler) and `bcs` (Infinity Engine compiled scripts to and from BAF).
 [transpilers/README.md](../transpilers/README.md) covers the TypeScript-to-source transpilers, TBAF and TD.
 
-`transpilers/` is one package: `@bgforge/transpile` at its root bundles the `common/`, `tbaf/` and `td/` directories
+`transpilers/` is one package: `@bgforge/transpile` bundles Node core adapters, shared helpers and the npm CLI
 via tsdown, and TSSL ships separately as `@bgforge/tssl`. The server imports the library's root entry
 (`server/src/transpile/transpile-worker.ts`), on a worker thread, and reaches the pieces the library does not
 publish through `@bgforge/transpile/internal`; it reaches TSSL through `@bgforge/tssl` and `@bgforge/tssl/internal`.
-Among the library's runtime dependencies, `esbuild-wasm` is the one that must stay external: it detects bundling at
-load time.
+TD and TBAF parse, resolve compile-time values and emit through the Rust core. Hosts supply module snapshots;
+they do not bundle or execute authored JavaScript. Native esbuild is used only during the build.
 
 The dialog editor's server-side parses live in the server rather than a compiler or transpiler package: the SSL and
 D parses (`server/src/dialog.ts`, `server/src/weidu-d/dialog.ts`) run on the server's tree-sitter parsers, and the
 TD source parse uses the core's original-buffer model in the transpile worker, while TSSL source parse
-(`server/src/tssl/dialog-source.ts`) keeps ts-morph. The TypeScript TD source parser remains for comparisons.
+(`server/src/tssl/dialog-source.ts`) keeps ts-morph. Frozen fixtures preserve TD/TBAF byte, diagnostic, provenance
+and source-model expectations without retaining a second evaluator.
 
 `@bgforge/transform-core` owns the TD/TBAF wasm calls, request/result/diagnostic types, source parser and
 loading through `@bgforge/binary/wasm`. Transpilers and the browser worker import its workspace entry.
@@ -333,9 +332,9 @@ Constraints that shape the build, each explained where it is enforced:
 - **`SyntaxType` is a runtime module**, not a `.d.ts` enum, so every bundler keeps its values; its home is
   `shared/syntax-types/<grammar>.ts` - see [grammars/README.md](../grammars/README.md) (Type Generation).
 - **web-tree-sitter's `import.meta.url` is shimmed** in the CJS bundles - `scripts/esbuild-lib.sh`.
-- **Transpiler input bundling externalizes `.d.ts` engine declarations**, which is why libraries imported by
-  transpiler sources use named re-exports - `transpilers/common/bundle.ts`.
-- **The server bundles inline everything but `vscode` and `esbuild-wasm`**; which bundle carries what is commented in
+- **Transpiler imports are source snapshots.** Declaration files supply engine symbols; runtime modules supply
+  compile-time values and helper bodies. Transpiler libraries use named re-exports.
+- **The server bundles inline everything but `vscode`**; which bundle carries what is commented in
   `scripts/build-base-server.sh`.
 
 `tsc` type-checks only (`noEmit`); esbuild and tsdown emit all production code.

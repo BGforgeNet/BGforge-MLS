@@ -79,7 +79,7 @@ Directory level only; each module's header says what it does.
 | `src/compile.ts`, `src/weidu-compile.ts`, `src/sslc/`                            | Compile dispatch, the WeiDU bridge, the WebAssembly `sslc` bridge                                                                                                                         |
 | `src/diagnostics.ts`, `src/diagnostic-store.ts`, `src/tree-sitter-validation.ts` | Compiler diagnostics, the per-source store, the syntax pass                                                                                                                               |
 | `src/worker/`, `src/transpile/`, `src/tssl/`                                     | Worker plumbing; the transpile worker client; the TSSL compiler client and its dialog parser                                                                                              |
-| `src/td/`                                                                        | The retained TypeScript TD source parser used by comparison tests                                                                                                                         |
+| `src/td/`                                                                        | The portable-core TD source-parser adapter                                                                                                                                                |
 | `src/translation.ts`, `src/translation/`                                         | The translation service facade and its loader, features and write-back modules                                                                                                            |
 | `src/ie-resources/`                                                              | Configured game install, strref sites and strref hovers/hints                                                                                                                             |
 | `src/dialog.ts`                                                                  | The SSL dialog parser for the dialog editor                                                                                                                                               |
@@ -291,8 +291,8 @@ editing - see [docs/architecture.md](../docs/architecture.md#client-and-server).
 
 - **`bgforge.parseDialog`** picks a parser by language and extension and returns the dialog tree with the
   document's translation strings: `src/dialog.ts` (SSL), `src/weidu-d/dialog.ts` with `dialog-utils.ts` and
-  `dialog-modify.ts` beside it (D, including the blocks that patch existing dialogs), and the ts-morph source
-  parsers `src/td/dialog-source.ts` and `src/tssl/dialog-source.ts`, which run on the transpile worker.
+  `dialog-modify.ts` beside it (D, including the blocks that patch existing dialogs). TD uses the portable core
+  source model; TSSL keeps its ts-morph source parser. Both run on the transpile worker.
 - **`bgforge.saveDialogTra`** writes edited strings to the resolved `.tra`/`.msg` (`src/translation/write-back.ts`).
 
 The dialog model and its per-language edit and serialize modules are in the repo-root `shared/`, used by the
