@@ -2,6 +2,7 @@
 //! as `compilers/bcs/src` does each. Numbers are kept as `f64` where the TypeScript codec keeps a raw JavaScript
 //! number, so a value round-trips as that codec prints it.
 
+#[cfg(feature = "baf")]
 pub mod compile;
 pub mod decompile;
 pub mod ids;
@@ -10,6 +11,7 @@ pub mod signature;
 
 use std::io::Write as _;
 
+#[cfg(feature = "baf")]
 pub use compile::{BafCompiler, Diagnostic, compile_baf};
 pub use decompile::decompile;
 pub use ids::Symbols;

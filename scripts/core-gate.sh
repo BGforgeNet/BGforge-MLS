@@ -16,6 +16,9 @@ unset RUSTUP_TOOLCHAIN
 # The BAF grammar's generated parser.c is gitignored, and scripts-ie compiles it.
 pnpm build:grammar
 cargo fmt --all --check
+cargo build -p scripts-ie --no-default-features --locked
+cargo clippy -p scripts-ie --all-targets --no-default-features --locked -- -D warnings
+cargo test -p scripts-ie --no-default-features --locked
 cargo clippy --workspace --all-targets --locked -- -D warnings
 cargo clippy -p formats-ie-wasm --target wasm32-unknown-unknown --locked -- -D warnings
 # Link a script consumer: checking libraries alone misses unresolved grammar scanner symbols.
