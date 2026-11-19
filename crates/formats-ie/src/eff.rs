@@ -14,6 +14,18 @@ mod tables {
 /// Hash of the generated wire specification.
 pub const SPEC_HASH: &str = tables::EXPORT_HASH;
 
+/// The EFF v2 file header's wire layout.
+#[must_use]
+pub fn header_layout() -> &'static Struct {
+    &tables::HEADER
+}
+
+/// The v2 effect body's wire layout. Field offsets start after the EFF file header.
+#[must_use]
+pub fn effect_layout() -> &'static Struct {
+    &effects::V2
+}
+
 /// Header and the single v2 effect in host order.
 #[must_use]
 pub fn sections() -> [SectionInfo; 2] {

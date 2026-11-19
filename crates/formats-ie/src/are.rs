@@ -5,6 +5,7 @@
 use crate::diagnostic::{Code, Diagnostic, Path, SectionId};
 use crate::inplace::{Layout, RecordSection};
 use crate::record::{self, as_i64, put, uint};
+use crate::table::Struct;
 
 pub use crate::inplace::{Refused, Value};
 
@@ -20,6 +21,24 @@ use tables::{
 
 /// The hash of the spec export these tables were generated from.
 pub const SPEC_HASH: &str = tables::EXPORT_HASH;
+
+/// The ARE v1.0 header's wire layout.
+#[must_use]
+pub fn header_layout() -> &'static Struct {
+    &HEADER
+}
+
+/// One area container record's wire layout.
+#[must_use]
+pub fn container_layout() -> &'static Struct {
+    &CONTAINER
+}
+
+/// One area item record's wire layout.
+#[must_use]
+pub fn item_layout() -> &'static Struct {
+    &ITEM
+}
 
 static LAYOUT: Layout = Layout {
     header: &HEADER,

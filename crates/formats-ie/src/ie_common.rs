@@ -20,6 +20,18 @@ pub(crate) mod effects {
     include!(concat!(env!("OUT_DIR"), "/effect_tables.rs"));
 }
 
+/// The wire layout shared by ITM, SPL and v1 CRE effects.
+#[must_use]
+pub fn effect_v1_layout() -> &'static Struct {
+    &effects::V1
+}
+
+/// The wire layout shared by EFF bodies and v2 CRE effects, relative to the effect body.
+#[must_use]
+pub fn effect_v2_layout() -> &'static Struct {
+    &effects::V2
+}
+
 #[derive(Debug, PartialEq, Eq)]
 pub(crate) struct Tables {
     pub id: &'static str,

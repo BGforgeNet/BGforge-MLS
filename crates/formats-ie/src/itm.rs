@@ -2,6 +2,7 @@
 use crate::diagnostic::Diagnostic;
 use crate::ie_common;
 pub use crate::ie_common::{Doc, Owner, Place, Refused, SectionInfo, SectionState, Value};
+use crate::table::Struct;
 use std::collections::BTreeMap;
 
 mod tables {
@@ -11,6 +12,24 @@ mod tables {
 
 /// Hash of the generated wire specification.
 pub const SPEC_HASH: &str = tables::EXPORT_HASH;
+
+/// The ITM v1 header's wire layout.
+#[must_use]
+pub fn header_layout() -> &'static Struct {
+    tables::TABLES.header
+}
+
+/// One item ability record's wire layout.
+#[must_use]
+pub fn ability_layout() -> &'static Struct {
+    tables::TABLES.ability
+}
+
+/// One v1 effect record's wire layout.
+#[must_use]
+pub fn effect_layout() -> &'static Struct {
+    tables::TABLES.effect
+}
 
 /// Header, abilities and effects in host section order.
 #[must_use]

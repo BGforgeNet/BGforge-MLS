@@ -5,6 +5,7 @@
 use crate::diagnostic::{Diagnostic, SectionId};
 use crate::inplace::{Layout, RecordSection};
 use crate::record;
+use crate::table::Struct;
 
 pub use crate::inplace::{Refused, Value};
 
@@ -17,6 +18,18 @@ use tables::{HEADER, ITEM, ITEMS_COUNT, ITEMS_OFFSET, SIGNATURE, SIGNATURE_FIELD
 
 /// The hash of the spec export these tables were generated from.
 pub const SPEC_HASH: &str = tables::EXPORT_HASH;
+
+/// The STO v1.0 header's wire layout.
+#[must_use]
+pub fn header_layout() -> &'static Struct {
+    &HEADER
+}
+
+/// One item-for-sale record's wire layout.
+#[must_use]
+pub fn item_layout() -> &'static Struct {
+    &ITEM
+}
 
 static LAYOUT: Layout = Layout {
     header: &HEADER,

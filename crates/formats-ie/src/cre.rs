@@ -37,6 +37,42 @@ const IGNORE_OFFSET_OF_EMPTY_SECTION: bool = true;
 /// The hash of the spec export these tables were generated from.
 pub const SPEC_HASH: &str = tables::EXPORT_HASH;
 
+/// The CRE v1.0 header's wire layout.
+#[must_use]
+pub fn header_layout() -> &'static Struct {
+    &HEADER
+}
+
+/// One known spell record's wire layout.
+#[must_use]
+pub fn known_spell_layout() -> &'static Struct {
+    &KNOWN_SPELL
+}
+
+/// One spell-memorization information record's wire layout.
+#[must_use]
+pub fn spell_mem_info_layout() -> &'static Struct {
+    &SPELL_MEM_INFO
+}
+
+/// One memorized spell record's wire layout.
+#[must_use]
+pub fn memorized_spell_layout() -> &'static Struct {
+    &MEMORIZED_SPELL
+}
+
+/// One creature item record's wire layout.
+#[must_use]
+pub fn item_layout() -> &'static Struct {
+    &ITEM
+}
+
+/// One effect record's wire layout for the creature's effect version.
+#[must_use]
+pub fn effect_layout(version: EffectVersion) -> &'static Struct {
+    layout(Section::Effects, version)
+}
+
 /// Bytes of the item-slot block.
 const ITEM_SLOTS_SIZE: usize = ITEM_SLOT_COUNT * 2;
 
