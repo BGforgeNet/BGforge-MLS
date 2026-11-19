@@ -29,6 +29,22 @@ pub enum Shape {
     Blocks,
 }
 
+/// The geometry stored in one BIF tileset table entry.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct TilesetInfo {
+    /// Number of tiles in the entry.
+    pub tile_count: u32,
+    /// Size of one tile in bytes.
+    pub tile_size: u32,
+}
+
+#[derive(Debug)]
+struct TilesetEntry {
+    offset: u64,
+    len: usize,
+    info: TilesetInfo,
+}
+
 #[derive(Debug)]
 enum Body {
     Plain(PathBuf),
@@ -41,7 +57,7 @@ pub struct Bif {
     shape: Shape,
     body: Body,
     files: HashMap<u32, (u64, usize)>,
-    tilesets: HashMap<u32, (u64, usize)>,
+    tilesets: HashMap<u32, TilesetEntry>,
 }
 
 fn u32_at(b: &[u8], at: usize) -> u32 {
@@ -174,8 +190,19 @@ impl Bif {
         for i in 0..tileset_count {
             let at = file_count * FILE_ENTRY + i * TILESET_ENTRY;
             let index = (u32_at(&table, at) >> 14) & 0x3f;
-            let len = (u32_at(&table, at + 8) as usize).saturating_mul(u32_at(&table, at + 12) as usize);
-            bif.tilesets.insert(index, (u64::from(u32_at(&table, at + 4)), len));
+            let info = TilesetInfo {
+                tile_count: u32_at(&table, at + 8),
+                tile_size: u32_at(&table, at + 12),
+            };
+            let len = (info.tile_count as usize).saturating_mul(info.tile_size as usize);
+            bif.tilesets.insert(
+                index,
+                TilesetEntry {
+                    offset: u64::from(u32_at(&table, at + 4)),
+                    len,
+                    info,
+                },
+            );
         }
         Ok(bif)
     }
@@ -184,6 +211,13 @@ impl Bif {
     #[must_use]
     pub fn shape(&self) -> Shape {
         self.shape
+    }
+
+    /// Stored tile count and bytes per tile at the decoded tileset `index`, as used by [`Self::read_tileset`].
+    /// Returns `None` when the entry is absent. Reads only table metadata, without reading or validating its payload.
+    #[must_use]
+    pub fn tileset_info(&self, index: u32) -> Option<TilesetInfo> {
+        self.tilesets.get(&index).map(|entry| entry.info)
     }
 
     fn range(&self, fs: &(impl FileSystem + ?Sized), path: &Path, offset: u64, len: usize) -> Result<Vec<u8>, Error> {
@@ -215,10 +249,10 @@ impl Bif {
     /// # Errors
     /// As [`Self::read_file`].
     pub fn read_tileset(&self, fs: &(impl FileSystem + ?Sized), path: &Path, index: u32) -> Result<Vec<u8>, Error> {
-        let &(offset, len) = self
+        let entry = self
             .tilesets
             .get(&index)
             .ok_or_else(|| malformed(path, format!("no tileset index {index} in BIF")))?;
-        self.range(fs, path, offset, len)
+        self.range(fs, path, entry.offset, entry.len)
     }
 }

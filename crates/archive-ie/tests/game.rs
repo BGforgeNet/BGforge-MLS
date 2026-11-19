@@ -8,7 +8,10 @@ use std::{
     path::{Path, PathBuf},
 };
 
-use archive_ie::{Error, FileSystem, Game, Location, Origin, bif::Shape};
+use archive_ie::{
+    Error, FileSystem, Game, Location, Origin,
+    bif::{Bif, Shape, TilesetInfo},
+};
 use miniz_oxide::deflate::compress_to_vec_zlib;
 
 const ITM: u16 = 0x03ed;
@@ -258,6 +261,46 @@ fn a_tileset_is_read_through_the_tileset_index() {
             ..
         })
     ));
+}
+
+#[test]
+fn tileset_metadata_preserves_count_and_size_in_all_archive_shapes() {
+    let inner = biff(
+        &[(0, b"file zero")],
+        &[(1, 2, 3, b"abcdef"), (7, 3, 2, b"uvwxyz"), (3, 0, 512, b"")],
+    );
+    for bytes in [inner.clone(), bifc(&inner, 64), bif_whole(&inner, inner.len())] {
+        let mut fs = MemFs::default();
+        fs.put("/g/a.bif", bytes);
+        let path = Path::new("/g/a.bif");
+        let bif = Bif::open(&fs, path).unwrap();
+        assert_eq!(
+            bif.tileset_info(1),
+            Some(TilesetInfo {
+                tile_count: 2,
+                tile_size: 3
+            })
+        );
+        assert_eq!(
+            bif.tileset_info(7),
+            Some(TilesetInfo {
+                tile_count: 3,
+                tile_size: 2
+            })
+        );
+        assert_eq!(
+            bif.tileset_info(3),
+            Some(TilesetInfo {
+                tile_count: 0,
+                tile_size: 512
+            })
+        );
+        assert_eq!(bif.tileset_info(0), None);
+        assert_eq!(bif.read_tileset(&fs, path, 1).unwrap(), b"abcdef");
+        assert_eq!(bif.read_tileset(&fs, path, 7).unwrap(), b"uvwxyz");
+        assert!(bif.read_tileset(&fs, path, 3).unwrap().is_empty());
+        assert_eq!(bif.read_file(&fs, path, 0).unwrap(), b"file zero");
+    }
 }
 
 #[test]
