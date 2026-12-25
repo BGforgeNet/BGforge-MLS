@@ -7,4 +7,4 @@ set -eu -o pipefail
 # ignorePatterns), so a second, narrower oxlint invocation here was redundant
 # and additionally missed files nested more than one level deep (the `**`
 # glob is single-level without bash's globstar option).
-tsc --project scripts/tsconfig.json
+tsrs --project scripts/tsconfig.json

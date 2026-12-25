@@ -49,14 +49,16 @@ So, per bump:
   are closed.
 - `ts-morph` and the workspace `typescript` move together and never separately. ts-morph bundles its TypeScript
   rather than treating it as a peer, so the ts-morph version chooses the TS compiler that runs against transpiler
-  ASTs regardless of the workspace `typescript` pin, while `tsc --noEmit` and `svelte-check` use the workspace one.
-  Letting them skew allows a construct the gate accepts and the transpiler's parser does not - a defect nothing in CI
-  would surface. So `typescript` stays on the line the current ts-morph major bundles. The two TS Language Service
+  ASTs regardless of the workspace `typescript` pin, while `svelte-check` uses the workspace one. Letting them skew
+  allows a construct `svelte-check` accepts and the transpiler's parser does not - a defect nothing in CI would
+  surface. So `typescript` stays on the line the current ts-morph major bundles. The `--noEmit` typecheck runs on
+  `tsrs` (TS 7, its entry below) whatever this pin says; a TS 7-only construct in a transpiler sample still fails
+  the sample transpile tests, which parse through ts-morph. The two TS Language Service
   plugins are not part of that skew: they import `typescript` as a type-only import and run against the compiler the
   host tsserver injects at load time, so the workspace pin decides only which API shapes they type-check against.
   Next move is TS 7, gated on a ts-morph major bundling it AND on `svelte-check` accepting it (its `typescript` peer
-  range decides). `tsc` does not read `.svelte` files, so after the move run `pnpm typecheck:svelte` as well as
-  every `tsc` config.
+  range decides). The typecheck does not read `.svelte` files, so after the move run `pnpm typecheck:svelte` as
+  well as every `tsrs` config.
 - `@types/node` tracks the latest LTS Node major. The published packages support LTS Node only (`engines.node`
   `>=22`), so do not bump `@types/node` to odd-numbered "Current" majors - that would expose type definitions for APIs
   not present at the supported runtime floor. Move it forward only when a new even-numbered Node release reaches LTS.
@@ -155,15 +157,16 @@ So, per bump:
   supplies the plugin API the plugins in `.oxlint/` are written against. Bumping means reading
   the release notes for newly-enabled rules, running `pnpm exec oxlint` on a clean tree, and deciding each new
   finding rather than mass-disabling.
-- `oxlint-tsgolint` (the type-aware backend behind `pnpm lint:types`) is caret-ranged, but its version tracks the
-  TypeScript-Go release it embeds (`7.0.x` embeds TS 7.0), NOT oxlint's. That embedded compiler builds the program,
-  so it is stricter than the workspace `typescript` pin: it rejects `moduleResolution: node` (removed in TS 7), which
-  is why both TS plugins use `node16`. That setting resolves and emits CommonJS in a package that declares no
+- `tsrs` (a Rust port of the TypeScript 7 compiler) runs every `--noEmit` typecheck of the gate, and its
+  `tsrs-lint` is the type-aware backend behind `pnpm lint:types`, named by `OXLINT_TSGOLINT_PATH` in that script
+  because oxlint finds it unaided only from 1.92. It is EXACT-pinned like the linters, since a bump can change
+  diagnostics; its version follows the TypeScript release it ports (`7.1.x` ports TS 7.1), NOT oxlint's. Its
+  program is stricter than the workspace `typescript` pin: it rejects `moduleResolution: node` (removed in TS 7),
+  which is why both TS plugins use `node16`. That setting resolves and emits CommonJS in a package that declares no
   `"type"`, so `export = init` stays legal, and the shipped bundle does not depend on it, since
-  `scripts/build-ts-plugin.sh` uses esbuild `--format=cjs`. A program that fails to construct reports zero findings,
-  not an error per file, which reads exactly like clean - so after a bump, and after any tsconfig change, confirm the
-  run still reports zero `tsconfig-error` lines. This is also the one place a TS 7 constraint already binds while the
-  workspace `typescript` pin sits on 6.x.
+  `scripts/build-ts-plugin.sh` uses esbuild `--format=cjs`. In the lint run, a program that fails to construct
+  reports zero findings, not an error per file, which reads exactly like clean - so after a bump, and after any
+  tsconfig change, confirm `pnpm lint:types` still reports zero `tsconfig-error` lines.
 - The lint binaries are pinned and checksum-verified the same way WeiDU is, in the scripts that fetch them rather
   than in a manifest: `actionlint` and `zizmor` in `scripts/lint-workflows.sh`, `shfmt` in `scripts/lint-shell.sh`,
   `shellcheck` in `scripts/tool-download-lib.sh`, which both of them source. `shellcheck` is the one that is fetched even when the host already has it, because

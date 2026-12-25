@@ -8,9 +8,9 @@ cd "$(dirname "$0")"
 # Four levels up: transpile -> tssl -> test -> server -> repo root (this harness nests one
 # level deeper than the sibling td/tbaf harnesses; test/tssl/ holds the TSSL dialog fixtures).
 ROOT="$(cd ../../../../ && pwd)"
-TSC="$ROOT/node_modules/.bin/tsc"
+TSC="$ROOT/node_modules/.bin/tsrs"
 
-# Create all symlinks first (.tssl -> .ts so tsc will parse them), under the repo tmp/ rather than
+# Create all symlinks first (.tssl -> .ts so tsrs will parse them), under the repo tmp/ rather than
 # beside the samples: the root test script runs Knip in parallel with this harness, and a .ts file
 # in the source tree is an unused file to Knip. Clean them up on every exit path.
 LINKDIR="$ROOT/tmp/typecheck-tssl.$$"

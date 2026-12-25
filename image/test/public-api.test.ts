@@ -98,7 +98,7 @@ const REQUIRED_VALUE_EXPORTS = [
 /**
  * The public TYPE surface, pinned by naming each type in a signature.
  *
- * Enforced by `tsc --noEmit` (the typecheck gate), not by the assertion below: vitest strips types, so a type
+ * Enforced by `tsrs --noEmit` (the typecheck gate), not by the assertion below: vitest strips types, so a type
  * dropped from the barrel fails this file's COMPILE, never its run.
  *
  * Never called; the arity assertion keeps the count honest so a name cannot be quietly dropped along with its

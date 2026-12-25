@@ -67,7 +67,7 @@ const REQUIRED_VALUE_EXPORTS = [
 /**
  * The public TYPE surface, pinned by naming each type in a signature.
  *
- * Enforced by `tsc --noEmit` (the typecheck gate), not by the assertion below: vitest strips types, so a type
+ * Enforced by `tsrs --noEmit` (the typecheck gate), not by the assertion below: vitest strips types, so a type
  * dropped from the barrel fails this file's COMPILE, never its run. That gap is why a public type could go
  * unexported while every value export stayed pinned - `GameIdentity.flavour` and `ExternalRef["byFlavour"]`
  * both named `IeFlavour`, and `openTlk` took a `TlkOptions`, none of which a consumer could name.

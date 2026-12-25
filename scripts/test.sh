@@ -48,27 +48,27 @@ step "Resetting External Repos"
 # harnesses are RUN in headless Chromium by the separate "Harness" workflow, not here.
 # "Typecheck svelte" is this phase's pole, finishing well after everything else. Left as is (2026-09-21):
 # scoping it to the components cut its time by under a tenth, because the cost is transpiling them and
-# the graph the webviews import, not the .ts files `tsc` already checks; and while it runs alone the box
+# the graph the webviews import, not the .ts files `tsrs` already checks; and while it runs alone the box
 # does less work, so the wait costs wall time but no CPU.
 step "Phase 1: Static Analysis + Dead Code"
 parallel \
     "Shell lint" "./scripts/lint-shell.sh" \
     "Workflow lint" "./scripts/lint-workflows.sh" \
-    "Typecheck client" "(cd client && tsc --noEmit)" \
+    "Typecheck client" "(cd client && tsrs --noEmit)" \
     "Typecheck svelte" "pnpm typecheck:svelte" \
-    "Typecheck plugins" "(cd plugins/tssl-plugin && tsc --noEmit) && (cd plugins/td-plugin && tsc --noEmit)" \
-    "Typecheck server" "(cd server && tsc --noEmit)" \
-    "Typecheck binary" "(cd binary && tsc --noEmit)" \
-    "Typecheck binary-editor" "(cd binary-editor && tsc --noEmit)" \
-    "Typecheck binary-editor harness" "tsc --project binary-editor/test/harness/tsconfig.json" \
-    "Typecheck format" "(cd format && tsc --noEmit)" \
-    "Typecheck image" "(cd image && tsc --noEmit)" \
-    "Typecheck animation" "(cd animation && tsc --noEmit)" \
-    "Typecheck transpilers" "(cd transpilers && tsc --noEmit)" \
-    "Typecheck bcs" "(cd compilers/bcs && tsc --noEmit)" \
-    "Typecheck ssl" "(cd compilers/ssl && tsc --noEmit)" \
-    "Typecheck tssl" "(cd compilers/tssl && tsc --noEmit)" \
-    "Typecheck root configs" "tsc --project tsconfig.json" \
+    "Typecheck plugins" "(cd plugins/tssl-plugin && tsrs --noEmit) && (cd plugins/td-plugin && tsrs --noEmit)" \
+    "Typecheck server" "(cd server && tsrs --noEmit)" \
+    "Typecheck binary" "(cd binary && tsrs --noEmit)" \
+    "Typecheck binary-editor" "(cd binary-editor && tsrs --noEmit)" \
+    "Typecheck binary-editor harness" "tsrs --project binary-editor/test/harness/tsconfig.json" \
+    "Typecheck format" "(cd format && tsrs --noEmit)" \
+    "Typecheck image" "(cd image && tsrs --noEmit)" \
+    "Typecheck animation" "(cd animation && tsrs --noEmit)" \
+    "Typecheck transpilers" "(cd transpilers && tsrs --noEmit)" \
+    "Typecheck bcs" "(cd compilers/bcs && tsrs --noEmit)" \
+    "Typecheck ssl" "(cd compilers/ssl && tsrs --noEmit)" \
+    "Typecheck tssl" "(cd compilers/tssl && tsrs --noEmit)" \
+    "Typecheck root configs" "tsrs --project tsconfig.json" \
     "Oxlint" "oxlint" \
     "Type-aware lint" "pnpm lint:types" \
     "Test lint" "pnpm lint:tests" \

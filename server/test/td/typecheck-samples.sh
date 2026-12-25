@@ -6,7 +6,7 @@ set -e
 
 cd "$(dirname "$0")"
 ROOT="$(cd ../../../ && pwd)"
-TSC="$ROOT/node_modules/.bin/tsc"
+TSC="$ROOT/node_modules/.bin/tsrs"
 
 # Create all symlinks first, under the repo tmp/ rather than beside the samples: the root test
 # script runs Knip in parallel with this harness, and a .ts file in the source tree is an unused

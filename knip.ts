@@ -76,7 +76,7 @@ const config: KnipConfig = {
             // kept listed here, so re-pointing the scope back is a one-line config swap rather than a
             // rewrite; without the entry knip reports it as an unused file.
             // src/server.ts has to be listed: knip derives the default entry from the tsconfig, and the
-            // explicit `rootDir` there (added so tsgolint can build a program - see that comment) stops
+            // explicit `rootDir` there (added so `tsrs-lint` can build a program - see that comment) stops
             // the derivation, which drops server.ts and every handler it reaches.
             // Test files are explicit entries because
             // knip's vitest plugin cannot derive them from the config's absolute

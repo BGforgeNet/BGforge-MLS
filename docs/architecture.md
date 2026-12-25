@@ -319,7 +319,7 @@ Constraints that shape the build, each explained where it is enforced:
 - **The server bundles inline everything but `vscode` and `esbuild-wasm`**; which bundle carries what is commented in
   `scripts/build-base-server.sh`.
 
-`tsc` type-checks only (`noEmit`); esbuild and tsdown emit all production code.
+`tsrs` (a TS 7 port of `tsc`) type-checks only (`noEmit`); esbuild and tsdown emit all production code.
 
 ## Tests
 

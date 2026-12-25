@@ -9,7 +9,7 @@ SERVER_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
 cd "$SERVER_DIR"
 
 echo "=== Typechecking server ==="
-pnpm exec tsc --noEmit
+pnpm exec tsrs --noEmit
 
 echo ""
 echo "=== Running unit tests ==="

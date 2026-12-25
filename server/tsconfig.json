@@ -7,8 +7,8 @@
         "outDir": "out",
         // Stated rather than inferred: `include` reaches ../shared, ../transpilers, ../binary and
         // ../format, so the source root is the repo, not this directory. Inert under the base config's
-        // `noEmit` (esbuild does the emit), but tsgolint's TS7 program rejects the directory tsc would
-        // otherwise infer from `outDir`, and `pnpm lint:types` then analyses nothing here. Setting it
+        // `noEmit` (esbuild does the emit), but the TS 7 program of `tsrs-lint` rejects the directory
+        // TS 6 would otherwise infer from `outDir`, and `pnpm lint:types` then analyses nothing here. Setting it
         // also stops knip deriving `src/server.ts` as a default entry, so knip.ts names it explicitly.
         "rootDir": "..",
         "tsBuildInfoFile": "../tmp/server.tsbuildinfo",

@@ -9,7 +9,7 @@ CLIENT_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
 cd "$CLIENT_DIR"
 
 echo "=== Typechecking client ==="
-pnpm exec tsc --noEmit
+pnpm exec tsrs --noEmit
 
 echo ""
 echo "=== Checking formatting ==="

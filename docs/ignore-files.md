@@ -79,21 +79,22 @@ why.
 
 ### The type-aware pass runs separately
 
-`pnpm lint:types` is a second oxlint run with `--type-aware`, backed by the `oxlint-tsgolint` binary. It enables
+`pnpm lint:types` is a second oxlint run with `--type-aware`, backed by `tsrs-lint`. It enables
 only the promise-safety rules named in the `lint:types` script in `package.json` and allows everything else,
 because the full type-aware set is dominated by `prefer-readonly-parameter-types` and the `no-unsafe-*` family,
 whose findings are almost all style. The rules it does run cannot be expressed syntactically. It is wired into `scripts/test.sh` Phase 1, and it covers every
 workspace. What its backend requires of a tsconfig, and how a config it refuses reads as clean, is in the
-`oxlint-tsgolint` entry of [dependencies.md](dependencies.md).
+`tsrs` entry of [dependencies.md](dependencies.md).
 
 **`no-unnecessary-type-assertion` is not in the enabled set, and cannot be.** Its 318 findings were swept in one
-pass and 269 were genuine - mostly `as unknown as T` double casts. The other 49 are assertions `tsc` REQUIRES: it
-reports a non-null `!` on an indexed access as unnecessary where the package typecheck then fails with
-"Object is possibly 'undefined'". `compilers/bcs/test/ids-tables.ts:31` is the smallest reproducer - `value(text:
-string)` fed `match[1]`, which is `string | undefined` under the `noUncheckedIndexedAccess` that
-`tsconfig.base.json` sets. Enabling the rule would therefore stand permanently red on 49 sites, and its `--fix`
-produces a tree that does not compile. The 49 are concentrated in `shared/dialog-*`; re-test after a
-tsgolint bump, since this is a divergence between its program and `tsc`, not a property of the code.
+pass and 269 were genuine - mostly `as unknown as T` double casts. The other 49 are assertions the typecheck
+REQUIRES: it reports a non-null `!` on an indexed access as unnecessary where the package typecheck then fails with
+"Object is possibly 'undefined'". `shared/dialog-model.ts:728` is the smallest reproducer -
+`node.replies[it.replyIndex]!`, whose element is `T | undefined` under the `noUncheckedIndexedAccess` that
+`tsconfig.base.json` sets. Enabling the rule would therefore stand permanently red on such sites, and its `--fix`
+produces a tree that does not compile, with `tsrs-lint` as the backend too. They are concentrated in
+`shared/dialog-*`; re-test after a tsrs bump, since this is a divergence between the rule and the typecheck, not a
+property of the code.
 
 ### The test-lint pass, and what it leaves out
 
