@@ -56,10 +56,7 @@ export function collectMatches(tree: ConversationTree, rawQuery: string, opts?: 
     // A row's match kind: "dialogue" if its dialogue text hits, else "code" if `includeCode` and any of its
     // code-bearing text hits, else undefined (no match). Dialogue always wins so a row matching both never
     // yields two entries.
-    const rowKind = (
-        dialogue: string,
-        ...code: (string | undefined)[]
-    ): "dialogue" | "code" | undefined => {
+    const rowKind = (dialogue: string, ...code: (string | undefined)[]): "dialogue" | "code" | undefined => {
         if (hit(dialogue, q)) return "dialogue";
         if (includeCode && code.some((c) => hit(c, q))) return "code";
         return undefined;

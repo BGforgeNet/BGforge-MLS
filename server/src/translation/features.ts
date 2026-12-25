@@ -83,12 +83,7 @@ type ResolveResult =
  * For typescript files, checks .tssl (msg) vs .tbaf (tra) extension.
  * For regular .ts files, infers from @tra comment or loaded translation files.
  */
-export function getTraExt(
-    state: TranslationState,
-    langId: string,
-    filePath: string,
-    text: string,
-): TraExt | undefined {
+export function getTraExt(state: TranslationState, langId: string, filePath: string, text: string): TraExt | undefined {
     // For typescript, determine by file extension
     if (langId === LANG_TYPESCRIPT && filePath) {
         const ext = path.extname(filePath).toLowerCase();
