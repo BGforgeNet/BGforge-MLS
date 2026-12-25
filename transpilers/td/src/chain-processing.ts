@@ -17,18 +17,9 @@ import {
     SyntaxKind,
 } from "ts-morph";
 import { TDEpilogueType, TDConstructType, type TDChain, type TDChainEntry, type TDChainEpilogue } from "./types";
-import type { Scope } from "../../common/compile-time-eval";
+import { blockScope, isDeclarationOnly, type Scope } from "../../common/compile-time-eval";
 import { getBlockStatements } from "../../common/transpiler-utils";
-import {
-    actionsOf,
-    blockScope,
-    getCallArg,
-    getCallArgs,
-    isDeclarationOnly,
-    nameOf,
-    stateLabelOf,
-    validateArgs,
-} from "./parse-helpers";
+import { actionsOf, getCallArg, getCallArgs, nameOf, stateLabelOf, validateArgs } from "./parse-helpers";
 import { TranspileError } from "../../common/transpile-error";
 import { ENTRY, requiredTriggerOf, textOf } from "./expression-eval";
 import { lineNumberOfNode } from "../../common/line-index";

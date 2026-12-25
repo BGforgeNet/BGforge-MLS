@@ -9,14 +9,12 @@
 
 import { type CallExpression, type Statement, Node, SyntaxKind } from "ts-morph";
 import { TDTransitionType, type TDTransition } from "./types";
-import type { Scope } from "../../common/compile-time-eval";
+import { blockScope, isDeclarationOnly, type Scope } from "../../common/compile-time-eval";
 import {
     actionsOf,
-    blockScope,
     getCallArg,
     getCallArgs,
     integerOf,
-    isDeclarationOnly,
     nameOf,
     stateLabelOf,
     unrollLoop,

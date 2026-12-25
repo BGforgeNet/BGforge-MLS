@@ -7,8 +7,8 @@
 
 import { type CallExpression, type Expression, Node } from "ts-morph";
 import { TDConstructType, TDEpilogueType, type TDConstruct, type TDChainEntry, type TDChainEpilogue } from "./types";
-import { evaluate, type Scope } from "../../common/compile-time-eval";
-import { blockScope, getCallArg, nameOf, stateLabelOf } from "./parse-helpers";
+import { blockScope, evaluate, type Scope } from "../../common/compile-time-eval";
+import { getCallArg, nameOf, stateLabelOf } from "./parse-helpers";
 import { TranspileError } from "../../common/transpile-error";
 import { CHAIN_ENTRY, requiredTriggerOf } from "./expression-eval";
 import { transformFunctionToChain, processChainBody } from "./chain-processing";

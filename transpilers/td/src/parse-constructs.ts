@@ -22,10 +22,9 @@ import {
     type TDInterject,
     type TDReplaceStates,
 } from "./types";
-import { evaluate, type Scope } from "../../common/compile-time-eval";
+import { blockScope, evaluate, type Scope } from "../../common/compile-time-eval";
 import { describeKind, type Value } from "../../common/compile-time-value";
 import {
-    blockScope,
     booleanOption,
     getCallArg,
     integerOf,

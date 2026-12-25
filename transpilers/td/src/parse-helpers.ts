@@ -5,15 +5,7 @@
  */
 
 import { type Expression, type ForOfStatement, type ForStatement, type Statement, Node } from "ts-morph";
-import {
-    type Scope,
-    blockScope,
-    calledHelper,
-    evaluate,
-    isDeclarationOnly,
-    unrollFor,
-    unrollForOf,
-} from "../../common/compile-time-eval";
+import { type Scope, blockScope, evaluate, unrollFor, unrollForOf } from "../../common/compile-time-eval";
 import { describeKind, formatArgument, type ArgumentStyle, type Value } from "../../common/compile-time-value";
 import { getBlockStatements } from "../../common/transpiler-utils";
 import { TranspileError } from "../../common/transpile-error";
@@ -212,15 +204,12 @@ function getCallArgs(args: readonly Node[], callExpr: Node): Expression[] {
 
 export {
     actionsOf,
-    blockScope,
     booleanOption,
-    calledHelper,
     formatCall,
     getCallArg,
     getCallArgs,
     integerListOf,
     integerOf,
-    isDeclarationOnly,
     labelOfValue,
     nameOf,
     optionalCallArg,

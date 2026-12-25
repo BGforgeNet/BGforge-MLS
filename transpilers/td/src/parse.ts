@@ -27,10 +27,10 @@ import {
     SyntaxKind,
 } from "ts-morph";
 import { TDConstructType, TDPatchOp, type TDScript, type TDConstruct } from "./types";
-import { Scope, declareStatements } from "../../common/compile-time-eval";
+import { Scope, blockScope, declareStatements, isDeclarationOnly } from "../../common/compile-time-eval";
 import { getBlockStatements } from "../../common/transpiler-utils";
 import { TranspileError } from "../../common/transpile-error";
-import { blockScope, isDeclarationOnly, unrollLoop } from "./parse-helpers";
+import { unrollLoop } from "./parse-helpers";
 import { STATE_ENTRY, requiredTriggerOf } from "./expression-eval";
 import { type FuncsContext } from "./state-transitions";
 import { resolveTransitiveStates, collectOrphanWarnings } from "./state-resolution";

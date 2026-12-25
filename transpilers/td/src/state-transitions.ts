@@ -23,9 +23,12 @@ import {
 import { TDTransitionType, type TDState, type TDTransition } from "./types";
 import {
     bindArguments,
+    blockScope,
+    calledHelper,
     conjunction,
     declareStatements,
     evaluateCondition,
+    isDeclarationOnly,
     negate,
     type Condition,
     type Scope,
@@ -34,13 +37,10 @@ import type { FunctionValue } from "../../common/compile-time-value";
 import { getBlockStatements } from "../../common/transpiler-utils";
 import { TranspileError } from "../../common/transpile-error";
 import {
-    blockScope,
     booleanOption,
-    calledHelper,
     getCallArg,
     getCallArgs,
     integerOf,
-    isDeclarationOnly,
     nameOf,
     optionalCallArg,
     optionsOf,
