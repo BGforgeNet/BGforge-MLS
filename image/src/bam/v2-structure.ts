@@ -1,3 +1,5 @@
+import { tag } from "../tag.ts";
+
 /**
  * BAM v2's on-disk tables, read without touching the PVRZ pages the frames are composed from.
  *
@@ -44,10 +46,6 @@ const HEADER_BYTES = 0x20;
 const FRAME_ENTRY_BYTES = 12;
 const CYCLE_ENTRY_BYTES = 4;
 const DATA_BLOCK_BYTES = 28;
-
-function tag(bytes: Uint8Array, start: number): string {
-    return String.fromCodePoint(bytes[start] ?? 0, bytes[start + 1] ?? 0, bytes[start + 2] ?? 0, bytes[start + 3] ?? 0);
-}
 
 /**
  * Whether these bytes are a BAM v2, by signature AND version - v1 and v2 share the "BAM " tag, so

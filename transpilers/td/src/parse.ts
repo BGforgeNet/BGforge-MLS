@@ -30,7 +30,7 @@ import { TDConstructType, TDPatchOp, type TDScript, type TDConstruct } from "./t
 import { Scope, declareStatements } from "../../common/compile-time-eval";
 import { getBlockStatements } from "../../common/transpiler-utils";
 import { TranspileError } from "../../common/transpile-error";
-import { blockScope, isDeclaration, unrollLoop } from "./parse-helpers";
+import { blockScope, isDeclarationOnly, unrollLoop } from "./parse-helpers";
 import { STATE_ENTRY, requiredTriggerOf } from "./expression-eval";
 import { type FuncsContext } from "./state-transitions";
 import { resolveTransitiveStates, collectOrphanWarnings } from "./state-resolution";
@@ -182,7 +182,7 @@ function transformTopLevel(ctx: ParseContext, stmt: Statement, scope: Scope): TD
         const call = defaultExportedCall(ctx, stmt);
         return call ? (transformTopLevelCall(ctx, call, scope) ?? []) : [];
     }
-    if (isDeclaration(stmt) || stmt.isKind(SyntaxKind.ExportDeclaration)) {
+    if (isDeclarationOnly(stmt) || stmt.isKind(SyntaxKind.ExportDeclaration)) {
         return [];
     }
 
@@ -225,7 +225,7 @@ function checkStateWrapper(stmt: IfStatement): void {
         throw TranspileError.fromNode(stmt, "a module-level if wraps state functions, and takes no else");
     }
     for (const s of getBlockStatements(stmt.getThenStatement())) {
-        if (!isDeclaration(s)) {
+        if (!isDeclarationOnly(s)) {
             throw TranspileError.fromNode(
                 s,
                 `a module-level if wraps state functions, giving them its trigger; ${s.getKindName()} is not supported in it`,

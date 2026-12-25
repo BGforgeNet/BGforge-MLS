@@ -232,7 +232,7 @@ export type ModuleWalkCache = Map<string, { edges: SourceFile[]; items: ModuleIt
  * The graph's modules in dependency-first order - the order a bundler concatenates them, which fixes
  * the order procedures are declared in and therefore the compiled procedure table.
  */
-function modulesInOrder(entrySource: SourceFile, entryRealPath: string, cache?: ModuleWalkCache): ModuleItems[] {
+function modulesInOrder(entrySource: SourceFile, entryRealPath: string, cache: ModuleWalkCache): ModuleItems[] {
     const visited = new Set<SourceFile>();
     const ordered: ModuleItems[] = [];
     const visit = (source: SourceFile, isEntry: boolean): void => {
@@ -248,10 +248,10 @@ function modulesInOrder(entrySource: SourceFile, entryRealPath: string, cache?: 
             return;
         }
         const file = source.getFilePath();
-        let walked = cache?.get(file);
+        let walked = cache.get(file);
         if (!walked) {
             walked = { edges: moduleEdges(source), items: collectModuleItems(source, file, false) };
-            cache?.set(file, walked);
+            cache.set(file, walked);
         }
         for (const target of walked.edges) visit(target, false);
         ordered.push(walked.items);
@@ -355,7 +355,7 @@ export function buildProgramModel(
     entryPath: string,
     engineProcedureNames: readonly string[],
     extractInline: (source: SourceFile) => Map<string, InlineFunc>,
-    moduleWalkCache?: ModuleWalkCache,
+    moduleWalkCache: ModuleWalkCache,
 ): TsslProgram {
     const modules = modulesInOrder(entrySource, entryPath, moduleWalkCache);
     const importRenames = collectImportRenames(modules);

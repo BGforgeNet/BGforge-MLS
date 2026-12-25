@@ -572,7 +572,7 @@ function formatVariableDecl(node: SyntaxNode, depth: number = 0): string {
     );
 }
 
-function formatVarInit(node: SyntaxNode, depth: number = 0, prefixLen: number = 0): string {
+function formatVarInit(node: SyntaxNode, depth: number, prefixLen: number = 0): string {
     const name = node.childForFieldName("name");
     const size = node.childForFieldName("size");
     const flags = node.childForFieldName("flags");

@@ -29,7 +29,14 @@
  */
 
 import { applyEntryMutation, type EntryCollection } from "../spec/entity-ops";
-import { createEffectPartition, readNum, setNum, type EffectOwner, type IeEffectRangeFields } from "./effect-partition";
+import {
+    createEffectPartition,
+    readNum,
+    sameOwner,
+    setNum,
+    type EffectOwner,
+    type IeEffectRangeFields,
+} from "./effect-partition";
 import type { effectSpecAnnotated } from "./specs/effect.overrides";
 import type { SpecData } from "../spec/types";
 import type { ParseResult } from "../types";
@@ -567,11 +574,6 @@ export function createIeStructureOps<
         const resolved = resolveAbilityIndex(arrayPath, index, doc.abilities.length);
         if (resolved === undefined) return undefined;
         return buildAddEffectToOwnerBytes(doc, { kind: "ability", index: resolved });
-    }
-
-    function sameOwner(a: EffectOwner, b: EffectOwner): boolean {
-        if (a.kind === "equipping" || b.kind === "equipping") return a.kind === b.kind;
-        return a.index === b.index;
     }
 
     // -----------------------------------------------------------------------

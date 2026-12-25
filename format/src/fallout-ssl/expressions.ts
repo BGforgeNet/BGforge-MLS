@@ -127,13 +127,6 @@ export function formatExpression(
     }
 }
 
-// Get operator from binary expression.
-// Uses the "op" field defined in the grammar, which is reliable even when
-// ERROR nodes appear between operands (e.g., CRLF line endings producing stray nodes).
-function getBinaryOp(node: SyntaxNode): string {
-    return canonicalOp(node);
-}
-
 /** A piece written directly against the one before it. */
 const tight = (text: string): Piece => ({ text, sep: "" });
 
@@ -153,7 +146,7 @@ function flattenBinaryChain(
 
     for (const child of node.children) {
         const isOperand = child.id === left?.id || child.id === right?.id;
-        if (isOperand && child.type === SyntaxType.BinaryExpr && getBinaryOp(child) === op) {
+        if (isOperand && child.type === SyntaxType.BinaryExpr && canonicalOp(child) === op) {
             children.push(...flattenBinaryChain(child, op, operators).children);
         } else if (isOperand || isComment(child)) {
             children.push(child);
@@ -171,7 +164,9 @@ function formatBinaryExpr(node: SyntaxNode, column: number = 0, extraLength: num
     const left = node.childForFieldName("left");
     const right = node.childForFieldName("right");
     const operator = node.childForFieldName("op");
-    const op = getBinaryOp(node);
+    // The grammar's "op" field, which is reliable even when ERROR nodes appear between operands (e.g., CRLF line
+    // endings producing stray nodes).
+    const op = canonicalOp(node);
     const indent = " ".repeat(column);
 
     // For logical/bitwise chains, try compact first then break if too long.

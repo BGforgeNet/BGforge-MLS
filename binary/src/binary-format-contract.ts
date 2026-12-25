@@ -101,7 +101,7 @@ export function validateNumericValue(
 export function clampNumericValue(
     value: number,
     type: string,
-    context?: {
+    context: {
         readonly format?: string;
         readonly fieldKey?: string;
     },
@@ -119,8 +119,8 @@ export function clampNumericValue(
         max = Math.min(max, typeRange.max);
     }
 
-    const format = context?.format;
-    const fieldKey = context?.fieldKey;
+    const format = context.format;
+    const fieldKey = context.fieldKey;
     if (format && fieldKey) {
         const domainRange = getDomainRange(format, fieldKey);
         if (domainRange) {

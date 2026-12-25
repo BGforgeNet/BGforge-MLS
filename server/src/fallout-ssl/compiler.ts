@@ -357,7 +357,7 @@ function runExternalCompiler(
     compileOptions: readonly string[],
     cwdTo: string,
     dstPath: string,
-    signal?: AbortSignal,
+    signal: AbortSignal,
 ) {
     const { executable, prefixArgs } = parseCommandPath(compilePath);
     const allArgs = [...prefixArgs, ...compileOptions, TMP_SSL_NAME, "-o", dstPath];

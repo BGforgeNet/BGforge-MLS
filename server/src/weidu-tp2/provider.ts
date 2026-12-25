@@ -265,9 +265,9 @@ function getSnippetPrefixFromSymbol(
 function collectLocalCompletions(
     local: LocalSymbolsData,
     document: { text: string; uri: string; version: number | undefined },
-    options?: { variablesOnly?: boolean; excludeWord?: string },
+    options: { variablesOnly?: boolean; excludeWord?: string },
 ): Tp2CompletionItem[] {
-    const { variablesOnly = false, excludeWord } = options ?? {};
+    const { variablesOnly = false, excludeWord } = options;
     const seen = new Set<string>();
     const result: Tp2CompletionItem[] = [];
 

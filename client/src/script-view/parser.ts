@@ -20,7 +20,7 @@ const loading = new Map<string, Promise<Parser>>();
 
 async function load(extensionPath: string, wasm: string): Promise<Parser> {
     const at = (name: string): string => path.join(extensionPath, "server", "out", name);
-    await Parser.init({ wasmBinary: fs.readFileSync(at("web-tree-sitter.wasm")) });
+    await Parser.init({ wasmBinary: await fs.promises.readFile(at("web-tree-sitter.wasm")) });
     const parser = new Parser();
     parser.setLanguage(await Language.load(at(wasm)));
     return parser;

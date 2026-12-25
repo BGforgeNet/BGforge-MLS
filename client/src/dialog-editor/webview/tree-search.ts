@@ -57,7 +57,7 @@ export function collectMatches(tree: ConversationTree, rawQuery: string, opts?: 
     // code-bearing text hits, else undefined (no match). Dialogue always wins so a row matching both never
     // yields two entries.
     const rowKind = (
-        dialogue: string | undefined,
+        dialogue: string,
         ...code: (string | undefined)[]
     ): "dialogue" | "code" | undefined => {
         if (hit(dialogue, q)) return "dialogue";

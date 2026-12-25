@@ -91,7 +91,7 @@ export function transformBegin(ctx: ConstructContext, call: CallExpression): TDC
  * Transform append/appendEarly to APPEND construct.
  * Supports array form, rest-args form, single function, and object form.
  */
-export function transformAppend(ctx: ConstructContext, call: CallExpression, isEarly: boolean): TDConstruct[] | null {
+export function transformAppend(ctx: ConstructContext, call: CallExpression, isEarly: boolean): TDConstruct[] {
     const funcName = isEarly ? "appendEarly" : "append";
     const args = call.getArguments();
     if (args.length < 2) {
@@ -127,7 +127,7 @@ export function transformAppend(ctx: ConstructContext, call: CallExpression, isE
 /**
  * Transform replaceState(dialog, stateNum, body) to a patch that replaces a state.
  */
-export function transformReplaceState(ctx: ConstructContext, call: CallExpression): TDConstruct[] | null {
+export function transformReplaceState(ctx: ConstructContext, call: CallExpression): TDConstruct[] {
     const args = call.getArguments();
     if (args.length < 3) {
         throw TranspileError.fromNode(call, `replaceState() requires 3 arguments (dialog, stateNum, body)`);
@@ -178,7 +178,7 @@ export function transformReplaceState(ctx: ConstructContext, call: CallExpressio
  *   extendBottom(filename, state, options, transitions)
  *   extendBottom(filename, state, transitions)
  */
-export function transformExtend(ctx: ConstructContext, call: CallExpression, isTop: boolean): TDConstruct[] | null {
+export function transformExtend(ctx: ConstructContext, call: CallExpression, isTop: boolean): TDConstruct[] {
     const funcName = isTop ? "extendTop" : "extendBottom";
     const args = call.getArguments();
     if (args.length < 3) {
@@ -248,7 +248,7 @@ export function transformInterject(
     ctx: ConstructContext,
     call: CallExpression,
     type: TDConstructType.Interject | TDConstructType.InterjectCopyTrans | TDConstructType.InterjectCopyTrans2,
-): TDConstruct[] | null {
+): TDConstruct[] {
     const args = call.getArguments();
     const funcName =
         type === TDConstructType.Interject
@@ -279,7 +279,7 @@ export function transformInterject(
         const body = chainFunc.getBody();
         if (Node.isBlock(body)) {
             const statements = body.getStatements();
-            const currentEntry = processChainStatements(statements, entries, null, blockScope(ctx.scope, statements));
+            const currentEntry = processChainStatements(statements, entries, blockScope(ctx.scope, statements));
 
             // Push final entry
             if (currentEntry) {

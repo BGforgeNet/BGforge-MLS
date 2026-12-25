@@ -140,7 +140,7 @@ function replaceEnumDeclarations(
     enumDecls: readonly EnumDeclaration[],
     enumInfos: readonly EnumInfo[],
     /** Filled, when passed, with what each rewrite did to the line count. */
-    edits?: LineEdit[],
+    edits: LineEdit[],
 ): void {
     // Build a map from enum name to info for lookup
     const infoByName = new Map(enumInfos.map((e) => [e.name, e]));
@@ -173,7 +173,7 @@ function replaceEnumDeclarations(
 
         // Recorded before the rewrite and while walking in reverse, so these are still the declaration's
         // original line numbers - every edit so far was made below it.
-        edits?.push({
+        edits.push({
             startLine: enumDecl.getStartLineNumber() - 1,
             inputSpan: enumDecl.getEndLineNumber() - enumDecl.getStartLineNumber() + 1,
             outputSpan: lines.length,

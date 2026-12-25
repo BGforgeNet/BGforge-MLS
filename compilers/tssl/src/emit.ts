@@ -453,7 +453,7 @@ function handleDoStatement(stmt: Node, indent: string, ctx: TsslContext): string
 /**
  * Traverse the function body AST and convert statements to SSL syntax.
  */
-export function processFunctionBody(bodyNode: Node, indent: string = "", ctx: TsslContext): string {
+export function processFunctionBody(bodyNode: Node, indent: string, ctx: TsslContext): string {
     let stmts: Node[] = [];
     if (bodyNode.getKind() === SyntaxKind.Block) {
         stmts = bodyNode.asKindOrThrow(SyntaxKind.Block).getStatements();

@@ -278,7 +278,7 @@ async function indexConsumerFile(state: TranslationState, absPath: string, wsRel
  * config. Fail-soft: a write failure is logged, not thrown, since the `.msg` already persisted; only
  * reopen-time resolution would be affected. Shape matches settings.ts's reader (`mls.translation.directory`).
  */
-export function ensureTraConfig(workspaceRoot: string | undefined, relDir: string): void {
+export function ensureTraConfig(workspaceRoot: string, relDir: string): void {
     if (!workspaceRoot) return;
     const configPath = path.join(workspaceRoot, ".bgforge.yml");
     try {

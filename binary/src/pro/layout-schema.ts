@@ -120,9 +120,9 @@ const variant = (commonPanels: LayoutPanel[], subtypePanels: LayoutPanel[]): { r
 const itemVariant = (subtypePanels: LayoutPanel[]) => variant([headerPanel, itemPropertiesPanel], subtypePanels);
 const sceneryVariant = (subtypePanels: LayoutPanel[]) => variant([headerPanel, sceneryPropertiesPanel], subtypePanels);
 
-const fieldsPanel = (title: string, fields: string[], columns?: number): LayoutPanel => ({
+const fieldsPanel = (title: string, fields: string[]): LayoutPanel => ({
     title,
-    blocks: [{ kind: "fields", fields, ...(columns !== undefined && { columns }) }],
+    blocks: [{ kind: "fields", fields }],
 });
 
 /** A matrix row whose Base/Bonus cells are `<key>` and `<key>Bonus`. */

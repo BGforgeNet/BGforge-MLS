@@ -16,7 +16,7 @@ import {
     getCallArg,
     getCallArgs,
     integerOf,
-    isDeclaration,
+    isDeclarationOnly,
     nameOf,
     stateLabelOf,
     unrollLoop,
@@ -195,7 +195,7 @@ export function addsWholeTransitions(
     statements: readonly Statement[],
     isWhole: (call: CallExpression) => boolean,
 ): boolean {
-    const effective = statements.filter((s) => !isDeclaration(s));
+    const effective = statements.filter((s) => !isDeclarationOnly(s));
     return (
         effective.length > 0 &&
         effective.every((s) => {
@@ -224,7 +224,7 @@ export function processTransitionStatement(
     scope: Scope,
     onInline?: (expr: CallExpression) => TDTransition[] | undefined,
 ): void {
-    if (isDeclaration(stmt)) return;
+    if (isDeclarationOnly(stmt)) return;
     if (!stmt.isKind(SyntaxKind.ExpressionStatement)) {
         throw TranspileError.fromNode(stmt, `${stmt.getKindName()} is not supported in a transition block`);
     }
@@ -283,7 +283,7 @@ export function processTransitionStatement(
  */
 export function processExtendStatements(statements: Statement[], transitions: TDTransition[], scope: Scope): void {
     for (const stmt of statements) {
-        if (isDeclaration(stmt)) continue;
+        if (isDeclarationOnly(stmt)) continue;
         if (stmt.isKind(SyntaxKind.IfStatement)) {
             // if (trigger) { ... } - transition with trigger
             const ifStmt = stmt;

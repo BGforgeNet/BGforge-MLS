@@ -27,10 +27,10 @@ import { LANG_WEIDU_TP2_TOOLTIP } from "../../core/languages";
 function definitionFor(
     context: FuncParamsContext,
     symbols: Symbols | undefined,
-    local: ReadonlyMap<string, IndexedSymbol> | undefined,
-    uri: string | undefined,
+    local: ReadonlyMap<string, IndexedSymbol>,
+    uri: string,
 ): CallableSymbol | undefined {
-    const candidates = [local?.get(context.functionName), ...(symbols?.lookupAll(context.functionName, { uri }) ?? [])]
+    const candidates = [local.get(context.functionName), ...(symbols?.lookupAll(context.functionName, { uri }) ?? [])]
         .filter((symbol): symbol is CallableSymbol => symbol !== undefined && isCallableSymbol(symbol))
         .filter((symbol) => symbol.callable.params !== undefined);
     const ofKind = (symbol: CallableSymbol): boolean =>
@@ -41,9 +41,9 @@ function definitionFor(
 
 export function getParamCompletions(
     context: FuncParamsContext,
-    symbols?: Symbols,
-    local?: ReadonlyMap<string, IndexedSymbol>,
-    uri?: string,
+    symbols: Symbols | undefined,
+    local: ReadonlyMap<string, IndexedSymbol>,
+    uri: string,
 ): Tp2CompletionItem[] {
     const { paramSection, usedParams } = context;
 

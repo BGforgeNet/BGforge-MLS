@@ -55,7 +55,7 @@ import type { MapCanonicalDocument } from "./canonical-schemas";
 import { HEADER_SIZE } from "./schemas";
 import { varSectionSpec } from "./specs/variables";
 
-function readDocument(parseResult: ParseResult): MapCanonicalDocument | undefined {
+function readDocument(parseResult: ParseResult): MapCanonicalDocument {
     return getMapCanonicalDocument(parseResult) ?? rebuildMapCanonicalDocument(parseResult);
 }
 

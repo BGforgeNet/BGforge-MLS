@@ -71,7 +71,7 @@ const REQUESTS = [
 ];
 const POSITIONLESS = new Set(["symbols", "inlay"]);
 
-function usage(message?: string): never {
+function usage(message: string): never {
     if (message) console.error(`lsp-probe: ${message}`);
     console.error(
         "Usage: pnpm lsp-probe <request> <file> [line] [col] [--lang id] [--workspace dir] [--new-name n] [--game dir] [--tlk-encoding e] [--scan-timeout ms] [--json] [--verbose]",

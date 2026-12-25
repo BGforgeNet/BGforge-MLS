@@ -1,6 +1,7 @@
 import { type IndexedAnimation, type Frame, type Rgba, type Sequence, emptyPalette } from "../model/animation.ts";
 import { directionLayoutOf, interpretIeDirections } from "../model/ie-direction.ts";
 import { MAX_ANIMATION_PIXELS, MAX_FRAME_PIXELS } from "../limits.ts";
+import { tag } from "../tag.ts";
 
 /**
  * A palette entry's stored fourth byte, as an alpha value.
@@ -37,10 +38,6 @@ function decodeRleTracked(
         }
     }
     return { decoded, consumed: i - start };
-}
-
-function tag(bytes: Uint8Array, start: number): string {
-    return String.fromCodePoint(bytes[start] ?? 0, bytes[start + 1] ?? 0, bytes[start + 2] ?? 0, bytes[start + 3] ?? 0);
 }
 
 /**

@@ -4,22 +4,17 @@
  * refused, naming the expression, when it is not the kind the construct takes.
  */
 
+import { type Expression, type ForOfStatement, type ForStatement, type Statement, Node } from "ts-morph";
 import {
-    type CallExpression,
-    type Expression,
-    type ForOfStatement,
-    type ForStatement,
-    type Statement,
-    Node,
-} from "ts-morph";
-import { type Scope, declareStatements, evaluate, unrollFor, unrollForOf } from "../../common/compile-time-eval";
-import {
-    describeKind,
-    formatArgument,
-    type ArgumentStyle,
-    type FunctionValue,
-    type Value,
-} from "../../common/compile-time-value";
+    type Scope,
+    blockScope,
+    calledHelper,
+    evaluate,
+    isDeclarationOnly,
+    unrollFor,
+    unrollForOf,
+} from "../../common/compile-time-eval";
+import { describeKind, formatArgument, type ArgumentStyle, type Value } from "../../common/compile-time-value";
 import { getBlockStatements } from "../../common/transpiler-utils";
 import { TranspileError } from "../../common/transpile-error";
 
@@ -150,26 +145,6 @@ function patchTextOf(expr: Expression, scope: Scope, what: string): string {
     return value.value;
 }
 
-/** A child scope holding the block's own constants and functions. */
-function blockScope(scope: Scope, statements: readonly Statement[]): Scope {
-    const inner = scope.child();
-    declareStatements(inner, statements);
-    return inner;
-}
-
-/** A statement that only declares: its names are bound by `declareStatements`, and it emits nothing itself. */
-function isDeclaration(statement: Statement): boolean {
-    return (
-        Node.isVariableStatement(statement) ||
-        Node.isFunctionDeclaration(statement) ||
-        Node.isEmptyStatement(statement) ||
-        Node.isInterfaceDeclaration(statement) ||
-        Node.isTypeAliasDeclaration(statement) ||
-        (Node.isModuleDeclaration(statement) && statement.hasDeclareKeyword()) ||
-        (Node.isEnumDeclaration(statement) && statement.hasDeclareKeyword())
-    );
-}
-
 /** Runs `onBody` once per pass of a compile-time loop, the body's statements in a scope of their own. */
 function unrollLoop(
     loop: ForStatement | ForOfStatement,
@@ -180,14 +155,6 @@ function unrollLoop(
     const onIteration = (iteration: Scope) => onBody(statements, blockScope(iteration, statements));
     if (Node.isForStatement(loop)) unrollFor(loop, scope, onIteration);
     else unrollForOf(loop, scope, onIteration);
-}
-
-/** The function the source declares that `call` calls, to inline in place of the call; undefined otherwise. */
-function calledHelper(call: CallExpression, scope: Scope): FunctionValue | undefined {
-    const callee = call.getExpression();
-    if (!Node.isIdentifier(callee)) return undefined;
-    const bound = scope.lookup(callee.getText(), callee);
-    return bound?.kind === "function" ? bound : undefined;
 }
 
 /**
@@ -253,7 +220,7 @@ export {
     getCallArgs,
     integerListOf,
     integerOf,
-    isDeclaration,
+    isDeclarationOnly,
     labelOfValue,
     nameOf,
     optionalCallArg,

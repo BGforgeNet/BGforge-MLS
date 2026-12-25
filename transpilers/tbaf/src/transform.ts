@@ -23,11 +23,14 @@ import { toClauses, type Atom } from "../../common/condition-clauses";
 import {
     Scope,
     bindArguments,
+    blockScope,
+    calledHelper,
     conjunction,
     declareStatements,
     disjunction,
     evaluate,
     evaluateCondition,
+    isDeclarationOnly,
     negate,
     unrollFor,
     unrollForOf,
@@ -179,26 +182,6 @@ export class TBAFTransformer {
     }
 }
 
-/** A statement that only declares: its names are bound by `declareStatements`, and it emits nothing itself. */
-function isDeclarationOnly(statement: Statement): boolean {
-    return (
-        Node.isVariableStatement(statement) ||
-        Node.isFunctionDeclaration(statement) ||
-        Node.isEmptyStatement(statement) ||
-        Node.isInterfaceDeclaration(statement) ||
-        Node.isTypeAliasDeclaration(statement) ||
-        (Node.isModuleDeclaration(statement) && statement.hasDeclareKeyword()) ||
-        (Node.isEnumDeclaration(statement) && statement.hasDeclareKeyword())
-    );
-}
-
-/** A child scope holding the block's own constants and functions. */
-function blockScope(scope: Scope, statements: readonly Statement[]): Scope {
-    const inner = scope.child();
-    declareStatements(inner, statements);
-    return inner;
-}
-
 /** The call an expression statement makes, undefined for a bundler helper; any other statement is refused. */
 function statementCall(statement: Statement): CallExpression | undefined {
     if (Node.isExpressionStatement(statement)) {
@@ -222,14 +205,6 @@ function statementCall(statement: Statement): CallExpression | undefined {
         );
     }
     throw TranspileError.fromNode(statement, `${statement.getKindName()} is not supported`);
-}
-
-/** The function the source declares that `call` calls, inlined in place of the call; undefined for an action. */
-function calledHelper(call: CallExpression, scope: Scope): FunctionValue | undefined {
-    const callee = call.getExpression();
-    if (!Node.isIdentifier(callee)) return undefined;
-    const bound = scope.lookup(callee.getText(), callee);
-    return bound?.kind === "function" ? bound : undefined;
 }
 
 function helperBody(

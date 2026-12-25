@@ -40,7 +40,7 @@ import {
     getCallArg,
     getCallArgs,
     integerOf,
-    isDeclaration,
+    isDeclarationOnly,
     nameOf,
     optionalCallArg,
     optionsOf,
@@ -159,7 +159,7 @@ function processStateStatement(
     pending: PendingTransition = makePendingTransition(),
     nested = false,
 ) {
-    if (isDeclaration(stmt)) return;
+    if (isDeclarationOnly(stmt)) return;
     if (stmt.isKind(SyntaxKind.ExpressionStatement)) {
         const expr = stmt.getExpression();
 

@@ -73,7 +73,7 @@ const PATH_FIELDS: ReadonlyMap<string, readonly string[]> = new Map([
 
 /** True when `stringNode` lies in one of `directive`'s path positions rather than in its patches. */
 function inPathField(stringNode: SyntaxNode, directive: SyntaxNode, isCopy: boolean): boolean {
-    const contains = (outer: SyntaxNode | null) =>
+    const contains = (outer: SyntaxNode) =>
         outer !== null && stringNode.startIndex >= outer.startIndex && stringNode.endIndex <= outer.endIndex;
     if (isCopy) {
         return directive.namedChildren.some((child) => child?.type === SyntaxType.FilePair && contains(child));

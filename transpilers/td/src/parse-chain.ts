@@ -68,7 +68,7 @@ export function transformChainCall(call: CallExpression, scope: Scope): TDConstr
  * Transform new-form chain: chain(dialog, label, body) or chain(trigger, dialog, label, body).
  * The body is an arrow function with from()/fromWhen()/say() calls.
  */
-function transformChainNewForm(call: CallExpression, scope: Scope): TDConstruct[] | null {
+function transformChainNewForm(call: CallExpression, scope: Scope): TDConstruct[] {
     const args = call.getArguments();
     let trigger: string | undefined;
     let dialog: string;

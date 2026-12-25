@@ -118,13 +118,8 @@ function proVariantId(objectType: number, subType: number | undefined): string {
 /**
  * Helper to create a ParsedGroup
  */
-function group(
-    name: string,
-    fields: (ParsedField | ParsedGroup)[],
-    expanded = true,
-    description?: string,
-): ParsedGroup {
-    return { name, fields, expanded, description };
+function group(name: string, fields: (ParsedField | ParsedGroup)[]): ParsedGroup {
+    return { name, fields, expanded: true };
 }
 
 /**

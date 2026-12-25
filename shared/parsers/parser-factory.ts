@@ -25,7 +25,7 @@ let treeSitterInitialized = false;
 
 async function initTreeSitter(): Promise<void> {
     if (treeSitterInitialized) return;
-    const wasmBinary = fs.readFileSync(path.join(__dirname, "web-tree-sitter.wasm"));
+    const wasmBinary = await fs.promises.readFile(path.join(__dirname, "web-tree-sitter.wasm"));
     await Parser.init({ wasmBinary });
     treeSitterInitialized = true;
 }

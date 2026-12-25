@@ -4,10 +4,7 @@ import { parseBamV1 } from "./bam/parse.ts";
 import { isBamc, decodeBamc } from "./bam/bamc.ts";
 import { pvrzResourceName } from "./bam/v2-parse.ts";
 import { isBamV2, readBamV2Structure } from "./bam/v2-structure.ts";
-
-function sig(bytes: Uint8Array): string {
-    return String.fromCodePoint(bytes[0] ?? 0, bytes[1] ?? 0, bytes[2] ?? 0, bytes[3] ?? 0);
-}
+import { tag } from "./tag.ts";
 
 export function loadImage(bytes: Uint8Array, name: string): IndexedAnimation {
     if (isBamc(bytes)) {
@@ -15,7 +12,7 @@ export function loadImage(bytes: Uint8Array, name: string): IndexedAnimation {
         anim.meta.sourceFormat = "bamc";
         return anim;
     }
-    if (sig(bytes) === "BAM ") {
+    if (tag(bytes, 0) === "BAM ") {
         // v1 and v2 share the "BAM " signature, so dispatching on it alone would hand a v2 file to
         // the v1 parser.
         if (isBamV2(bytes)) {
@@ -28,5 +25,5 @@ export function loadImage(bytes: Uint8Array, name: string): IndexedAnimation {
         return parseBamV1(bytes);
     }
     if (name.toLowerCase().endsWith(".frm")) return parseFrm(bytes);
-    throw new Error(`Unrecognized image format for "${name}" (signature "${sig(bytes)}")`);
+    throw new Error(`Unrecognized image format for "${name}" (signature "${tag(bytes, 0)}")`);
 }

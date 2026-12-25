@@ -21,6 +21,7 @@
 
 import { createFlatListOps, type FlatListOps } from "../ie-common/flat-list-ops";
 import { createSliceStructureOps } from "../ie-common/slice-structure-ops";
+import { defaultIeEffect } from "../ie-common/structure-ops";
 import { getCreCanonicalDocument, rebuildCreCanonicalDocument } from "./canonical-reader";
 import { serializeCreCanonicalDocument } from "./canonical-writer";
 import { CRE_GROUP_LABELS, CRE_ITEM_REF_SLOT_COUNT } from "./types";
@@ -58,7 +59,7 @@ export const CRE_MEMINFO_FIELDS: IeEffectRangeFields = {
     abilityCount: "memorizedSpellCount",
 };
 
-function readDocument(parseResult: ParseResult): CreCanonicalDocument | undefined {
+function readDocument(parseResult: ParseResult): CreCanonicalDocument {
     return getCreCanonicalDocument(parseResult) ?? rebuildCreCanonicalDocument(parseResult);
 }
 
@@ -87,29 +88,8 @@ export function defaultCreItem(): CreItem {
     return { item: "", expirationTime: 0, quantity1: 0, quantity2: 0, quantity3: 0, itemFlags: [] };
 }
 
-// CRE v0 effects are the shared 48-byte feature block (`ie-common/specs/effect`), so the default mirrors the
-// ITM/SPL feature-block fields exactly: `resistance`/`saveType` are flags ([] encodes to wire 0); the 0x1c/0x20
-// pair is named maxLevel/minLevel; the trailing dword is the ToBEx stacking id.
-export function defaultCreEffectV1(): CreEffectV1 {
-    return {
-        opcode: 0,
-        target: 0,
-        power: 0,
-        parameter1: 0,
-        parameter2: 0,
-        timing: 0,
-        resistance: [],
-        duration: 0,
-        probability1: 0,
-        probability2: 0,
-        resource: "", // chars(8)
-        maxLevel: 0,
-        minLevel: 0,
-        saveType: [],
-        saveBonus: 0,
-        stackingIdEx: 0,
-    };
-}
+// CRE v0 effects are the shared 48-byte feature block (`ie-common/specs/effect`), so the default is the ITM/SPL one.
+export { defaultIeEffect as defaultCreEffectV1 } from "../ie-common/structure-ops";
 
 /**
  * EFF v2 body default. Real CRE v2 effect records carry all-zero
@@ -167,7 +147,7 @@ export function defaultCreEffectV2(): CreEffectV2 {
 }
 
 function defaultCreEffect(doc: CreCanonicalDocument): CreEffect {
-    return doc.effects.kind === "v1" ? defaultCreEffectV1() : defaultCreEffectV2();
+    return doc.effects.kind === "v1" ? defaultIeEffect() : defaultCreEffectV2();
 }
 
 // -- items <- itemSlots relink ----------------------------------------------

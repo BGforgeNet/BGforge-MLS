@@ -46,7 +46,7 @@ import { type FuncsContext, transformFunctionToState } from "./state-transitions
 /**
  * Transform alterTrans(filename, states, transitions, changes).
  */
-function transformAlterTrans(call: CallExpression, scope: Scope): TDConstruct[] | null {
+function transformAlterTrans(call: CallExpression, scope: Scope): TDConstruct[] {
     const args = call.getArguments();
     if (args.length < 4) {
         throw TranspileError.fromNode(call, `alterTrans() requires 4 arguments`);
@@ -100,7 +100,7 @@ function transformAlterTrans(call: CallExpression, scope: Scope): TDConstruct[] 
 /**
  * Transform addStateTrigger(filename, states, trigger, options?).
  */
-function transformAddStateTrigger(call: CallExpression, scope: Scope): TDConstruct[] | null {
+function transformAddStateTrigger(call: CallExpression, scope: Scope): TDConstruct[] {
     const args = call.getArguments();
     if (args.length < 3) {
         throw TranspileError.fromNode(call, `addStateTrigger() requires at least 3 arguments`);
@@ -120,7 +120,7 @@ function transformAddStateTrigger(call: CallExpression, scope: Scope): TDConstru
 /**
  * Transform addTransTrigger(filename, states, trigger, options?).
  */
-function transformAddTransTrigger(call: CallExpression, scope: Scope): TDConstruct[] | null {
+function transformAddTransTrigger(call: CallExpression, scope: Scope): TDConstruct[] {
     const args = call.getArguments();
     if (args.length < 3) {
         throw TranspileError.fromNode(call, `addTransTrigger() requires at least 3 arguments`);
@@ -168,7 +168,7 @@ function transformAddTransTrigger(call: CallExpression, scope: Scope): TDConstru
 /**
  * Transform addTransAction(filename, states, transitions, action, options?).
  */
-function transformAddTransAction(call: CallExpression, scope: Scope): TDConstruct[] | null {
+function transformAddTransAction(call: CallExpression, scope: Scope): TDConstruct[] {
     const args = call.getArguments();
     if (args.length < 4) {
         throw TranspileError.fromNode(call, `addTransAction() requires at least 4 arguments`);
@@ -193,7 +193,7 @@ function transformReplaceTrans(
     call: CallExpression,
     op: TDPatchOp.ReplaceTransTrigger | TDPatchOp.ReplaceTransAction,
     scope: Scope,
-): TDConstruct[] | null {
+): TDConstruct[] {
     const args = call.getArguments();
     const funcName = op === TDPatchOp.ReplaceTransTrigger ? "replaceTransTrigger" : "replaceTransAction";
 
@@ -221,7 +221,7 @@ function transformReplaceText(
     call: CallExpression,
     op: TDPatchOp.ReplaceTriggerText | TDPatchOp.ReplaceActionText,
     scope: Scope,
-): TDConstruct[] | null {
+): TDConstruct[] {
     const args = call.getArguments();
     const funcName = op === TDPatchOp.ReplaceTriggerText ? "replaceTriggerText" : "replaceActionText";
 
@@ -253,7 +253,7 @@ function transformReplaceText(
 /**
  * Transform setWeight(filename, state, weight).
  */
-function transformSetWeight(call: CallExpression, scope: Scope): TDConstruct[] | null {
+function transformSetWeight(call: CallExpression, scope: Scope): TDConstruct[] {
     const args = call.getArguments();
     if (args.length < 3) {
         throw TranspileError.fromNode(call, `setWeight() requires 3 arguments`);
@@ -272,7 +272,7 @@ function transformSetWeight(call: CallExpression, scope: Scope): TDConstruct[] |
 /**
  * Transform replaceSay(filename, state, text).
  */
-function transformReplaceSay(call: CallExpression, scope: Scope): TDConstruct[] | null {
+function transformReplaceSay(call: CallExpression, scope: Scope): TDConstruct[] {
     const args = call.getArguments();
     if (args.length < 3) {
         throw TranspileError.fromNode(call, `replaceSay() requires 3 arguments`);
@@ -291,7 +291,7 @@ function transformReplaceSay(call: CallExpression, scope: Scope): TDConstruct[] 
 /**
  * Transform replaceStateTrigger(filename, states, trigger, options?).
  */
-function transformReplaceStateTrigger(call: CallExpression, scope: Scope): TDConstruct[] | null {
+function transformReplaceStateTrigger(call: CallExpression, scope: Scope): TDConstruct[] {
     const args = call.getArguments();
     if (args.length < 3) {
         throw TranspileError.fromNode(call, `replaceStateTrigger() requires at least 3 arguments`);
@@ -312,7 +312,7 @@ function transformReplaceStateTrigger(call: CallExpression, scope: Scope): TDCon
  * Transform replace(filename, { stateNum: function, ... }).
  * Replaces entire states by their numeric index.
  */
-function transformReplace(call: CallExpression, scope: Scope, funcs: FuncsContext): TDConstruct[] | null {
+function transformReplace(call: CallExpression, scope: Scope, funcs: FuncsContext): TDConstruct[] {
     const args = call.getArguments();
     if (args.length < 2) {
         throw TranspileError.fromNode(call, `replace() requires 2 arguments`);

@@ -61,7 +61,7 @@ export function defaultMapObject(): MapObject {
     };
 }
 
-function readDocument(pr: ParseResult): MapCanonicalDocument | undefined {
+function readDocument(pr: ParseResult): MapCanonicalDocument {
     return getMapCanonicalDocument(pr) ?? rebuildMapCanonicalDocument(pr);
 }
 
@@ -313,14 +313,6 @@ export function buildMapObjectInventoryRemoveBytes(
 
 export function isMapObjectListSection(arrayPath: readonly string[]): boolean {
     return arrayPath.length === 1 && parseElevation(arrayPath[0]) !== undefined;
-}
-
-export function isMapObjectModifiableArray(arrayPath: readonly string[]): boolean {
-    return isMapObjectListSection(arrayPath);
-}
-
-export function isMapObjectAddableArray(arrayPath: readonly string[]): boolean {
-    return isMapObjectListSection(arrayPath);
 }
 
 export function isMapObjectRemovableEntry(entryPath: readonly string[]): boolean {

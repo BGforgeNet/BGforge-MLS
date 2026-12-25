@@ -230,7 +230,7 @@ function tightenParens(node: SyntaxNode, skip: ReadonlySet<number>): string {
  * written after the `)` instead, where the same comments are read again: the condition stays on one line when it fits,
  * and a second pass leaves it as it is.
  */
-function closingComments(condition: SyntaxNode | null): SyntaxNode[] {
+function closingComments(condition: SyntaxNode): SyntaxNode[] {
     if (!condition) return [];
     const paren =
         condition.type === SyntaxType.ParenExpr

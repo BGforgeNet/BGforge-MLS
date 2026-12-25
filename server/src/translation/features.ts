@@ -47,7 +47,7 @@ export const translatableLanguages: ReadonlySet<string> = new Set([...TRA_LANGUA
  * Check if a symbol is a translation reference for the given language.
  * For typescript files, also checks file extension to determine format.
  */
-export function isTraRef(word: string, langId: string, filePath?: string): boolean {
+export function isTraRef(word: string, langId: string, filePath: string): boolean {
     // For typescript, determine pattern by file extension
     if (langId === LANG_TYPESCRIPT && filePath) {
         const ext = path.extname(filePath).toLowerCase();
@@ -86,8 +86,8 @@ type ResolveResult =
 export function getTraExt(
     state: TranslationState,
     langId: string,
-    filePath?: string,
-    text?: string,
+    filePath: string,
+    text: string,
 ): TraExt | undefined {
     // For typescript, determine by file extension
     if (langId === LANG_TYPESCRIPT && filePath) {

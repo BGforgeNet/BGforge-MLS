@@ -37,6 +37,7 @@ import {
     type EffectPartitionDoc,
     type IeEffectRangeFields,
     readNum,
+    sameOwner,
 } from "./effect-partition";
 import type { ParseResult } from "../types";
 
@@ -480,11 +481,6 @@ export function createSliceStructureOps<Doc, Owner extends Record<string, unknow
         nextSlices[sliceIdx] = nextSlices[neighborIdx]!;
         nextSlices[neighborIdx] = tmp;
         return serializeWithValidation(owners, nextSlices, doc);
-    }
-
-    function sameOwner(a: EffectOwner, b: EffectOwner): boolean {
-        if (a.kind === "equipping" || b.kind === "equipping") return a.kind === b.kind;
-        return a.index === b.index;
     }
 
     // -- collections (capability descriptors for the adapter) ----------------

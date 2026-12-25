@@ -97,6 +97,34 @@ function refuse(node: Node, message: string): TranspileError {
     return TranspileError.fromNode(node, message);
 }
 
+/** A statement that only declares: its names are bound by `declareStatements`, and it emits nothing itself. */
+export function isDeclarationOnly(statement: Statement): boolean {
+    return (
+        Node.isVariableStatement(statement) ||
+        Node.isFunctionDeclaration(statement) ||
+        Node.isEmptyStatement(statement) ||
+        Node.isInterfaceDeclaration(statement) ||
+        Node.isTypeAliasDeclaration(statement) ||
+        (Node.isModuleDeclaration(statement) && statement.hasDeclareKeyword()) ||
+        (Node.isEnumDeclaration(statement) && statement.hasDeclareKeyword())
+    );
+}
+
+/** A child scope holding the block's own constants and functions. */
+export function blockScope(scope: Scope, statements: readonly Statement[]): Scope {
+    const inner = scope.child();
+    declareStatements(inner, statements);
+    return inner;
+}
+
+/** The function the source declares that `call` calls, inlined in place of the call; undefined otherwise. */
+export function calledHelper(call: CallExpression, scope: Scope): FunctionValue | undefined {
+    const callee = call.getExpression();
+    if (!Node.isIdentifier(callee)) return undefined;
+    const bound = scope.lookup(callee.getText(), callee);
+    return bound?.kind === "function" ? bound : undefined;
+}
+
 /**
  * Declares a statement list's constants and functions in `scope`. Other statements are the front end's to walk;
  * this only makes their names readable, in whatever order the statements reference each other.

@@ -19,25 +19,12 @@ const LAST_EXIT_GRID_PID = 0x5000017;
 export const HEADER_PADDING_OFFSET = 0x3c;
 export const HEADER_PADDING_SIZE = 176;
 
-export function field(
-    name: string,
-    value: unknown,
-    offset: number,
-    size: number,
-    type: ParsedFieldType,
-    description?: string,
-    rawValue?: number,
-): ParsedField {
-    return { name, value, offset, size, type, description, rawValue };
+export function field(name: string, value: unknown, offset: number, size: number, type: ParsedFieldType): ParsedField {
+    return { name, value, offset, size, type };
 }
 
-export function makeGroup(
-    name: string,
-    fields: (ParsedField | ParsedGroup)[],
-    expanded = true,
-    description?: string,
-): ParsedGroup {
-    return { name, fields, expanded, description };
+export function makeGroup(name: string, fields: (ParsedField | ParsedGroup)[], expanded = true): ParsedGroup {
+    return { name, fields, expanded };
 }
 
 export function int32Field(name: string, data: Uint8Array, offset: number): ParsedField {

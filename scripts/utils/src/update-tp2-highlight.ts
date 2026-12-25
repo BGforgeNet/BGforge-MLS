@@ -84,7 +84,7 @@ export function updateHighlightStanza(
     doc: Document,
     repositoryKey: string,
     patterns: readonly HighlightPattern[],
-    sourceFile?: string,
+    sourceFile: string,
 ): void {
     const repo = doc.getIn(["repository"], true);
     if (!isMap(repo)) {

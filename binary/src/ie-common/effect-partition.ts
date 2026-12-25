@@ -110,6 +110,12 @@ export function setNum<T extends RangeRecord>(obj: T, field: string, value: numb
 /** Owner of an effect index: the header equipping range, or a specific ability. */
 export type EffectOwner = { kind: "equipping" } | { kind: "ability"; index: number };
 
+/** Whether two owners are the same: the equipping block, or the same ability. */
+export function sameOwner(a: EffectOwner, b: EffectOwner): boolean {
+    if (a.kind === "equipping" || b.kind === "equipping") return a.kind === b.kind;
+    return a.index === b.index;
+}
+
 interface OwnedRange {
     owner: EffectOwner;
     start: number;

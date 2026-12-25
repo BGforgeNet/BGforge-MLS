@@ -24,7 +24,7 @@ import {
     blockScope,
     getCallArg,
     getCallArgs,
-    isDeclaration,
+    isDeclarationOnly,
     nameOf,
     stateLabelOf,
     validateArgs,
@@ -76,7 +76,7 @@ function transformFunctionToChain(
     const statements = body.getStatements();
     const scope = blockScope(closure, statements);
     for (const stmt of statements) {
-        if (isDeclaration(stmt)) continue;
+        if (isDeclarationOnly(stmt)) continue;
         if (stmt.isKind(SyntaxKind.IfStatement)) {
             // Conditional in chain - push current entry first to preserve order
             if (currentEntry) {
@@ -147,7 +147,7 @@ function processSayInChain(
     entries: TDChainEntry[],
     scope: Scope,
     options?: { trigger?: string },
-): TDChainEntry | null {
+): TDChainEntry {
     if (args.length >= 2 && args[0] && args[1]) {
         // say(speaker, text) - new entry with speaker
         if (currentEntry) {
@@ -180,12 +180,12 @@ function processSayInChain(
 function processChainStatements(
     statements: Statement[],
     entries: TDChainEntry[],
-    currentEntry: TDChainEntry | null,
     scope: Scope,
     options?: { trigger?: string },
 ): TDChainEntry | null {
+    let currentEntry: TDChainEntry | null = null;
     for (const stmt of statements) {
-        if (isDeclaration(stmt)) continue;
+        if (isDeclarationOnly(stmt)) continue;
         if (stmt.isKind(SyntaxKind.IfStatement)) {
             // Push current entry before processing conditional
             if (currentEntry) {
@@ -213,7 +213,7 @@ function processChainIf(ifStmt: IfStatement, entries: TDChainEntry[], scope: Sco
     const trigger = requiredTriggerOf(ifStmt.getExpression(), scope, ENTRY);
     const thenStmts = getBlockStatements(ifStmt.getThenStatement());
 
-    const conditionalEntry = processChainStatements(thenStmts, entries, null, blockScope(scope, thenStmts), {
+    const conditionalEntry = processChainStatements(thenStmts, entries, blockScope(scope, thenStmts), {
         trigger,
     });
 
@@ -252,7 +252,7 @@ function processChainBody(statements: Statement[], defaultFilename: string, scop
     let epilogue: TDChainEpilogue = { type: TDEpilogueType.Exit };
 
     for (const stmt of statements) {
-        if (isDeclaration(stmt)) continue;
+        if (isDeclarationOnly(stmt)) continue;
         const expr = chainCall(stmt);
         const funcName = expr.getExpression().getText();
         const args = expr.getArguments();
