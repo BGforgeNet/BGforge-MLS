@@ -34,5 +34,13 @@
         "../format/src",
         "../test"
     ],
-    "exclude": ["node_modules", ".vscode-test"]
+    // The transpiler sample stubs declare engine globals for their own sample typecheck (each directory's
+    // tsconfig.json and typecheck-samples.sh); in one program with each other and td-runtime.d.ts they clash.
+    "exclude": [
+        "node_modules",
+        ".vscode-test",
+        "test/tbaf/tbaf-runtime.d.ts",
+        "test/td/td-engine-stubs.d.ts",
+        "test/tssl/transpile/tssl-engine-stubs.d.ts"
+    ]
 }
