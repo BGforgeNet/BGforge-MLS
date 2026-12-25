@@ -48,7 +48,7 @@ declare function EscapeArea(): void;
 declare var Player1: any;
 declare var Player2: any;
 declare var Myself: any;
-declare var STATE_SLEEPING: any;
+declare var STATE_SLEEPING: number;
 
 // Functions that return objects (using 'var' to avoid conflict with td-engine-stubs.d.ts)
 declare var NearestEnemyOf: (who: any) => any;

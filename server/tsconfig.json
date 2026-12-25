@@ -24,6 +24,10 @@
             "@bgforge/tssl/internal": ["../compilers/tssl/src/internal.ts"]
         }
     },
+    // `test` brings in the transpiler sample stubs (`test/tbaf/tbaf-runtime.d.ts`, `test/td/td-engine-stubs.d.ts`,
+    // `test/tssl/transpile/tssl-engine-stubs.d.ts`): this is the tsconfig that includes the samples, so `fgtp` and
+    // the editor type-check them against it, and without the stubs every engine name is unbound. The stubs share
+    // one program here, so a global two of them declare must agree in type.
     "include": [
         "src",
         "test",
@@ -34,13 +38,6 @@
         "../format/src",
         "../test"
     ],
-    // The transpiler sample stubs declare engine globals for their own sample typecheck (each directory's
-    // tsconfig.json and typecheck-samples.sh); in one program with each other and td-runtime.d.ts they clash.
-    "exclude": [
-        "node_modules",
-        ".vscode-test",
-        "test/tbaf/tbaf-runtime.d.ts",
-        "test/td/td-engine-stubs.d.ts",
-        "test/tssl/transpile/tssl-engine-stubs.d.ts"
-    ]
+    // `../transpilers/out` is the library build, whose copy of td-runtime.d.ts would declare the TD API twice.
+    "exclude": ["node_modules", ".vscode-test", "../transpilers/out"]
 }
