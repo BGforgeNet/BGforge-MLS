@@ -2,6 +2,13 @@
 
 Notable changes to `@bgforge/ssl` (the compiler library and the `ssl` CLI).
 
+## 0.5.0
+
+- `--check` runs the named checks and stops before the optimiser, writing no output: about a sixth faster than
+  a full compile, for a build step that only gates on the checks.
+- `--fail-on=<check>[,<check>]` makes a finding of the named checks an error, so the input fails and the CLI
+  exits 1. A finding a `bgforge-ignore` comment silences does not count.
+
 ## 0.4.0
 
 - Warns about a dialog option on a path that sets no reply (`no-reply`), where the engine keeps the previous
