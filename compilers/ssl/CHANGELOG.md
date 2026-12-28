@@ -2,7 +2,7 @@
 
 Notable changes to `@bgforge/ssl` (the compiler library and the `ssl` CLI).
 
-## Unreleased
+## 0.4.0
 
 - Warns about a dialog option on a path that sets no reply (`no-reply`), where the engine keeps the previous
   reply and runs the choice in that reply's script, and about an option a later reply clears (`lost-option`).
