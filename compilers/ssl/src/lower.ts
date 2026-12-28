@@ -12,6 +12,7 @@
  * the walk carry on meaningfully.
  */
 
+import { ENGINE_ENTRY_POINTS } from "./engine-procedures";
 import type { Node as SyntaxNode, Tree } from "web-tree-sitter";
 import {
     Expansions,
@@ -99,7 +100,15 @@ export interface LowerOptions {
      * Lowering itself never sets `file`; the field exists so the file layer can restate a warning found
      * in an included header against the header, through the same sink.
      */
-    onWarning?: (warning: { file?: string; line: number; column: number; message: string; check?: CheckId }) => void;
+    onWarning?: (warning: {
+        file?: string;
+        line: number;
+        column: number;
+        message: string;
+        check?: CheckId;
+        /** About the script as a whole: the file layer places it at the script's first line, not a header's. */
+        wholeScript?: true;
+    }) => void;
 }
 
 const BINARY_OPS = new Set<string>([
@@ -287,11 +296,14 @@ class Lowering {
         const first = this.diagnostics[0];
         if (first) throw new LowerError(first.detail, { line: first.line, column: first.column }, this.diagnostics);
         // Only worth saying once the script is otherwise sound, and only to someone listening: the engine
-        // enters a script at `start`, so one without it compiles to something nothing will ever run.
-        if (this.onWarning && !this.procedures.has("start")) {
-            this.warn("no 'start' procedure: the engine has no entry point into this script", {
+        // enters a script only through the procedures it calls by name, so one with none of them compiles to
+        // something nothing will ever run. The warning is about the script as a whole, not a line of it.
+        if (this.onWarning && ![...ENGINE_ENTRY_POINTS].some((name) => this.procedures.has(name))) {
+            this.onWarning({
                 line: 1,
                 column: 1,
+                wholeScript: true,
+                message: "no 'start' or other engine procedure: the engine has no entry point into this script",
             });
         }
         const program: Program = {

@@ -1252,8 +1252,13 @@ describe.skipIf(!wasmPresent)("compile warnings", () => {
 
     it("warns when nothing can enter the script", () => {
         expect(warningsOf("procedure helper begin end\n")).toEqual([
-            "1:1: no 'start' procedure: the engine has no entry point into this script",
+            "1:1: no 'start' or other engine procedure: the engine has no entry point into this script",
         ]);
+    });
+
+    // A spatial or damage script is entered through that handler alone; it has no use for `start`.
+    it.each(["spatial_p_proc", "Damage_P_Proc", "start"])("takes %s as a way into the script", (name) => {
+        expect(warningsOf(`procedure ${name} begin end\n`)).toEqual([]);
     });
 
     it("emits the same bytes whether or not anyone is listening for warnings", () => {

@@ -63,6 +63,8 @@ export interface SslArgs {
      * build can gate on them. Not a reference switch.
      */
     failOn: CheckId[];
+    /** `--fail-on=all`: any warning fails its input, the named checks' findings and the rest alike. */
+    failOnAll: boolean;
     /** `--help` or `-h`, which the reference has no equivalent for. */
     help: boolean;
     /**
@@ -125,6 +127,7 @@ export function parseArgs(argv: readonly string[]): SslArgs {
     let listing = false;
     let check = false;
     const failOn: CheckId[] = [];
+    const failing = { all: false };
     let jobs = 0;
     // Whether an -O was WRITTEN, which the resolved level cannot answer: it defaults to 1, so a conflict
     // decided by the level would fire on every command line that never mentioned one.
@@ -152,7 +155,7 @@ export function parseArgs(argv: readonly string[]): SslArgs {
             continue;
         }
         if (arg === "--fail-on" || arg.startsWith("--fail-on=")) {
-            readFailOn(arg, failOn, notices);
+            readFailOn(arg, failOn, failing, notices);
             continue;
         }
         const rest = arg.slice(2);
@@ -233,13 +236,14 @@ export function parseArgs(argv: readonly string[]): SslArgs {
         });
     }
 
-    if (noWarnings && (check || failOn.length > 0)) {
+    const failOnGiven = failing.all || failOn.length > 0;
+    if (noWarnings && (check || failOnGiven)) {
         notices.push({
             fatal: true,
             message: `-n turns the checks off, which ${check ? "--check" : "--fail-on"} needs; pass one or the other.`,
         });
     }
-    if (preprocessOnly && failOn.length > 0) {
+    if (preprocessOnly && failOnGiven) {
         notices.push({ fatal: true, message: "-P stops before the checks that --fail-on reads." });
     }
     if (check) {
@@ -266,7 +270,7 @@ export function parseArgs(argv: readonly string[]): SslArgs {
             shortCircuit && "-s",
             preprocessOnly && "-P",
             dumpTree && "-D",
-            failOn.length > 0 && "--fail-on",
+            failOnGiven && "--fail-on",
         ].filter((switchName) => switchName !== false);
         if (compileOnly.length > 0) {
             notices.push({
@@ -313,6 +317,7 @@ export function parseArgs(argv: readonly string[]): SslArgs {
         listing,
         check,
         failOn,
+        failOnAll: failing.all,
         help,
         defines,
         includeDirs,
@@ -322,8 +327,11 @@ export function parseArgs(argv: readonly string[]): SslArgs {
     };
 }
 
-/** Reads one `--fail-on=<check>[,<check>]` into `failOn`, refusing a check this compiler does not have. */
-function readFailOn(arg: string, failOn: CheckId[], notices: ArgNotice[]): void {
+/**
+ * Reads one `--fail-on=<check>[,<check>]` into `failOn`, or `all` into `failing`, refusing a check this compiler
+ * does not have.
+ */
+function readFailOn(arg: string, failOn: CheckId[], failing: { all: boolean }, notices: ArgNotice[]): void {
     const names = arg
         .slice("--fail-on=".length)
         .split(",")
@@ -331,17 +339,19 @@ function readFailOn(arg: string, failOn: CheckId[], notices: ArgNotice[]): void 
     if (!arg.startsWith("--fail-on=") || names.length === 0) {
         notices.push({
             fatal: true,
-            message: `--fail-on needs the checks to fail on, as in --fail-on=${Object.keys(CHECKS).join(",")}.`,
+            message: `--fail-on needs the checks to fail on, as in --fail-on=${Object.keys(CHECKS).join(",")} or --fail-on=all.`,
         });
         return;
     }
     for (const name of names) {
-        if (isCheckId(name)) {
+        if (name === "all") {
+            failing.all = true;
+        } else if (isCheckId(name)) {
             if (!failOn.includes(name)) failOn.push(name);
         } else {
             notices.push({
                 fatal: true,
-                message: `--fail-on: unknown check '${name}'; the checks are ${Object.keys(CHECKS).join(", ")}.`,
+                message: `--fail-on: unknown check '${name}'; the checks are ${Object.keys(CHECKS).join(", ")}, or all for any warning.`,
             });
         }
     }

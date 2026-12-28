@@ -69,7 +69,7 @@ export function runInput(input: SslInput, args: TaskArgs): TaskResult {
         return { ok: false, lines };
     }
     out(`${args.decompile ? "Decompiling" : args.listing ? "Listing" : args.check ? "Checking" : "Compiling"} ${file}`);
-    // Findings of the `--fail-on` checks, each already reported as an error: any one fails the input.
+    // Warnings `--fail-on` names, each already reported as an error: any one fails the input.
     const gate = { failed: 0 };
     if (args.check) {
         try {
@@ -143,7 +143,7 @@ function decompileOne(file: string): Rendered {
     };
 }
 
-/** Counts the findings of the `--fail-on` checks in one input. */
+/** Counts the warnings `--fail-on` names in one input. */
 interface Gate {
     failed: number;
 }
@@ -151,7 +151,7 @@ interface Gate {
 /**
  * The compile options that print each warning in SOURCE coordinates - the compiler positions them in the
  * preprocessed text, whose lines are not the author's once a directive has vanished from it. A finding of a
- * `--fail-on` check prints as an error and counts in `gate`.
+ * warning `--fail-on` names prints as an error and counts in `gate`.
  */
 function sourceOptions(
     file: string,
@@ -170,7 +170,8 @@ function sourceOptions(
                 ? {}
                 : {
                       onWarning: (warning: Parameters<NonNullable<CompileOptions["onWarning"]>>[0]) => {
-                          const fails = warning.check !== undefined && args.failOn.includes(warning.check);
+                          const fails =
+                              args.failOnAll || (warning.check !== undefined && args.failOn.includes(warning.check));
                           if (fails) gate.failed++;
                           err(
                               `${fails ? "Error" : "Warning"}: ${warning.file ?? file}:${warning.line}:${warning.column}: ${warning.message}`,

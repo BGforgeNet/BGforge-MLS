@@ -78,6 +78,20 @@ describe.skipIf(!wasmPresent)("compileSource", () => {
         expect(result.warnings).toMatchObject([{ line: 3, column: 10 }]);
     });
 
+    // Line 1 of the preprocessed text is the first header's; the warning is about the script, not the header.
+    it("places a warning about the whole script at the script's first line, past its includes", () => {
+        const { result } = compileWith('#include "defs.h"\nprocedure helper begin end\n', {
+            "defs.h": "#define X 1\n",
+        });
+        expect(result.warnings).toEqual([
+            {
+                line: 1,
+                column: 1,
+                message: "no 'start' or other engine procedure: the engine has no entry point into this script",
+            },
+        ]);
+    });
+
     it("keeps the warnings found before a refusal stopped the compile", () => {
         const { result } = compileWith("variable g := 1;\nvariable g := 2;\nprocedure start begin\n a := nope;\nend\n");
         expect(result.bytes).toBeUndefined();

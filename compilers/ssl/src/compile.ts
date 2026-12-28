@@ -218,7 +218,15 @@ export function toSourceOptions(options: CompileOptions, source: PreprocessedSou
     const ignores = new IgnoreFilter(source.ignores, path.resolve(entry), sink);
     return {
         ...options,
-        onWarning: (warning) => ignores.warning({ ...warning, ...relocate(source, entry, warning.line) }),
+        // Lowering never sets `file`: the position it reports is in the preprocessed text, restated here. Line 1
+        // of that text belongs to whatever the script includes first, so a warning about the whole script is
+        // placed at the script's own first line instead.
+        onWarning: ({ wholeScript, ...warning }) =>
+            ignores.warning(
+                wholeScript
+                    ? { ...warning, line: 1, column: 1 }
+                    : { ...warning, ...relocate(source, entry, warning.line) },
+            ),
         onWarningsDone: () => ignores.finish(),
     };
 }

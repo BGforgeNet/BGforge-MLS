@@ -40,7 +40,7 @@ const USAGE = `Usage: ssl {switches} filename [-o outputname] [filename [..]]
   -x, --decompile  read a compiled script and write its source (.int -> .ssl)
   -X, --listing    read a compiled script and write its instruction listing (.int -> .lst)
   --check  run the checks only: no optimization, no .int written
-  --fail-on=<check>[,<check>]  fail an input on a finding of these checks (${Object.keys(CHECKS).join(", ")})
+  --fail-on=<check>[,<check>]  fail an input on these checks' findings (${Object.keys(CHECKS).join(", ")}; all: any warning)
   -h, --help  show this help`;
 
 const LOGO = "BGforge SSL compiler\n";
@@ -59,6 +59,7 @@ function taskArgs(args: SslArgs): TaskArgs {
         listing: args.listing,
         check: args.check,
         failOn: args.failOn,
+        failOnAll: args.failOnAll,
         defines: args.defines,
         includeDirs: args.includeDirs,
     };

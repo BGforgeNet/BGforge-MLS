@@ -256,6 +256,24 @@ describe("ssl CLI", () => {
             expect(stderr).toContain("(1 of them)");
         });
 
+        it("fails an input on any warning under --fail-on=all, a check's finding or not", () => {
+            const dialog = source("dialog.ssl", DIALOG);
+            const redeclared = source(
+                "redeclared.ssl",
+                "variable g := 1;\nvariable g := 2;\nprocedure start begin end\n",
+            );
+            const { code, stderr } = run("--check", "--fail-on=all", dialog, redeclared);
+            expect(code).toBe(1);
+            expect(stderr).toContain(`Error: ${dialog}:${FINDING_LINE}:1:`);
+            expect(stderr).toContain(`Error: ${redeclared}:2:10: 'g' is already declared; this declaration is ignored`);
+            expect(stderr).toContain("(2 of them)");
+        });
+
+        it("passes a clean script under --fail-on=all", () => {
+            const { code, stderr } = run("--check", "--fail-on=all", source("hello.ssl", HELLO));
+            expect([code, stderr]).toEqual([0, ""]);
+        });
+
         it("keeps a finding of a check --fail-on does not name a warning", () => {
             const file = source("dialog.ssl", DIALOG);
             const { code, stderr } = run("--fail-on=lost-option", file);

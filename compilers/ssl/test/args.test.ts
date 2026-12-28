@@ -210,12 +210,22 @@ describe("parseArgs", () => {
         });
 
         it("fails on nothing without --fail-on", () => {
-            expect(parseArgs(["a.ssl"]).failOn).toEqual([]);
+            const args = parseArgs(["a.ssl"]);
+            expect([args.failOn, args.failOnAll]).toEqual([[], false]);
+        });
+
+        it("reads --fail-on=all as failing on any warning", () => {
+            const args = parseArgs(["--fail-on=all", "a.ssl"]);
+            expect([args.failOn, args.failOnAll, args.notices]).toEqual([[], true, []]);
         });
 
         it("refuses an unknown check and names the known ones", () => {
             expect(parseArgs(["--fail-on=no-reply,typo", "a.ssl"]).notices).toEqual([
-                { fatal: true, message: "--fail-on: unknown check 'typo'; the checks are no-reply, lost-option." },
+                {
+                    fatal: true,
+                    message:
+                        "--fail-on: unknown check 'typo'; the checks are no-reply, lost-option, or all for any warning.",
+                },
             ]);
         });
 
@@ -223,7 +233,8 @@ describe("parseArgs", () => {
             expect(parseArgs([arg, "a.ssl"]).notices).toEqual([
                 {
                     fatal: true,
-                    message: "--fail-on needs the checks to fail on, as in --fail-on=no-reply,lost-option.",
+                    message:
+                        "--fail-on needs the checks to fail on, as in --fail-on=no-reply,lost-option or --fail-on=all.",
                 },
             ]);
         });
@@ -231,6 +242,7 @@ describe("parseArgs", () => {
         it.each([
             ["--check", "-n turns the checks off, which --check needs; pass one or the other."],
             ["--fail-on=no-reply", "-n turns the checks off, which --fail-on needs; pass one or the other."],
+            ["--fail-on=all", "-n turns the checks off, which --fail-on needs; pass one or the other."],
         ])("refuses %s with -n, which turns the checks off", (arg, message) => {
             expect(parseArgs([arg, "-n", "a.ssl"]).notices).toEqual([{ fatal: true, message }]);
         });
