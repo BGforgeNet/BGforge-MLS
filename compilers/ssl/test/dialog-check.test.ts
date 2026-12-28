@@ -9,12 +9,26 @@
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
-import { beforeAll, describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 import { Language, Parser } from "web-tree-sitter";
 import { compileSource } from "../src/compile.ts";
 import type { CompilerProblem } from "../src/problems.ts";
 import { REPO_ROOT } from "@bgforge/shared/cli/test/repo-root.ts";
 import { builtArtifactsPresent } from "@bgforge/shared/cli/test/built-artifacts.ts";
+
+// Counts the analysis's runs, passing each through, so a test can tell it did not run rather than that
+// its warnings were dropped afterwards.
+const analysis = vi.hoisted(() => ({ runs: 0 }));
+vi.mock("../src/dialog-check.ts", async (importOriginal) => {
+    const actual = await importOriginal<typeof import("../src/dialog-check.ts")>();
+    return {
+        ...actual,
+        checkDialogReplies: (...args: Parameters<typeof actual.checkDialogReplies>) => {
+            analysis.runs++;
+            return actual.checkDialogReplies(...args);
+        },
+    };
+});
 
 const WASM_DIR = path.join(REPO_ROOT, "server/out");
 const wasmPresent = builtArtifactsPresent([path.join(WASM_DIR, "tree-sitter-ssl.wasm")], "pnpm build:grammar");
@@ -189,11 +203,80 @@ describe.skipIf(!wasmPresent)("dialog reply check", () => {
         const dir = fs.mkdtempSync(path.join(os.tmpdir(), "ssl-dlg-"));
         try {
             const text = script("   giq_option(4, 0, 1, Node999, 50);\n");
-            const result = compileSource(parser, text, path.join(dir, "main.ssl"), { noWarnings: true });
-            expect(result.warnings).toEqual([]);
+            const entry = path.join(dir, "main.ssl");
+            analysis.runs = 0;
+            compileSource(parser, text, entry, { noWarnings: true });
+            expect(analysis.runs).toBe(0);
+            compileSource(parser, text, entry);
+            expect(analysis.runs).toBe(1);
         } finally {
             fs.rmSync(dir, { recursive: true, force: true });
         }
+    });
+
+    it("finds an option added with gsay_option", () => {
+        expect(findings("   gsay_option(0, 1, Node999, 50);\n")).toEqual([[0, "no-reply"]]);
+    });
+
+    it("takes gsay_message as clearing the reply", () => {
+        const body = "   gsay_reply(0, 1);\n   gsay_message(0, 2, 50);\n   giq_option(4, 0, 3, Node999, 50);\n";
+        expect(findings(body)).toEqual([[2, "no-reply"]]);
+    });
+
+    it("follows a return out of one path and checks the rest", () => {
+        const body =
+            "   if (local_var(0) == 1) then begin\n" +
+            "      gsay_reply(0, 1);\n" +
+            "      giq_option(4, 0, 2, Node999, 50);\n" +
+            "      return;\n" +
+            "   end\n" +
+            "   giq_option(4, 0, 3, Node999, 50);\n";
+        expect(findings(body)).toEqual([[5, "no-reply"]]);
+    });
+
+    it("counts a reply set by a procedure called inside an expression", () => {
+        const text =
+            "procedure start;\nprocedure talk_p_proc;\nprocedure Node001;\nprocedure Greet;\nprocedure Node999;\n" +
+            "procedure talk_p_proc begin\n   gsay_start;\n   call Node001;\n   gsay_end;\nend\n" +
+            "procedure Greet begin\n   gsay_reply(0, 100);\n   return 1;\nend\n" +
+            "procedure Node001 begin\n   variable x;\n   x := Greet;\n   giq_option(4, 0, 101, Node999, 50);\nend\n" +
+            "procedure Node999 begin\nend\nprocedure start begin\nend\n";
+        expect(warnings(text)).toEqual([]);
+    });
+
+    it("settles through mutual recursion", () => {
+        const text =
+            "procedure start;\nprocedure talk_p_proc;\nprocedure Node001;\nprocedure Node002;\nprocedure Node999;\n" +
+            "procedure talk_p_proc begin\n   gsay_start;\n   call Node001;\n   gsay_end;\nend\n" +
+            "procedure Node001 begin\n   if (local_var(0)) then call Node002;\n   giq_option(4, 0, 1, Node999, 50);\nend\n" +
+            "procedure Node002 begin\n   gsay_reply(0, 2);\n   if (local_var(1)) then call Node001;\nend\n" +
+            "procedure Node999 begin\nend\nprocedure start begin\nend\n";
+        expect(warnings(text).map((w) => [w.line, w.message.endsWith("[no-reply]")])).toEqual([[13, true]]);
+    });
+
+    it("carries the missing reply down a long call chain", () => {
+        // Declared against call order, so the state moves one procedure per round.
+        const depth = 150;
+        const names = Array.from({ length: depth }, (_, i) => `P${i}`);
+        const bodies = names
+            .map((name, i) =>
+                i === depth - 1
+                    ? `procedure ${name} begin\n   giq_option(4, 0, 1, Node999, 50);\nend\n`
+                    : `procedure ${name} begin\n   call P${i + 1};\nend\n`,
+            )
+            .toReversed()
+            .join("");
+        const text =
+            `procedure start;\nprocedure talk_p_proc;\nprocedure Node999;\n${names.map((n) => `procedure ${n};\n`).join("")}` +
+            bodies +
+            "procedure talk_p_proc begin\n   gsay_start;\n   call P0;\n   gsay_end;\nend\n" +
+            "procedure Node999 begin\nend\nprocedure start begin\nend\n";
+        expect(warnings(text).map((w) => w.message.endsWith("[no-reply]"))).toEqual([true]);
+    });
+
+    it("reports at the source line past a backslash-continued #define and with CRLF line ends", () => {
+        const text = `#define M 4, \\\n 0\n${script("   giq_option(M, 1, Node999, 50);\n")}`.replaceAll("\n", "\r\n");
+        expect(warnings(text).map((w) => w.line)).toEqual([NODE_FIRST_LINE + 2]);
     });
 
     describe("bgforge-ignore", () => {
@@ -210,6 +293,19 @@ describe.skipIf(!wasmPresent)("dialog reply check", () => {
 
         it("silences the next line when it stands alone", () => {
             expect(report(`   // bgforge-ignore no-reply reply set by the caller\n${OPTION}\n`)).toEqual([]);
+        });
+
+        it("applies a block comment before code to that line", () => {
+            expect(report(`   /* bgforge-ignore no-reply reason */ ${OPTION.trim()}\n`)).toEqual([]);
+        });
+
+        it("applies a block comment spanning lines to the line after it ends", () => {
+            expect(report(`   /* bgforge-ignore no-reply\n      reply set by the caller */\n${OPTION}\n`)).toEqual([]);
+        });
+
+        it("is not read from inside a string", () => {
+            const body = `   display_msg("// bgforge-ignore no-reply reason");\n${OPTION}\n`;
+            expect(report(body).map(([line, m]) => [line, m.endsWith("[no-reply]")])).toEqual([[1, true]]);
         });
 
         it("takes the reason after an optional --, and a block comment", () => {
@@ -295,6 +391,13 @@ describe.skipIf(!wasmPresent)("dialog reply check", () => {
             expect(warnings(text, { "shared.h": header })).toContainEqual(
                 expect.objectContaining({ file: "shared.h", line: 2, message: "bgforge-ignore: unknown check 'nope'" }),
             );
+        });
+
+        it("reports a header's malformed directive once when the header is read twice", () => {
+            const text = '#include "defs.h"\n#include "defs.h"\nprocedure start;\nprocedure start begin\nend\n';
+            expect(warnings(text, { "defs.h": "// bgforge-ignore nope reason\n#define X 1\n" })).toEqual([
+                { file: "defs.h", line: 1, column: 1, message: "bgforge-ignore: unknown check 'nope'" },
+            ]);
         });
 
         it("ignores a directive in a branch the preprocessor skips", () => {

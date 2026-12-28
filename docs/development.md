@@ -46,6 +46,7 @@ failure - the same phase CI's test step opens with.
 | `pnpm exec oxfmt <files>`                      | Format changed files (`--check` to verify only)                              |
 | `pnpm lsp-probe <request> <file> <line> <col>` | Ask the built server one LSP request                                         |
 | `pnpm ssl-diff <file.ssl>`                     | Compare one SSL construct against the reference compiler                     |
+| `pnpm ssl-checks <dir\|file>`                  | List the SSL compiler's named-check findings across scripts                  |
 | `pnpm anim-probe <gameDir> <query> <arg>...`   | Ask an Infinity Engine install about an animation                            |
 | `pnpm dev:web`                                 | Run the whole extension in code-server ([dev-web.md](../scripts/dev-web.md)) |
 | `pnpm test:harness`                            | Mount the real webview bundles in headless Chromium                          |

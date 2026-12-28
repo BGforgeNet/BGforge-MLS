@@ -599,6 +599,13 @@ describe("line origins", () => {
         expect(result.origins[1]).toEqual({ file: at("main.ssl"), line: 3 });
         expect(result.origins[2]).toEqual({ file: at("main.ssl"), line: 4 });
     });
+
+    it("keeps later lines at their own number past a line spliced with a backslash", () => {
+        const { result, path: at } = preprocessed({ "main.ssl": "#define M a \\\n b\nx := M;\ny := 2;\n" });
+        const line = (code: string) => result.origins[result.text.split("\n").findIndex((l) => l.includes(code))];
+        expect(line("x :=")).toEqual({ file: at("main.ssl"), line: 3 });
+        expect(line("y :=")).toEqual({ file: at("main.ssl"), line: 4 });
+    });
 });
 
 describe("directive and #define line shapes", () => {

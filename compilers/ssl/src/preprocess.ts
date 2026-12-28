@@ -83,8 +83,12 @@ export interface IgnoreComment {
     column: number;
     /** The comment's text without its delimiters. */
     body: string;
-    /** Whether code shares the comment's line, which decides the line it applies to. */
-    trailing: boolean;
+    /** 1-based line of the comment's end, past `line` for a block comment spanning lines. */
+    lastLine: number;
+    /** Code before the comment on its first line. */
+    codeBefore: boolean;
+    /** Code after the comment on its last line. */
+    codeAfter: boolean;
 }
 
 export class PreprocessError extends Error {
@@ -410,12 +414,29 @@ class Expander {
 // Translation phases 2 and 3
 // ---------------------------------------------------------------------------
 
-function spliceLines(src: string): string {
-    return src.replaceAll(/\\\r?\n/g, "");
+/**
+ * Joins each line ending in a backslash to the next, and says how many physical lines each logical line
+ * absorbed, so the caller can give them back as blank lines and keep every later line at its own number.
+ */
+function spliceLines(src: string): { text: string; joined: readonly number[] } {
+    const joined: number[] = [];
+    if (!SPLICE.test(src)) return { text: src, joined };
+    let logical = 0;
+    const text = src.replaceAll(/\\\r?\n|\n/g, (m) => {
+        if (m === "\n") {
+            logical++;
+            return m;
+        }
+        joined[logical] = (joined[logical] ?? 0) + 1;
+        return "";
+    });
+    return { text, joined };
 }
 
+const SPLICE = /\\\r?\n/;
+
 /** Replace each comment with one space, string-aware. Newlines inside block comments are preserved. */
-function stripComments(src: string, onComment?: (start: number, body: string) => void): string {
+function stripComments(src: string, onComment?: (start: number, body: string, end: number) => void): string {
     const n = src.length;
     let out = "";
     let run = 0;
@@ -446,7 +467,7 @@ function stripComments(src: string, onComment?: (start: number, body: string) =>
                     j++;
                 }
                 out += newlines === 0 ? " " : ` ${"\n".repeat(newlines)}`;
-                onComment?.(i, src.slice(i + 2, j));
+                onComment?.(i, src.slice(i + 2, j), j + 2);
                 i = j + 2;
                 run = i;
                 continue;
@@ -455,7 +476,7 @@ function stripComments(src: string, onComment?: (start: number, body: string) =>
                 out += src.slice(run, i);
                 let j = i + 2;
                 while (j < n && src.codePointAt(j) !== 10) j++;
-                onComment?.(i, src.slice(i + 2, j).replace(/\r$/, ""));
+                onComment?.(i, src.slice(i + 2, j).replace(/\r$/, ""), j);
                 i = j;
                 run = i;
                 continue;
@@ -756,7 +777,7 @@ interface PreparedLine {
     /** Present exactly when `directive` is `"define"`. */
     define?: ParsedDefine;
     /** `bgforge-ignore` comments starting on this line; their `file` and `line` are filled in when it is read. */
-    ignores?: ReadonlyArray<Omit<IgnoreComment, "file" | "line">>;
+    ignores?: ReadonlyArray<Omit<IgnoreComment, "file" | "line" | "lastLine"> & { span: number }>;
 }
 
 /**
@@ -793,26 +814,42 @@ function preparedLines(file: string): readonly PreparedLine[] {
 
 /** Translation phases 2 and 3, then the classification the directive walk would otherwise redo. */
 function prepare(text: string): readonly PreparedLine[] {
-    const spliced = spliceLines(text);
-    const found: Array<{ start: number; body: string }> = [];
+    const { text: spliced, joined } = spliceLines(text);
+    const found: Array<{ start: number; body: string; end: number }> = [];
     // The substring test keeps the collector off the hot path: almost no file carries a directive.
     const onComment = spliced.includes(IGNORE_PREFIX)
-        ? (start: number, body: string) => {
-              if (IGNORE_COMMENT.test(body)) found.push({ start, body });
+        ? (start: number, body: string, end: number) => {
+              if (IGNORE_COMMENT.test(body)) found.push({ start, body, end });
           }
         : undefined;
     const lines = stripComments(spliced, onComment)
         .split(/\r?\n/)
         .map((line) => classify(line));
-    for (const { start, body } of found) {
+    // Line `i` of `lines` sits this many physical lines down, once the joined lines are given back below.
+    const physical = (i: number): number => i + joined.slice(0, i).reduce((sum, n) => sum + (n ?? 0), 0);
+    for (const { start, body, end } of found) {
         const lineStart = spliced.lastIndexOf("\n", start - 1) + 1;
-        const index = countNewlines(spliced, lineStart);
-        const line = lines[index];
+        const first = countNewlines(spliced, lineStart);
+        const last = first + countNewlines(body, body.length);
+        const line = lines[first];
         if (line === undefined) continue;
-        const ignore = { column: start - lineStart + 1, body, trailing: line.text.trim() !== "" };
-        lines[index] = { ...line, ignores: [...(line.ignores ?? []), ignore] };
+        const ignore = {
+            column: start - lineStart + 1,
+            body,
+            span: physical(last) - physical(first),
+            codeBefore: spliced.slice(lineStart, start).trim() !== "",
+            codeAfter: (lines[last]?.text ?? "").trim() !== "" && (first !== last || hasCodeAfter(spliced, end)),
+        };
+        lines[first] = { ...line, ignores: [...(line.ignores ?? []), ignore] };
     }
-    return lines;
+    if (joined.length === 0) return lines;
+    return lines.flatMap((line, i) => [line, ...Array.from({ length: joined[i] ?? 0 }, () => ({ text: "" }))]);
+}
+
+/** Whether code follows `end` on its line - another comment is not code. */
+function hasCodeAfter(text: string, end: number): boolean {
+    const eol = text.indexOf("\n", end);
+    return stripComments(text.slice(end, eol === -1 ? text.length : eol)).trim() !== "";
 }
 
 /** A comment that is a directive: `bgforge-ignore` first, then a space or nothing. */
@@ -830,7 +867,10 @@ function collectIgnores(state: State, lines: readonly PreparedLine[], from: numb
         for (const ignore of lines[n]?.ignores ?? []) {
             // A header without a guard is read again by every include; its directives are the same ones.
             const seen = state.ignores.some((o) => o.file === file && o.line === n + 1 && o.column === ignore.column);
-            if (!seen) state.ignores.push({ ...ignore, file, line: n + 1 });
+            if (!seen) {
+                const { span, ...rest } = ignore;
+                state.ignores.push({ ...rest, file, line: n + 1, lastLine: n + 1 + span });
+            }
         }
     }
 }

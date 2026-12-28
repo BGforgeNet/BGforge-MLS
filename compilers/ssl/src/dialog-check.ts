@@ -62,33 +62,6 @@ function procedures(program: Program): ProcedureDecl[] {
     return program.declarations.flatMap((d) => (d.kind === "procedure" ? [d.procedure] : []));
 }
 
-/** Engine calls inside an expression, in evaluation order. */
-function engineCalls(expr: Expr, out: EngineCallNode[]): void {
-    switch (expr.kind) {
-        case "libCall":
-            for (const a of expr.args) engineCalls(a, out);
-            out.push(expr);
-            break;
-        case "call":
-            for (const a of expr.args) engineCalls(a, out);
-            break;
-        case "unary":
-            engineCalls(expr.operand, out);
-            break;
-        case "binary":
-            engineCalls(expr.left, out);
-            engineCalls(expr.right, out);
-            break;
-        case "ternary":
-            engineCalls(expr.cond, out);
-            engineCalls(expr.whenTrue, out);
-            engineCalls(expr.whenFalse, out);
-            break;
-        default:
-            break;
-    }
-}
-
 interface Walk {
     onCall?: (target: number, replied: boolean) => void;
     onOptionTarget?: (target: number) => void;
@@ -101,11 +74,24 @@ interface Walk {
 function meet(a: Flow | undefined, b: Flow | undefined): Flow | undefined {
     if (a === undefined) return b;
     if (b === undefined) return a;
+    return join(a, b);
+}
+
+function join(a: Flow, b: Flow): Flow {
     return {
         replied: a.replied && b.replied,
-        pending: [...a.pending, ...b.pending.filter((o) => !a.pending.includes(o))],
+        pending: union(a.pending, b.pending),
         reported: (a.replied || a.reported) && (b.replied || b.reported),
     };
+}
+
+// Linear rather than an `includes` per element: a script adding thousands of options in one procedure
+// would otherwise spend seconds here per compile, and the language server compiles on every edit.
+function union(a: readonly EngineCallNode[], b: readonly EngineCallNode[]): readonly EngineCallNode[] {
+    if (a === b || b.length === 0) return a;
+    if (a.length === 0) return b;
+    const seen = new Set(a);
+    return [...a, ...b.filter((o) => !seen.has(o))];
 }
 
 const REPLIED: Flow = { replied: true, pending: [], reported: false };
@@ -143,10 +129,40 @@ function walkBody(proc: ProcedureDecl, entry: boolean, walk: Walk): boolean | un
         }
     };
 
+    // A procedure called by index: the callee's replies count for the caller.
+    const callProcedure = (target: number, flow: Flow): Flow => {
+        walk.onCall?.(target, flow.replied);
+        // A callee that sets a reply on every path discards the caller's pending options.
+        if (walk.exitOf(target, false)) {
+            reply(flow);
+            return REPLIED;
+        }
+        return { ...flow, replied: walk.exitOf(target, flow.replied) };
+    };
+
+    // Arguments before the call they feed, as they run.
+    const args = (list: readonly Expr[], flow: Flow): Flow => list.reduce((f, a) => expr(a, f), flow);
+
     const expr = (e: Expr, flow: Flow): Flow => {
-        const calls: EngineCallNode[] = [];
-        engineCalls(e, calls);
-        return calls.reduce((f, c) => call(c, f), flow);
+        switch (e.kind) {
+            case "libCall":
+                return call(e, args(e.args, flow));
+            case "call": {
+                const f = args(e.args, flow);
+                return e.target.kind === "procRef" ? callProcedure(e.target.index, f) : f;
+            }
+            case "unary":
+                return expr(e.operand, flow);
+            case "binary":
+                return expr(e.right, expr(e.left, flow));
+            // One of the two values runs, as with an `if`.
+            case "ternary": {
+                const c = expr(e.cond, flow);
+                return join(expr(e.whenTrue, c), expr(e.whenFalse, c));
+            }
+            default:
+                return flow;
+        }
     };
 
     const sequence = (body: readonly Stmt[], flow: Flow): Flow | undefined => {
@@ -187,37 +203,26 @@ function walkBody(proc: ProcedureDecl, entry: boolean, walk: Walk): boolean | un
                 exits = meet(exits, st.value ? expr(st.value, flow) : flow);
                 return undefined;
             case "callStmt": {
-                const f = st.args.reduce((acc, a) => expr(a, acc), flow);
-                if (st.target.kind !== "procRef") return f;
-                walk.onCall?.(st.target.index, f.replied);
-                // A callee that sets a reply on every path discards the caller's pending options.
-                if (walk.exitOf(st.target.index, false)) {
-                    reply(f);
-                    return REPLIED;
-                }
-                return { ...f, replied: walk.exitOf(st.target.index, f.replied) };
+                const f = args(st.args, flow);
+                return st.target.kind === "procRef" ? callProcedure(st.target.index, f) : f;
             }
             case "libStmt":
             case "opStmt":
-                return call(
-                    st,
-                    st.args.reduce((acc, a) => expr(a, acc), flow),
-                );
+                return call(st, args(st.args, flow));
             default:
                 return flow;
         }
     };
 
-    return meet(exits, sequence(proc.body, { replied: entry, pending: [], reported: false }))?.replied;
+    // The body runs first: its `return`s are what fill `exits`.
+    const fallThrough = sequence(proc.body, { replied: entry, pending: [], reported: false });
+    return meet(exits, fallThrough)?.replied;
 }
 
 /** Engine hook procedures, which the engine starts outside any dialog. */
 function isHook(name: string): boolean {
     return /_p_proc$/i.test(name) || name.toLowerCase() === "start";
 }
-
-/** Bound on the fixpoint; each round can only lower an entry or exit state, so it settles well before this. */
-const MAX_ROUNDS = 100;
 
 export function checkDialogReplies(program: Program): DialogFinding[] {
     const procs = procedures(program);
@@ -233,8 +238,12 @@ export function checkDialogReplies(program: Program): DialogFinding[] {
     const exitOf = (target: number, replied: boolean): boolean =>
         (replied ? exitReplied[target] : exitUnreplied[target]) ?? replied;
 
-    for (let round = 0; round < MAX_ROUNDS; round++) {
-        let changed = false;
+    // Each round that changes anything lowers at least one of the three states per procedure (entry, and
+    // exit from either entry), which start optimistic and never rise, so it settles within one round per state.
+    const maxRounds = 3 * procs.length + 2;
+    for (let changed = true, round = 0; changed; round++) {
+        if (round === maxRounds) throw new Error("dialog check: the procedure states did not settle");
+        changed = false;
         const nextEntry = procs.map((p, i) => !isHook(p.name) && !optionTargets.has(i));
         for (const [i, p] of procs.entries()) {
             walkBody(p, entry[i]!, {
@@ -268,10 +277,10 @@ export function checkDialogReplies(program: Program): DialogFinding[] {
                 changed = true;
             }
         }
-        if (!changed) break;
     }
 
     const findings: DialogFinding[] = [];
+    const found = new Map<EngineCallNode, Set<CheckId>>();
     for (const [i, p] of procs.entries()) {
         // A node only options lead to that never sets a reply continues the previous one on purpose
         // ("more options" menus): the reply and its program are this script's own.
@@ -282,13 +291,14 @@ export function checkDialogReplies(program: Program): DialogFinding[] {
             exitOf,
             onFinding: (node, check) => {
                 // One node can be reached on several paths; it is one finding per check.
-                if (findings.some((f) => f.node === node && f.check === check)) return;
+                const checks = found.get(node) ?? new Set<CheckId>();
+                if (checks.has(check)) return;
+                checks.add(check);
+                found.set(node, checks);
                 findings.push({ check, procedure: p.name, node });
             },
         });
     }
     // An option a later reply clears is never shown, so that is the finding; its missing reply is moot.
-    return findings.filter(
-        (f) => f.check !== "no-reply" || !findings.some((o) => o.node === f.node && o.check === "lost-option"),
-    );
+    return findings.filter((f) => f.check !== "no-reply" || !found.get(f.node)?.has("lost-option"));
 }

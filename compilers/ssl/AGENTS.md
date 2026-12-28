@@ -12,6 +12,7 @@ end: `compilers/README.md`.
 | Do a repo's modified `.ssl` still compile to the HEAD bytes? | `pnpm ssl-equiv <repo-dir>` | seconds per file |
 | Did anything about the corpus move?                          | `pnpm ssl-verdicts`         | minutes          |
 | Did anything regress? (close-out)                            | `test/integration/` sweep   | longest          |
+| What do the named checks find across a tree?                 | `pnpm ssl-checks <dir>`     | minutes          |
 
 ```bash
 pnpm ssl-diff -e 'procedure start begin variable a[10]; end'

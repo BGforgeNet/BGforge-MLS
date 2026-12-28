@@ -4,7 +4,8 @@
  *     // bgforge-ignore <check>[,<check>...] [--] <reason>
  *
  * A comment that shares its line with code applies to that line; one on a line of its own applies to the
- * next. The line is the one the finding is reported on in source coordinates, so a finding inside a header
+ * next. A block comment spanning lines counts from its first line for code before it, and from its last
+ * line otherwise. The line is the one the finding is reported on in source coordinates, so a finding inside a header
  * is silenced in the header. The reason is required, and `--` before it is optional.
  *
  * The directive itself can be wrong, which is reported rather than ignored, since a silent directive hides
@@ -40,7 +41,7 @@ function parse(comment: IgnoreComment): Directive {
     if (reason.startsWith("--")) reason = reason.slice(2).trim();
     const directive: Directive = {
         comment,
-        target: comment.trailing ? comment.line : comment.line + 1,
+        target: comment.codeBefore ? comment.line : comment.codeAfter ? comment.lastLine : comment.lastLine + 1,
         checks: [],
         used: new Set(),
         problems: [],

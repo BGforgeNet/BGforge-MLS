@@ -69,35 +69,6 @@ depend on the schedule; output is buffered per input and printed in input order,
 exactly like a sequential one. Over the Restoration Project corpus at `-O2` this scales close to linearly
 with the cores given to it. Pass `-j1` where a build system already parallelises, or `-j<n>` to cap it.
 
-## Checks
-
-Beside the reference's warnings, the compiler runs named checks for defects a script compiles with but
-misbehaves from in game. Each warning ends in the check's name in brackets. `-n` turns them off with the rest.
-
-| Check         | Finds                                                                                                                                                                                                  |
-| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `no-reply`    | A dialog option on a path that sets no reply. The engine keeps the previous reply and runs the chosen option in that reply's script - in the first node of a conversation, possibly another critter's. |
-| `lost-option` | A dialog option added before a reply on the same path. Setting a reply clears the options added so far.                                                                                                |
-
-`no-reply` leaves alone three shapes scripts use on purpose: an `else if` chain whose every arm sets a reply
-and that has no final `else`; options after `gdialog_mod_barter`, which returns to the reply that led to it;
-and a node that only options lead to and that never sets a reply, which continues the previous one.
-
-A comment silences one check at one line:
-
-```
-NOption(263, Node049a, 004); // bgforge-ignore no-reply re-entry keeps reply 265 on purpose
-
-// bgforge-ignore no-reply,lost-option -- kept for the restored quest
-NOption(200, Node022, 004);
-```
-
-The comment applies to its own line when code shares it, and to the next line otherwise; a finding in a
-header is silenced in the header. Several checks are joined by commas without spaces. A reason is required,
-and `--` before it is optional. A directive missing its check or its reason, naming an unknown check, or - in
-the script being compiled - silencing nothing at its line is itself a warning. A header's directive is not
-called unused, since whether it silences anything depends on the script that includes the header.
-
 ### Where it differs from the reference
 
 Everything below is a deliberate difference, not a gap:
@@ -109,7 +80,7 @@ Everything below is a deliberate difference, not a gap:
 | `-p`                        | Ignored: this compiler always preprocesses. The reference runs mcpp only when asked, so without `-p` its `-m` and `-I` reach nothing and no directive is acted on at all - a `#ifdef` compiles both arms and a `#define` is discarded rather than expanded. Its lexer reads only `#line` and `#pragma sce`; every other directive line it skips.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | `-F`                        | Ignored: this compiler's preprocessor emits no `#line` directives, so there are no paths in them to lengthen. `-P` output therefore carries no line markers.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | `-q`                        | Ignored: this compiler never waits for input.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
-| Warnings                    | Three of the reference's, chosen for being about the script rather than about the compiler: an unknown escape in a string, a declaration repeated where the first one wins, and a missing `start`. Its other four are not reproduced - `Procedure X not referenced` fires on timed and conditional procedures, which the engine calls without any reference existing, and the remaining three report what its optimiser could not do. `-n` suppresses them, as it does there. The named checks under Checks are this compiler's own; the reference has none.                                                                                                                                                                                                                                                                        |
+| Warnings                    | Three of the reference's, chosen for being about the script rather than about the compiler: an unknown escape in a string, a declaration repeated where the first one wins, and a missing `start`. Its other four are not reproduced - `Procedure X not referenced` fires on timed and conditional procedures, which the engine calls without any reference existing, and the remaining three report what its optimiser could not do. `-n` suppresses them, as it does there. The named checks (see Checks below) are this compiler's own; the reference has none.                                                                                                                                                                                                                                                                  |
 | Error reporting             | Every error a phase finds is reported, so one attempt names all of them; the phases run in order and the first one with any stops the compile, since later phases would only report damage the earlier errors caused. The reference does this in its preprocessor alone - its compiler proper stops at the first error.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | Error positions             | Every error carries the line and column it happened at. The reference's code-generation errors carry none - a procedure declared and never defined is reported as `<none>:-1`, naming the procedure but nothing to navigate to. An editor turns the position into the diagnostic's location, so a missing one puts the squiggle on line 1.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | Copy then modify at `-O2`   | `a = c; a += b;` keeps the value it was given: the copy folds into `a := c + b`. The reference drops the copy at `-O2` and reads the destination rather than the source, emitting `a := a + b` - so the sum is taken from the slot the copy was supposed to fill, which nothing has written. It emits the correct sequence at `-O0` and `-O1`, where the two agree byte for byte. Parity at `-O2` is therefore unreachable for a script that does this without reproducing the fault.                                                                                                                                                                                                                                                                                                                                               |
@@ -150,6 +121,35 @@ TSSL, check the same limits.
 | String in the string table                                     | Read up to its NUL, with no limit of its own                                                                                                                                                                     | Same        | Refused past 65533 bytes, where the record's 16-bit length wraps. The engine would still read it, but anything walking the table by those lengths would not, this compiler's `-x` included                                                      |
 | String built at run time                                       | 32766 bytes; a longer one is cut short without an error                                                                                                                                                          | Same        | Not checked: the length is known only at run time                                                                                                                                                                                               |
 | Instructions per turn                                          | A script runs a fixed number of instructions before the next one gets a turn; `critical` lifts that until the procedure returns                                                                                  | 10 per turn | Not a limit on the script; a `critical` procedure that never returns hangs the game                                                                                                                                                             |
+
+## Checks
+
+Beside the reference's warnings, the compiler runs named checks for defects a script compiles with but
+misbehaves from in game. Each warning ends in the check's name in brackets. `-n` turns them off with the rest.
+
+| Check         | Finds                                                                                                                                                                                                  |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `no-reply`    | A dialog option on a path that sets no reply. The engine keeps the previous reply and runs the chosen option in that reply's script - in the first node of a conversation, possibly another critter's. |
+| `lost-option` | A dialog option added before a reply on the same path. Setting a reply clears the options added so far.                                                                                                |
+
+`no-reply` leaves alone three shapes scripts use on purpose: an `else if` chain whose every arm sets a reply
+and that has no final `else`; options after `gdialog_mod_barter`, which returns to the reply that led to it;
+and a node that only options lead to and that never sets a reply, which continues the previous one.
+
+A comment silences one check at one line:
+
+```
+NOption(263, Node049a, 004); // bgforge-ignore no-reply re-entry keeps reply 265 on purpose
+
+// bgforge-ignore no-reply,lost-option -- kept for the restored quest
+NOption(200, Node022, 004);
+```
+
+The comment applies to its own line when code shares it, and to the next line otherwise; a finding in a
+header is silenced in the header. Several checks are joined by commas without spaces. A reason is required,
+and `--` before it is optional. A directive missing its check or its reason, naming an unknown check, or - in
+the script being compiled - silencing nothing at its line is itself a warning. A header's directive is not
+called unused, since whether it silences anything depends on the script that includes the header.
 
 ## The two oracle manifests, and why they pin opposite things
 
