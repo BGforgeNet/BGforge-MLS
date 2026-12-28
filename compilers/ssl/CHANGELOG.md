@@ -2,6 +2,12 @@
 
 Notable changes to `@bgforge/ssl` (the compiler library and the `ssl` CLI).
 
+## Unreleased
+
+- Warns about a dialog option on a path that sets no reply (`no-reply`), where the engine keeps the previous
+  reply and runs the choice in that reply's script, and about an option a later reply clears (`lost-option`).
+- A `// bgforge-ignore <check> <reason>` comment silences one check at one line; see the README's Checks.
+
 ## 0.3.2
 
 - A macro whose expansion meets a neighbouring token it would join with compiles, as the reference does: under

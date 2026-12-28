@@ -30,6 +30,7 @@
 
 import * as fs from "node:fs";
 import * as path from "node:path";
+import { IGNORE_PREFIX } from "./checks";
 
 export interface Macro {
     name: string;
@@ -66,6 +67,24 @@ export interface LineOrigin {
 export interface PreprocessedSource {
     text: string;
     origins: readonly LineOrigin[];
+    /**
+     * The `bgforge-ignore` comments of every line that was read, in source coordinates. Comments are gone
+     * from `text`, so this is the only place they survive; what they mean is `ignore-directives.ts`'s.
+     */
+    ignores: readonly IgnoreComment[];
+}
+
+/** A comment starting with `bgforge-ignore`, as written. */
+export interface IgnoreComment {
+    file: string;
+    /** 1-based. */
+    line: number;
+    /** 1-based, of the comment's opening delimiter. */
+    column: number;
+    /** The comment's text without its delimiters. */
+    body: string;
+    /** Whether code shares the comment's line, which decides the line it applies to. */
+    trailing: boolean;
 }
 
 export class PreprocessError extends Error {
@@ -396,7 +415,7 @@ function spliceLines(src: string): string {
 }
 
 /** Replace each comment with one space, string-aware. Newlines inside block comments are preserved. */
-function stripComments(src: string): string {
+function stripComments(src: string, onComment?: (start: number, body: string) => void): string {
     const n = src.length;
     let out = "";
     let run = 0;
@@ -427,6 +446,7 @@ function stripComments(src: string): string {
                     j++;
                 }
                 out += newlines === 0 ? " " : ` ${"\n".repeat(newlines)}`;
+                onComment?.(i, src.slice(i + 2, j));
                 i = j + 2;
                 run = i;
                 continue;
@@ -435,6 +455,7 @@ function stripComments(src: string): string {
                 out += src.slice(run, i);
                 let j = i + 2;
                 while (j < n && src.codePointAt(j) !== 10) j++;
+                onComment?.(i, src.slice(i + 2, j).replace(/\r$/, ""));
                 i = j;
                 run = i;
                 continue;
@@ -595,6 +616,7 @@ interface State {
     options: PreprocessOptions;
     depth: number;
     errors: PreprocessError[];
+    ignores: IgnoreComment[];
 }
 
 /**
@@ -733,6 +755,8 @@ interface PreparedLine {
     rest?: string;
     /** Present exactly when `directive` is `"define"`. */
     define?: ParsedDefine;
+    /** `bgforge-ignore` comments starting on this line; their `file` and `line` are filled in when it is read. */
+    ignores?: ReadonlyArray<Omit<IgnoreComment, "file" | "line">>;
 }
 
 /**
@@ -769,9 +793,46 @@ function preparedLines(file: string): readonly PreparedLine[] {
 
 /** Translation phases 2 and 3, then the classification the directive walk would otherwise redo. */
 function prepare(text: string): readonly PreparedLine[] {
-    return stripComments(spliceLines(text))
+    const spliced = spliceLines(text);
+    const found: Array<{ start: number; body: string }> = [];
+    // The substring test keeps the collector off the hot path: almost no file carries a directive.
+    const onComment = spliced.includes(IGNORE_PREFIX)
+        ? (start: number, body: string) => {
+              if (IGNORE_COMMENT.test(body)) found.push({ start, body });
+          }
+        : undefined;
+    const lines = stripComments(spliced, onComment)
         .split(/\r?\n/)
         .map((line) => classify(line));
+    for (const { start, body } of found) {
+        const lineStart = spliced.lastIndexOf("\n", start - 1) + 1;
+        const index = countNewlines(spliced, lineStart);
+        const line = lines[index];
+        if (line === undefined) continue;
+        const ignore = { column: start - lineStart + 1, body, trailing: line.text.trim() !== "" };
+        lines[index] = { ...line, ignores: [...(line.ignores ?? []), ignore] };
+    }
+    return lines;
+}
+
+/** A comment that is a directive: `bgforge-ignore` first, then a space or nothing. */
+const IGNORE_COMMENT = new RegExp(`^\\s*${IGNORE_PREFIX}(?:\\s|$)`);
+
+function countNewlines(text: string, end: number): number {
+    let count = 0;
+    for (let i = text.indexOf("\n"); i !== -1 && i < end; i = text.indexOf("\n", i + 1)) count++;
+    return count;
+}
+
+/** Records the directives of lines `from`..`to` of `file`, which were just read in an emitting branch. */
+function collectIgnores(state: State, lines: readonly PreparedLine[], from: number, to: number, file: string): void {
+    for (let n = from; n <= to; n++) {
+        for (const ignore of lines[n]?.ignores ?? []) {
+            // A header without a guard is read again by every include; its directives are the same ones.
+            const seen = state.ignores.some((o) => o.file === file && o.line === n + 1 && o.column === ignore.column);
+            if (!seen) state.ignores.push({ ...ignore, file, line: n + 1 });
+        }
+    }
 }
 
 function classify(text: string): PreparedLine {
@@ -798,9 +859,14 @@ function processSource(input: string | readonly PreparedLine[], file: string, st
     for (let n = 0; n < lines.length; n++) {
         const line = lines[n];
         if (line === undefined || line.directive === undefined) {
-            if (emitting()) n = expandFrom(state, lines, n, file);
+            if (emitting()) {
+                const last = expandFrom(state, lines, n, file);
+                collectIgnores(state, lines, n, last, file);
+                n = last;
+            }
             continue;
         }
+        if (emitting()) collectIgnores(state, lines, n, n, file);
         const name = line.directive;
         const rest = line.rest ?? "";
 
@@ -987,9 +1053,10 @@ function runPreprocessor(options: PreprocessOptions, walk: (state: State) => voi
         options,
         depth: 0,
         errors: [],
+        ignores: [],
     };
     walk(state);
     const first = state.errors[0];
     if (first) throw new PreprocessError(first.detail, first.file, first.line, state.errors);
-    return { text: state.out.join("\n"), origins: state.origins };
+    return { text: state.out.join("\n"), origins: state.origins, ignores: state.ignores };
 }

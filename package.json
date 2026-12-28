@@ -99,6 +99,7 @@
         "ssl": "node compilers/ssl/out/cli.js",
         "tssl": "node compilers/tssl/out/cli.js",
         "ssl-diff": "tsx compilers/ssl/scripts/ssl-diff.mts",
+        "ssl-checks": "tsx compilers/ssl/scripts/ssl-checks.mts",
         "ssl-equiv": "tsx compilers/ssl/scripts/ssl-equiv.mts",
         "ssl-oracles": "tsx compilers/ssl/scripts/ssl-oracles.mts",
         "ssl-verdicts": "tsx compilers/ssl/scripts/ssl-verdicts.mts",

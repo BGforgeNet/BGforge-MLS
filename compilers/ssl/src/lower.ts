@@ -24,6 +24,8 @@ import {
     type SwitchForm,
     type VarExpr,
 } from "./desugar";
+import { checkMessage, type CheckId } from "./checks";
+import { checkDialogReplies, isDialogOption } from "./dialog-check";
 import { engineFunction, type EngineFunction } from "./int/engine-functions";
 import { numberLiteral } from "./int/limits";
 import { Op } from "./int/opcodes";
@@ -97,7 +99,7 @@ export interface LowerOptions {
      * Lowering itself never sets `file`; the field exists so the file layer can restate a warning found
      * in an included header against the header, through the same sink.
      */
-    onWarning?: (warning: { file?: string; line: number; column: number; message: string }) => void;
+    onWarning?: (warning: { file?: string; line: number; column: number; message: string; check?: CheckId }) => void;
 }
 
 const BINARY_OPS = new Set<string>([
@@ -240,12 +242,15 @@ class Lowering {
      * Deliberately not deduplicated the way `report` is: a repeated warning is a repeated occurrence with
      * its own position, and one line per occurrence is what makes it navigable.
      */
-    private warn(detail: string, at: SyntaxNode | { line: number; column: number }): void {
+    private warn(detail: string, at: SyntaxNode | { line: number; column: number }, check?: CheckId): void {
         if (!this.onWarning) return;
         const position =
             "startPosition" in at ? { line: at.startPosition.row + 1, column: at.startPosition.column + 1 } : at;
-        this.onWarning({ ...position, message: detail });
+        this.onWarning({ ...position, message: detail, ...(check === undefined ? {} : { check }) });
     }
+
+    /** Where each dialog option call was written, for the findings of the dialog check; filled only for a listener. */
+    private readonly optionSites = new Map<Stmt | Expr, SyntaxNode>();
 
     /**
      * User errors found so far. A site that reports through here returns a stand-in and lets the walk
@@ -289,7 +294,7 @@ class Lowering {
                 column: 1,
             });
         }
-        return {
+        const program: Program = {
             declarations: this.declarations,
             // The sink is passed on only when there is one, so the escape scan is skipped rather than run
             // and discarded - which is what makes `-n` cheaper and not merely quieter.
@@ -300,6 +305,14 @@ class Lowering {
             ...(hasShortCircuitPragma(root) ? { shortCircuit: true } : {}),
             ...(this.undefinedProcedures.length > 0 ? { undefinedProcedures: this.undefinedProcedures } : {}),
         };
+        // Runs on the program as lowered, before the optimiser can drop or merge the calls it reasons about.
+        if (this.onWarning) {
+            for (const finding of checkDialogReplies(program)) {
+                const site = this.optionSites.get(finding.node);
+                this.warn(checkMessage(finding.check), site ?? { line: 1, column: 1 }, finding.check);
+            }
+        }
+        return program;
     }
 
     /**
@@ -1163,8 +1176,10 @@ class Lowering {
                 if (engine) {
                     const args = this.argumentsOf(node, scope, engine.procArgs);
                     this.checkEngineArity(callee.text, engine, args, node);
-                    const statement: Stmt = { kind: "libStmt", opcode: engine.opcode, args };
-                    return engine.popsResult ? { ...statement, popsResult: true } : statement;
+                    const base: Stmt = { kind: "libStmt", opcode: engine.opcode, args };
+                    const statement: Stmt = engine.popsResult ? { ...base, popsResult: true } : base;
+                    if (this.onWarning && isDialogOption(engine.opcode)) this.optionSites.set(statement, node);
+                    return statement;
                 }
             }
             // Only an ENGINE function may be called as a bare statement. A procedure needs `call`, which

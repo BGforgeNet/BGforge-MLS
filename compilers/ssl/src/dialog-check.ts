@@ -5,25 +5,36 @@
  * (fallout2-ce `gameDialogSetMessageReply`, `_gdProcessChoice`). A node that adds options without
  * setting a reply leaves the previous reply in place: within one conversation that shows stale text,
  * and in the first node of a conversation it is the previous conversation's reply, whose program may
- * belong to another critter - choosing an option then runs a procedure index in the wrong script.
- * Setting a reply also clears the option list, so an option added before the reply on the same path
- * is discarded.
+ * belong to another critter - choosing an option then runs a procedure index in the wrong script
+ * (`no-reply`). Setting a reply also clears the option list, so an option added before the reply on
+ * the same path is discarded (`lost-option`).
  *
  * The check runs on the lowered program, so macros are expanded and only the engine calls remain:
  * `gsay_reply` sets a reply, `giq_option` and `gsay_option` add options, `gsay_message` shows a reply
  * of its own and clears it afterwards. It is a must-analysis over each procedure's paths, with a
  * procedure's entry state the meet of every site that reaches it: a `call` passes the caller's state,
  * an option target and a hook procedure start without a reply.
+ *
+ * Three shapes real scripts use on purpose are not findings, each measured against the Restoration
+ * Project and Unofficial Patch trees, where together they remove nine in ten raw findings:
+ * - an `else if` chain whose every arm sets a reply is taken as exhaustive - scripts chain on a value whose
+ *   domain they know (`From_Node`, a drink type) and write no final `else`;
+ * - `gdialog_mod_barter` returns to the dialog under the reply that led to it, in this same script;
+ * - a node only options lead to, which never sets a reply, continues the previous one ("more options").
  */
 
+import type { CheckId } from "./checks";
 import { EngineOp } from "./int/opcodes-engine";
 import type { Expr, Program, ProcedureDecl, Stmt } from "./int/ir";
 
-type OptionCall = "giq_option" | "gsay_option";
+/** The IR node of an engine call: a statement, or a call inside an expression. */
+export type EngineCallNode = Extract<Stmt, { kind: "libStmt" | "opStmt" }> | Extract<Expr, { kind: "libCall" }>;
 
-interface AddedOption {
-    call: OptionCall;
-    args: Expr[];
+export interface DialogFinding {
+    check: CheckId;
+    procedure: string;
+    /** The call that adds the option, which the caller maps to a source position. */
+    node: EngineCallNode;
 }
 
 /** What holds on the paths that reach a point. */
@@ -31,47 +42,43 @@ interface Flow {
     /** A reply is set on every path. */
     replied: boolean;
     /** Options added since the last reply on some path; a reply that follows discards them. */
-    pending: readonly AddedOption[];
-    /** Every path already reported an option without a reply; later options on it would repeat that. */
+    pending: readonly EngineCallNode[];
+    /** Each path has a reply or already reported its lack, so a later option would repeat the finding. */
     reported: boolean;
 }
 
-export interface DialogFinding {
-    procedure: string;
-    /** The engine call that adds the option. */
-    call: OptionCall;
-    /** The option's message number when it is a constant. */
-    messageId?: number;
-    /** `no-reply`: no reply set on some path; `before-reply`: a later reply on the path discards it. */
-    kind: "no-reply" | "before-reply";
-}
-
-const OPTION_CALLS: ReadonlyMap<number, { name: OptionCall; messageArg: number; procArg: number }> = new Map([
-    [EngineOp.GIQ_OPTION, { name: "giq_option", messageArg: 2, procArg: 3 }],
-    [EngineOp.GSAY_OPTION, { name: "gsay_option", messageArg: 1, procArg: 2 }],
+/** Argument index of the target procedure, per option opcode. */
+const OPTION_TARGET_ARG: ReadonlyMap<number, number> = new Map([
+    [EngineOp.GIQ_OPTION, 3],
+    [EngineOp.GSAY_OPTION, 2],
 ]);
+
+/** Whether an engine opcode adds a dialog option - the calls a finding can name. */
+export function isDialogOption(opcode: number): boolean {
+    return OPTION_TARGET_ARG.has(opcode);
+}
 
 function procedures(program: Program): ProcedureDecl[] {
     return program.declarations.flatMap((d) => (d.kind === "procedure" ? [d.procedure] : []));
 }
 
-/** Calls that run in statement position or inside an expression, in evaluation order. */
-function engineCalls(expr: Expr, out: Array<{ opcode: number; args: Expr[] }>): void {
+/** Engine calls inside an expression, in evaluation order. */
+function engineCalls(expr: Expr, out: EngineCallNode[]): void {
     switch (expr.kind) {
         case "libCall":
             for (const a of expr.args) engineCalls(a, out);
-            out.push({ opcode: expr.opcode, args: expr.args });
-            return;
+            out.push(expr);
+            break;
         case "call":
             for (const a of expr.args) engineCalls(a, out);
-            return;
+            break;
         case "unary":
             engineCalls(expr.operand, out);
-            return;
+            break;
         case "binary":
             engineCalls(expr.left, out);
             engineCalls(expr.right, out);
-            return;
+            break;
         case "ternary":
             engineCalls(expr.cond, out);
             engineCalls(expr.whenTrue, out);
@@ -87,7 +94,7 @@ interface Walk {
     onOptionTarget?: (target: number) => void;
     /** Whether a reply is set on every path out of a called procedure, for its entry state. */
     exitOf: (target: number, replied: boolean) => boolean;
-    onFinding?: (option: AddedOption, kind: DialogFinding["kind"]) => void;
+    onFinding?: (node: EngineCallNode, check: CheckId) => void;
     onReply?: () => void;
 }
 
@@ -97,49 +104,49 @@ function meet(a: Flow | undefined, b: Flow | undefined): Flow | undefined {
     return {
         replied: a.replied && b.replied,
         pending: [...a.pending, ...b.pending.filter((o) => !a.pending.includes(o))],
-        // Holds where each path either has a reply or already reported its lack.
         reported: (a.replied || a.reported) && (b.replied || b.reported),
     };
 }
 
-/** Path-sensitive pass over one procedure. Returns whether every exit has a reply, undefined when none exits. */
-function walkBody(proc: ProcedureDecl, entry: boolean, walk: Walk, options: CheckOptions): boolean | undefined {
+const REPLIED: Flow = { replied: true, pending: [], reported: false };
+
+/** Path-sensitive pass over one procedure. Returns whether every exit has a reply; undefined when none exits. */
+function walkBody(proc: ProcedureDecl, entry: boolean, walk: Walk): boolean | undefined {
     let exits: Flow | undefined;
 
     const reply = (flow: Flow): void => {
         walk.onReply?.();
-        for (const o of flow.pending) walk.onFinding?.(o, "before-reply");
+        for (const o of flow.pending) walk.onFinding?.(o, "lost-option");
     };
 
-    const opcode = (op: number, args: Expr[], flow: Flow): Flow => {
-        const spec = OPTION_CALLS.get(op);
-        if (spec) {
-            const target = args[spec.procArg];
+    const call = (node: EngineCallNode, flow: Flow): Flow => {
+        const targetArg = OPTION_TARGET_ARG.get(node.opcode);
+        if (targetArg !== undefined) {
+            const target = node.args[targetArg];
             if (target?.kind === "procRef") walk.onOptionTarget?.(target.index);
-            const option = { call: spec.name, args };
-            if (!flow.replied && !flow.reported) walk.onFinding?.(option, "no-reply");
-            return { replied: flow.replied, pending: [...flow.pending, option], reported: !flow.replied };
+            if (!flow.replied && !flow.reported) walk.onFinding?.(node, "no-reply");
+            return { replied: flow.replied, pending: [...flow.pending, node], reported: !flow.replied };
         }
-        // The barter screen returns to the dialog under the reply that led to it, in this same script.
-        if (op === EngineOp.GDIALOG_MOD_BARTER) return { ...flow, replied: true, reported: false };
-        if (op === EngineOp.GSAY_REPLY) {
-            reply(flow);
-            return { replied: true, pending: [], reported: false };
+        switch (node.opcode) {
+            // The barter screen returns to the dialog under the reply that led to it, in this same script.
+            case EngineOp.GDIALOG_MOD_BARTER:
+                return { ...flow, replied: true, reported: false };
+            case EngineOp.GSAY_REPLY:
+                reply(flow);
+                return REPLIED;
+            // Shows its own reply at once and clears it afterwards (fallout2-ce `_gdialogSayMessage`).
+            case EngineOp.GSAY_MESSAGE:
+                reply(flow);
+                return { replied: false, pending: [], reported: false };
+            default:
+                return flow;
         }
-        // Shows its own reply at once and clears it afterwards (fallout2-ce `_gdialogSayMessage`).
-        if (op === EngineOp.GSAY_MESSAGE) {
-            reply(flow);
-            return { replied: false, pending: [], reported: false };
-        }
-        return flow;
     };
 
     const expr = (e: Expr, flow: Flow): Flow => {
-        const calls: Array<{ opcode: number; args: Expr[] }> = [];
+        const calls: EngineCallNode[] = [];
         engineCalls(e, calls);
-        let f = flow;
-        for (const c of calls) f = opcode(c.opcode, c.args, f);
-        return f;
+        return calls.reduce((f, c) => call(c, f), flow);
     };
 
     const sequence = (body: readonly Stmt[], flow: Flow): Flow | undefined => {
@@ -151,14 +158,13 @@ function walkBody(proc: ProcedureDecl, entry: boolean, walk: Walk, options: Chec
         return f;
     };
 
-    // An `else if` chain whose every arm sets a reply is taken as covering every case when `exhaustiveChains`
-    // is set: scripts chain on a value whose domain they know (`From_Node`, a drink type) and add no `else`.
+    // An `else if` chain whose every arm sets a reply covers every case (see the module comment).
     const ifStmt = (st: Extract<Stmt, { kind: "if" }>, flow: Flow, inChain: boolean): Flow | undefined => {
         const c = expr(st.cond, flow);
         const a = stmt(st.thenBranch, c);
         if (st.elseBranch?.kind === "if") return meet(a, ifStmt(st.elseBranch, c, true));
         if (st.elseBranch) return meet(a, stmt(st.elseBranch, c));
-        if (inChain && options.exhaustiveChains && a?.replied) return meet(a, { ...c, replied: true });
+        if (inChain && a?.replied) return meet(a, { ...c, replied: true });
         return meet(a, c);
     };
 
@@ -181,23 +187,22 @@ function walkBody(proc: ProcedureDecl, entry: boolean, walk: Walk, options: Chec
                 exits = meet(exits, st.value ? expr(st.value, flow) : flow);
                 return undefined;
             case "callStmt": {
-                let f = flow;
-                for (const a of st.args) f = expr(a, f);
+                const f = st.args.reduce((acc, a) => expr(a, acc), flow);
                 if (st.target.kind !== "procRef") return f;
                 walk.onCall?.(st.target.index, f.replied);
                 // A callee that sets a reply on every path discards the caller's pending options.
                 if (walk.exitOf(st.target.index, false)) {
                     reply(f);
-                    return { replied: true, pending: [], reported: false };
+                    return REPLIED;
                 }
                 return { ...f, replied: walk.exitOf(st.target.index, f.replied) };
             }
             case "libStmt":
-            case "opStmt": {
-                let f = flow;
-                for (const a of st.args) f = expr(a, f);
-                return opcode(st.opcode, st.args, f);
-            }
+            case "opStmt":
+                return call(
+                    st,
+                    st.args.reduce((acc, a) => expr(a, acc), flow),
+                );
             default:
                 return flow;
         }
@@ -211,12 +216,10 @@ function isHook(name: string): boolean {
     return /_p_proc$/i.test(name) || name.toLowerCase() === "start";
 }
 
-export interface CheckOptions {
-    /** Take an `else if` chain whose arms all set a reply as exhaustive. */
-    exhaustiveChains?: boolean;
-}
+/** Bound on the fixpoint; each round can only lower an entry or exit state, so it settles well before this. */
+const MAX_ROUNDS = 100;
 
-export function checkDialogReplies(program: Program, options: CheckOptions = {}): DialogFinding[] {
+export function checkDialogReplies(program: Program): DialogFinding[] {
     const procs = procedures(program);
     // Optimistic start for a must-analysis: every entry and exit has a reply until a site says otherwise.
     const entry: boolean[] = procs.map((p) => !isHook(p.name));
@@ -230,32 +233,27 @@ export function checkDialogReplies(program: Program, options: CheckOptions = {})
     const exitOf = (target: number, replied: boolean): boolean =>
         (replied ? exitReplied[target] : exitUnreplied[target]) ?? replied;
 
-    for (let round = 0; round < 100; round++) {
+    for (let round = 0; round < MAX_ROUNDS; round++) {
         let changed = false;
         const nextEntry = procs.map((p, i) => !isHook(p.name) && !optionTargets.has(i));
         for (const [i, p] of procs.entries()) {
-            walkBody(
-                p,
-                entry[i]!,
-                {
-                    exitOf,
-                    onCall: (t, replied) => {
-                        referenced.add(t);
-                        if (!replied) {
-                            nextEntry[t] = false;
-                            unrepliedCalls.add(t);
-                        }
-                    },
-                    onOptionTarget: (t) => {
-                        referenced.add(t);
-                        optionTargets.add(t);
+            walkBody(p, entry[i]!, {
+                exitOf,
+                onCall: (t, replied) => {
+                    referenced.add(t);
+                    if (!replied) {
                         nextEntry[t] = false;
-                    },
+                        unrepliedCalls.add(t);
+                    }
                 },
-                options,
-            );
-            const r = walkBody(p, true, { exitOf }, options);
-            const u = walkBody(p, false, { exitOf }, options);
+                onOptionTarget: (t) => {
+                    referenced.add(t);
+                    optionTargets.add(t);
+                    nextEntry[t] = false;
+                },
+            });
+            const r = walkBody(p, true, { exitOf });
+            const u = walkBody(p, false, { exitOf });
             if (r !== exitReplied[i] || u !== exitUnreplied[i]) {
                 exitReplied[i] = r;
                 exitUnreplied[i] = u;
@@ -278,31 +276,19 @@ export function checkDialogReplies(program: Program, options: CheckOptions = {})
         // A node only options lead to that never sets a reply continues the previous one on purpose
         // ("more options" menus): the reply and its program are this script's own.
         let replies = false;
-        walkBody(p, true, { exitOf, onReply: () => (replies = true) }, options);
+        walkBody(p, true, { exitOf, onReply: () => (replies = true) });
         if (!replies && optionTargets.has(i) && !unrepliedCalls.has(i) && !isHook(p.name)) continue;
-        const seen = new Map<Expr[], Set<DialogFinding["kind"]>>();
-        walkBody(
-            p,
-            entry[i]!,
-            {
-                exitOf,
-                onFinding: (option, kind) => {
-                    const kinds = seen.get(option.args) ?? new Set();
-                    if (kinds.has(kind)) return;
-                    kinds.add(kind);
-                    seen.set(option.args, kinds);
-                    const spec = [...OPTION_CALLS.values()].find((o) => o.name === option.call)!;
-                    const m = option.args[spec.messageArg];
-                    findings.push({
-                        procedure: p.name,
-                        call: option.call,
-                        kind,
-                        ...(m?.kind === "int" ? { messageId: m.value } : {}),
-                    });
-                },
+        walkBody(p, entry[i]!, {
+            exitOf,
+            onFinding: (node, check) => {
+                // One node can be reached on several paths; it is one finding per check.
+                if (findings.some((f) => f.node === node && f.check === check)) return;
+                findings.push({ check, procedure: p.name, node });
             },
-            options,
-        );
+        });
     }
-    return findings;
+    // An option a later reply clears is never shown, so that is the finding; its missing reply is moot.
+    return findings.filter(
+        (f) => f.check !== "no-reply" || !findings.some((o) => o.node === f.node && o.check === "lost-option"),
+    );
 }

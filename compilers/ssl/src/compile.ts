@@ -11,6 +11,7 @@ import * as path from "node:path";
 import type { Parser } from "web-tree-sitter";
 import { collectParseErrors, implicitEndToken, isImplicitEnd } from "@bgforge/shared/parse-errors";
 import { CompileError } from "./compile-error";
+import { IgnoreFilter } from "./ignore-directives";
 import { EmitError, emitInt, type EmitOptions } from "./int/emit";
 import { WIDE_CHARACTER } from "./int/namelist";
 import type { Program } from "./int/ir";
@@ -28,6 +29,11 @@ export { CompileError, type CompileDiagnostic } from "./compile-error";
 
 export interface CompileOptions extends LowerOptions, EmitOptions, OptimizeOptions {
     preprocess?: PreprocessOptions;
+    /**
+     * Called once lowering has reported its last warning, which is when the `bgforge-ignore` directives
+     * of the compile can say which of them silenced nothing. `toSourceOptions` sets it.
+     */
+    onWarningsDone?: () => void;
 }
 
 /**
@@ -81,7 +87,9 @@ export function buildProgram(parser: Parser, text: string, options: CompileOptio
                 })),
             );
         }
-        return optimize(lowerProgram(tree, options), options);
+        const program = lowerProgram(tree, options);
+        options.onWarningsDone?.();
+        return optimize(program, options);
     } finally {
         tree.delete();
     }
@@ -191,11 +199,20 @@ function relocate(source: PreprocessedSource, entry: string, line: number): { fi
     return origin.file === path.resolve(entry) ? { line: origin.line } : { file: origin.file, line: origin.line };
 }
 
-/** Wraps a warning sink so warnings arrive in source coordinates, as `compilePreprocessed` promises. */
+/**
+ * Wraps a warning sink so warnings arrive in source coordinates, as `compilePreprocessed` promises, with
+ * the findings the source's `bgforge-ignore` comments silence taken out and the comments' own problems
+ * added.
+ */
 export function toSourceOptions(options: CompileOptions, source: PreprocessedSource, entry: string): CompileOptions {
     const sink = options.onWarning;
     if (!sink) return options;
-    return { ...options, onWarning: (warning) => sink({ ...warning, ...relocate(source, entry, warning.line) }) };
+    const ignores = new IgnoreFilter(source.ignores, path.resolve(entry), sink);
+    return {
+        ...options,
+        onWarning: (warning) => ignores.warning({ ...warning, ...relocate(source, entry, warning.line) }),
+        onWarningsDone: () => ignores.finish(),
+    };
 }
 
 /**
