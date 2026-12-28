@@ -405,6 +405,16 @@ describe.skipIf(!wasmPresent)("dialog reply check", () => {
             expect(report(body).map(([line, m]) => [line, /\[([a-z-]+)\]$/.exec(m)?.[1]])).toEqual([[3, "no-reply"]]);
         });
 
+        it("places a multi-line directive past a backslash-continued line at its source lines", () => {
+            const splice = "#define M 4, \\\n 0\n";
+            const directive = "   /* bgforge-ignore no-reply\n      reason */\n";
+            expect(warnings(splice + script(`${directive}   giq_option(M, 1, Node999, 50);\n`))).toEqual([]);
+            // The spliced `#define` moves the node down by two lines; the directive spans body lines 0 and 1.
+            expect(warnings(splice + script(`${directive}   display_msg("x");\n`)).map((w) => w.message)).toEqual([
+                `bgforge-ignore: no 'no-reply' finding on line ${NODE_FIRST_LINE + 4} to silence`,
+            ]);
+        });
+
         it("reads a directive on a line a multi-line macro call spans", () => {
             const text =
                 "#define NOption(x, y, z) giq_option(z, 0, x, y, 50)\n" +
