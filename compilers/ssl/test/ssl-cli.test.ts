@@ -213,6 +213,69 @@ describe("ssl CLI", () => {
         });
     });
 
+    describe("checks", () => {
+        // Line 11 adds an option on a path that sets no reply: a `no-reply` finding, at column 1.
+        const DIALOG =
+            "procedure start;\nprocedure talk_p_proc;\nprocedure Node001;\nprocedure Node999;\n" +
+            "procedure talk_p_proc begin\n   gsay_start;\n   call Node001;\n   gsay_end;\nend\n" +
+            "procedure Node001 begin\ngiq_option(4, 0, 1, Node999, 50);\nend\n" +
+            "procedure Node999 begin\nend\nprocedure start begin\nend\n";
+        const FINDING_LINE = 11;
+
+        it("reports a finding under --check and writes nothing", () => {
+            const file = source("dialog.ssl", DIALOG);
+            const { code, stdout, stderr } = run("-l", "--check", file);
+            expect(code).toBe(0);
+            expect(stdout).toContain(`Checking ${file}`);
+            expect(stderr).toMatch(new RegExp(`^Warning: ${file}:${FINDING_LINE}:1: .*\\[no-reply\\]$`, "m"));
+            expect(fs.readdirSync(tmpDir)).toEqual(["dialog.ssl"]);
+        });
+
+        it("still refuses a script that does not compile under --check", () => {
+            const file = source("broken.ssl", "procedure start begin\n   display_msg(;\nend\n");
+            const { code, stderr } = run("--check", file);
+            expect(code).toBe(1);
+            expect(stderr).toMatch(/broken\.ssl:2:\d+:/);
+        });
+
+        it("fails an input on a --fail-on finding, as an error, and writes no .int", () => {
+            const file = source("dialog.ssl", DIALOG);
+            const { code, stderr } = run("--fail-on=no-reply", file);
+            expect(code).toBe(1);
+            expect(stderr).toMatch(new RegExp(`^Error: ${file}:${FINDING_LINE}:1: .*\\[no-reply\\]$`, "m"));
+            expect(stderr).toContain("(1 of them)");
+            expect(fs.existsSync(path.join(tmpDir, "dialog.int"))).toBe(false);
+        });
+
+        it("fails a --check run on a --fail-on finding, across parallel inputs", () => {
+            const bad = source("dialog.ssl", DIALOG);
+            const good = source("hello.ssl", HELLO);
+            const { code, stderr } = run("--check", "--fail-on=no-reply", "-j2", good, bad);
+            expect(code).toBe(1);
+            expect(stderr).toContain(`Error: ${bad}:${FINDING_LINE}:1:`);
+            expect(stderr).toContain("(1 of them)");
+        });
+
+        it("keeps a finding of a check --fail-on does not name a warning", () => {
+            const file = source("dialog.ssl", DIALOG);
+            const { code, stderr } = run("--fail-on=lost-option", file);
+            expect(code).toBe(0);
+            expect(stderr).toContain(`Warning: ${file}:${FINDING_LINE}:1:`);
+            expect(fs.existsSync(path.join(tmpDir, "dialog.int"))).toBe(true);
+        });
+
+        it("does not fail on a finding a bgforge-ignore comment silences", () => {
+            const silenced = DIALOG.replace(
+                "giq_option(4, 0, 1, Node999, 50);",
+                "giq_option(4, 0, 1, Node999, 50); // bgforge-ignore no-reply reason",
+            );
+            const file = source("dialog.ssl", silenced);
+            const { code, stderr } = run("--check", "--fail-on=no-reply", file);
+            expect(code).toBe(0);
+            expect(stderr).not.toContain("no-reply");
+        });
+    });
+
     describe("switches reaching the compiler", () => {
         const WITH_UNUSED = `variable unused := 5;\n${HELLO}`;
 

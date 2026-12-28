@@ -62,6 +62,14 @@ function refuseWideCharacters(text: string): void {
  * and a test can assert on it without decoding bytes.
  */
 export function buildProgram(parser: Parser, text: string, options: CompileOptions = {}): Program {
+    return optimize(lowerText(parser, text, options), options);
+}
+
+/**
+ * Parses and lowers already-preprocessed source text, running the warning checks, and stops before the
+ * optimiser: the checks read the lowered program, so a run that wants only their findings skips the rest.
+ */
+export function lowerText(parser: Parser, text: string, options: CompileOptions = {}): Program {
     refuseWideCharacters(text);
     const tree = parser.parse(text);
     if (tree === null) throw new CompileError([{ line: 1, column: 1, message: "parser returned no tree" }]);
@@ -89,7 +97,7 @@ export function buildProgram(parser: Parser, text: string, options: CompileOptio
         }
         const program = lowerProgram(tree, options);
         options.onWarningsDone?.();
-        return optimize(program, options);
+        return program;
     } finally {
         tree.delete();
     }

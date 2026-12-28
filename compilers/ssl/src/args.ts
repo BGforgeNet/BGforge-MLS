@@ -12,6 +12,8 @@
  * is a file called `-n`.
  */
 
+import { CHECKS, isCheckId, type CheckId } from "./checks";
+
 /** An input file and, when a `-o` followed it, where its output goes. */
 export interface SslInput {
     file: string;
@@ -54,6 +56,13 @@ export interface SslArgs {
     decompile: boolean;
     /** `-X`: read a compiled script and write its instruction listing. */
     listing: boolean;
+    /** `--check`: run the checks and write nothing, stopping before the optimiser. Not a reference switch. */
+    check: boolean;
+    /**
+     * `--fail-on=<check>[,<check>]`: a finding of one of these checks fails its input, as an error does, so a
+     * build can gate on them. Not a reference switch.
+     */
+    failOn: CheckId[];
     /** `--help` or `-h`, which the reference has no equivalent for. */
     help: boolean;
     /**
@@ -114,6 +123,8 @@ export function parseArgs(argv: readonly string[]): SslArgs {
     let help = false;
     let decompile = false;
     let listing = false;
+    let check = false;
+    const failOn: CheckId[] = [];
     let jobs = 0;
     // Whether an -O was WRITTEN, which the resolved level cannot answer: it defaults to 1, so a conflict
     // decided by the level would fire on every command line that never mentioned one.
@@ -134,6 +145,14 @@ export function parseArgs(argv: readonly string[]): SslArgs {
         }
         if (arg === "--listing") {
             listing = true;
+            continue;
+        }
+        if (arg === "--check") {
+            check = true;
+            continue;
+        }
+        if (arg === "--fail-on" || arg.startsWith("--fail-on=")) {
+            readFailOn(arg, failOn, notices);
             continue;
         }
         const rest = arg.slice(2);
@@ -214,6 +233,28 @@ export function parseArgs(argv: readonly string[]): SslArgs {
         });
     }
 
+    if (noWarnings && (check || failOn.length > 0)) {
+        notices.push({
+            fatal: true,
+            message: `-n turns the checks off, which ${check ? "--check" : "--fail-on"} needs; pass one or the other.`,
+        });
+    }
+    if (preprocessOnly && failOn.length > 0) {
+        notices.push({ fatal: true, message: "-P stops before the checks that --fail-on reads." });
+    }
+    if (check) {
+        // Each of these asks for an output that a check run, which writes nothing, would not produce.
+        const writing = [preprocessOnly && "-P", dumpTree && "-D", decompile && "-x", listing && "-X"].filter(
+            (switchName) => switchName !== false,
+        );
+        if (writing.length > 0) {
+            notices.push({
+                fatal: true,
+                message: `${writing.join(", ")} ${writing.length > 1 ? "ask" : "asks"} for output, which --check does not write.`,
+            });
+        }
+    }
+
     const mode = decompile ? "decompiling" : listing ? "listing" : "";
     if (mode !== "") {
         // Refused rather than ignored: each of these changes what a COMPILE produces, so accepting one
@@ -225,6 +266,7 @@ export function parseArgs(argv: readonly string[]): SslArgs {
             shortCircuit && "-s",
             preprocessOnly && "-P",
             dumpTree && "-D",
+            failOn.length > 0 && "--fail-on",
         ].filter((switchName) => switchName !== false);
         if (compileOnly.length > 0) {
             notices.push({
@@ -269,6 +311,8 @@ export function parseArgs(argv: readonly string[]): SslArgs {
         dumpTree,
         decompile,
         listing,
+        check,
+        failOn,
         help,
         defines,
         includeDirs,
@@ -276,6 +320,31 @@ export function parseArgs(argv: readonly string[]): SslArgs {
         notices,
         jobs,
     };
+}
+
+/** Reads one `--fail-on=<check>[,<check>]` into `failOn`, refusing a check this compiler does not have. */
+function readFailOn(arg: string, failOn: CheckId[], notices: ArgNotice[]): void {
+    const names = arg
+        .slice("--fail-on=".length)
+        .split(",")
+        .filter((name) => name !== "");
+    if (!arg.startsWith("--fail-on=") || names.length === 0) {
+        notices.push({
+            fatal: true,
+            message: `--fail-on needs the checks to fail on, as in --fail-on=${Object.keys(CHECKS).join(",")}.`,
+        });
+        return;
+    }
+    for (const name of names) {
+        if (isCheckId(name)) {
+            if (!failOn.includes(name)) failOn.push(name);
+        } else {
+            notices.push({
+                fatal: true,
+                message: `--fail-on: unknown check '${name}'; the checks are ${Object.keys(CHECKS).join(", ")}.`,
+            });
+        }
+    }
 }
 
 /** Reads one `-m<name>[=<value>]`, which defines to `1` when no value is given, as the reference does. */

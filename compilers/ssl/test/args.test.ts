@@ -198,6 +198,59 @@ describe("parseArgs", () => {
         });
     });
 
+    describe("checks", () => {
+        it("reads --check as a check-only run", () => {
+            const args = parseArgs(["--check", "a.ssl"]);
+            expect([args.check, args.notices]).toEqual([true, []]);
+        });
+
+        it("reads the checks --fail-on names, once each", () => {
+            const args = parseArgs(["--fail-on=no-reply,lost-option,no-reply", "a.ssl"]);
+            expect([args.failOn, args.notices]).toEqual([["no-reply", "lost-option"], []]);
+        });
+
+        it("fails on nothing without --fail-on", () => {
+            expect(parseArgs(["a.ssl"]).failOn).toEqual([]);
+        });
+
+        it("refuses an unknown check and names the known ones", () => {
+            expect(parseArgs(["--fail-on=no-reply,typo", "a.ssl"]).notices).toEqual([
+                { fatal: true, message: "--fail-on: unknown check 'typo'; the checks are no-reply, lost-option." },
+            ]);
+        });
+
+        it.each([["--fail-on"], ["--fail-on="], ["--fail-on=,"]])("refuses %s with no check", (arg) => {
+            expect(parseArgs([arg, "a.ssl"]).notices).toEqual([
+                {
+                    fatal: true,
+                    message: "--fail-on needs the checks to fail on, as in --fail-on=no-reply,lost-option.",
+                },
+            ]);
+        });
+
+        it.each([
+            ["--check", "-n turns the checks off, which --check needs; pass one or the other."],
+            ["--fail-on=no-reply", "-n turns the checks off, which --fail-on needs; pass one or the other."],
+        ])("refuses %s with -n, which turns the checks off", (arg, message) => {
+            expect(parseArgs([arg, "-n", "a.ssl"]).notices).toEqual([{ fatal: true, message }]);
+        });
+
+        it("refuses --check with switches that ask for output", () => {
+            expect(parseArgs(["--check", "-P", "-D", "a.ssl"]).notices).toEqual([
+                { fatal: true, message: "-P, -D ask for output, which --check does not write." },
+            ]);
+        });
+
+        it("refuses --fail-on where nothing is checked", () => {
+            expect(parseArgs(["--fail-on=no-reply", "-P", "a.ssl"]).notices).toEqual([
+                { fatal: true, message: "-P stops before the checks that --fail-on reads." },
+            ]);
+            expect(parseArgs(["--fail-on=no-reply", "-x", "a.int"]).notices).toEqual([
+                { fatal: true, message: "--fail-on shapes a compile, which decompiling does not do." },
+            ]);
+        });
+    });
+
     describe("help", () => {
         it.each(["--help", "-h"])("recognises %s, which the reference ignores", (flag) => {
             expect(parseArgs([flag]).help).toBe(true);

@@ -10,12 +10,20 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
 import type { SslArgs, SslInput } from "./args";
-import { buildProgram, emitProgram, toSourceError, toSourceOptions, CompileError } from "./compile";
+import {
+    buildProgram,
+    emitProgram,
+    lowerText,
+    type CompileOptions,
+    toSourceError,
+    toSourceOptions,
+    CompileError,
+} from "./compile";
 import { decompileToProgram } from "./int/decompile";
 import { formatDisassembly } from "./int/disasm";
 import { printProgram } from "./int/print";
 import { readInt } from "./int/read";
-import { preprocess, preprocessWithOrigins, PreprocessError } from "./preprocess";
+import { preprocess, preprocessWithOrigins, PreprocessError, type PreprocessedSource } from "./preprocess";
 import { getParser } from "@bgforge/shared/parsers/fallout-ssl";
 
 /** A line to print, and which stream it belongs on. */
@@ -60,7 +68,18 @@ export function runInput(input: SslInput, args: TaskArgs): TaskResult {
         err(`Error: ${file} not found`);
         return { ok: false, lines };
     }
-    out(`${args.decompile ? "Decompiling" : args.listing ? "Listing" : "Compiling"} ${file}`);
+    out(`${args.decompile ? "Decompiling" : args.listing ? "Listing" : args.check ? "Checking" : "Compiling"} ${file}`);
+    // Findings of the `--fail-on` checks, each already reported as an error: any one fails the input.
+    const gate = { failed: 0 };
+    if (args.check) {
+        try {
+            checkOne(file, args, err, gate);
+        } catch (error) {
+            err(describe(error, file));
+            return { ok: false, lines };
+        }
+        return { ok: gate.failed === 0, lines };
+    }
     const target = input.output ?? defaultOutput(file, outputSuffix(args));
     // Every other default output is derived and rebuilt over freely; a decompile's is source, and the file
     // already at that name is most often the one the script was compiled from.
@@ -71,7 +90,9 @@ export function runInput(input: SslInput, args: TaskArgs): TaskResult {
     const started = Date.now();
     let rendered: Rendered;
     try {
-        rendered = renderOne(file, args, out, err);
+        rendered = renderOne(file, args, out, err, gate);
+        // An input a `--fail-on` finding failed writes nothing, as one an error stopped does.
+        if (gate.failed > 0) return { ok: false, lines };
         fs.writeFileSync(target, rendered.output);
     } catch (error) {
         err(describe(error, file));
@@ -85,13 +106,19 @@ export function runInput(input: SslInput, args: TaskArgs): TaskResult {
 }
 
 /** What one input turns into, in whichever direction this run is going. */
-function renderOne(file: string, args: TaskArgs, out: (text: string) => void, err: (text: string) => void): Rendered {
+function renderOne(
+    file: string,
+    args: TaskArgs,
+    out: (text: string) => void,
+    err: (text: string) => void,
+    gate: Gate,
+): Rendered {
     if (args.decompile) return decompileOne(file);
     if (args.listing) return { output: formatDisassembly(readInt(new Uint8Array(fs.readFileSync(file)))) };
     if (args.preprocessOnly) {
         return { output: preprocess(file, { includeDirs: args.includeDirs, defines: args.defines }) };
     }
-    return { output: compileOne(file, args, out, err) };
+    return { output: compileOne(file, args, out, err, gate) };
 }
 
 /** `n thing`, or `n things` - a count reads as a miscount when its noun disagrees with it. */
@@ -116,16 +143,24 @@ function decompileOne(file: string): Rendered {
     };
 }
 
-function compileOne(
+/** Counts the findings of the `--fail-on` checks in one input. */
+interface Gate {
+    failed: number;
+}
+
+/**
+ * The compile options that print each warning in SOURCE coordinates - the compiler positions them in the
+ * preprocessed text, whose lines are not the author's once a directive has vanished from it. A finding of a
+ * `--fail-on` check prints as an error and counts in `gate`.
+ */
+function sourceOptions(
     file: string,
+    source: PreprocessedSource,
     args: TaskArgs,
-    out: (text: string) => void,
     err: (text: string) => void,
-): Uint8Array {
-    const source = preprocessWithOrigins(file, { includeDirs: args.includeDirs, defines: args.defines });
-    // Warnings and errors alike are restated in SOURCE coordinates - the compiler positions them in the
-    // preprocessed text, whose lines are not the author's once a directive has vanished from it.
-    const options = toSourceOptions(
+    gate: Gate,
+): CompileOptions {
+    return toSourceOptions(
         {
             level: args.level,
             shortCircuit: args.shortCircuit,
@@ -134,18 +169,44 @@ function compileOne(
             ...(args.noWarnings
                 ? {}
                 : {
-                      onWarning: (warning: { file?: string; line: number; column: number; message: string }) =>
-                          err(`Warning: ${warning.file ?? file}:${warning.line}:${warning.column}: ${warning.message}`),
+                      onWarning: (warning: Parameters<NonNullable<CompileOptions["onWarning"]>>[0]) => {
+                          const fails = warning.check !== undefined && args.failOn.includes(warning.check);
+                          if (fails) gate.failed++;
+                          err(
+                              `${fails ? "Error" : "Warning"}: ${warning.file ?? file}:${warning.line}:${warning.column}: ${warning.message}`,
+                          );
+                      },
                   }),
         },
         source,
         file,
     );
+}
+
+function compileOne(
+    file: string,
+    args: TaskArgs,
+    out: (text: string) => void,
+    err: (text: string) => void,
+    gate: Gate,
+): Uint8Array {
+    const source = preprocessWithOrigins(file, { includeDirs: args.includeDirs, defines: args.defines });
+    const options = sourceOptions(file, source, args, err, gate);
     try {
         // Not `compilePreprocessed`, which cannot hand the program over for `-D` in between.
         const program = buildProgram(getParser(), source.text, options);
         if (args.dumpTree) out(printProgram(program));
         return emitProgram(program, options);
+    } catch (error) {
+        throw toSourceError(error, source, file);
+    }
+}
+
+/** Runs the checks over one input and stops there: no optimiser, no emitter, nothing written. */
+function checkOne(file: string, args: TaskArgs, err: (text: string) => void, gate: Gate): void {
+    const source = preprocessWithOrigins(file, { includeDirs: args.includeDirs, defines: args.defines });
+    try {
+        lowerText(getParser(), source.text, sourceOptions(file, source, args, err, gate));
     } catch (error) {
         throw toSourceError(error, source, file);
     }
