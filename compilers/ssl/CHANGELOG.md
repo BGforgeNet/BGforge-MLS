@@ -2,6 +2,13 @@
 
 Notable changes to `@bgforge/ssl` (the compiler library and the `ssl` CLI).
 
+## 0.6.0
+
+- `--fail-on=all` fails an input on any warning, the named checks' findings and the others alike.
+- The warning for a script nothing can enter fires only when the script has no `start` and no other procedure
+  the engine calls, such as `spatial_p_proc` or `damage_p_proc`; before, it fired on every script without `start`.
+  It is reported at the script's first line; before, at the first line of the first header the script included.
+
 ## 0.5.0
 
 - `--check` runs the named checks and stops before the optimiser, writing no output: about a sixth faster than
