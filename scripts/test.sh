@@ -150,7 +150,7 @@ fi
 # --- Phase 2: Builds (server and CLIs in parallel, independent of each other) ---
 step "Phase 2: Building Server + CLIs"
 parallel \
-    "Server bundle" "$SCRIPT_DIR/build-base-server.sh" \
+    "Server bundle" "\"$SCRIPT_DIR/build-base-server.sh\" && bash \"$SCRIPT_DIR/build-typescript-server.sh\"" \
     "Format CLI" "pnpm --filter @bgforge/format build" \
     "Binary CLI" "pnpm --filter @bgforge/binary build" \
     "SSL CLI" "pnpm --filter @bgforge/ssl build" \

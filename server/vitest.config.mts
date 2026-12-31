@@ -50,6 +50,7 @@ export default defineConfig({
         // smoke-stdio and lsp-probe spawn the built server/out bundle, which Phase 2 of
         // scripts/test.sh produces AFTER this suite runs - they live in vitest.smoke.config.mts.
         exclude: [
+            path.resolve(import.meta.dirname, "test/typescript-lsp.test.ts"),
             path.resolve(import.meta.dirname, "test/smoke-stdio.test.ts"),
             path.resolve(import.meta.dirname, "test/lsp-probe.test.ts"),
             path.resolve(import.meta.dirname, "test/tssl-worker-smoke.test.ts"),

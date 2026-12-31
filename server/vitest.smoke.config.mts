@@ -11,6 +11,7 @@ export default defineConfig({
         name: "server-smoke",
         // Absolute so discovery works both from server/ and from the repo root.
         include: [
+            path.resolve(import.meta.dirname, "test/typescript-lsp.test.ts"),
             path.resolve(import.meta.dirname, "test/smoke-stdio.test.ts"),
             path.resolve(import.meta.dirname, "test/lsp-probe.test.ts"),
             path.resolve(import.meta.dirname, "test/tssl-worker-smoke.test.ts"),

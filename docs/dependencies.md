@@ -29,6 +29,9 @@ So, per bump:
 
 ## Per-dependency holds
 
+- `typescript-language-server` stays on 5.x to support the standalone server's Node 22 floor. Version 6
+  requires Node 22.22.2. The launcher resolves tsserver from the workspace TypeScript 6 catalog entry.
+
 - The lockstep groups and the single-version entries are defined once in the `catalog:` map in
   `pnpm-workspace.yaml` and referenced as `"catalog:"` from every member `package.json`. Editing a version
   therefore means editing the one catalog entry every member resolves. The lockstep groups

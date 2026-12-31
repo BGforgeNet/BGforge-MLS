@@ -22,7 +22,8 @@
         "directory": "server"
     },
     "bin": {
-        "bgforge-mls-server": "out/server.js"
+        "bgforge-mls-server": "out/server.js",
+        "bgforge-typescript-server": "out/typescript-server.js"
     },
     "files": [
         "out/",
@@ -37,7 +38,9 @@
         "bench": "vitest bench --run test/perf"
     },
     "dependencies": {
-        "esbuild-wasm": "catalog:"
+        "esbuild-wasm": "catalog:",
+        "typescript": "catalog:",
+        "typescript-language-server": "^5.3.0"
     },
     "devDependencies": {
         "@bgforge/bcs": "workspace:*",
@@ -53,7 +56,6 @@
         "p-limit": "^7.3.3",
         "sslc-emscripten-noderawfs": "https://github.com/sfall-team/sslc/releases/download/2026-09-17-13-26-18/wasm-emscripten-node-noderawfs.tar.gz",
         "ts-morph": "catalog:",
-        "typescript": "catalog:",
         "vitest": "catalog:",
         "vscode-languageserver": "catalog:",
         "vscode-languageserver-textdocument": "catalog:",

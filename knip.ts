@@ -89,6 +89,7 @@ const config: KnipConfig = {
             // server bundle and ssl_compiler.ts forks it by path, so it is never imported at all.
             entry: [
                 "src/server.ts",
+                "src/typescript-server.ts",
                 "vitest.mutation.config.mts",
                 "test/**/*.test.ts",
                 // Production mode does not read package.json scripts, so the `lsp-probe` script's
