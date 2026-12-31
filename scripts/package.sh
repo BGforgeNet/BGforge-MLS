@@ -7,8 +7,7 @@
 # 1. Run prepublish build (needs full pnpm deps)
 # 2. Strip pnpm artifacts from server/node_modules (symlinks crash vsce's zip writer)
 # 3. Package with SKIP_PREPUBLISH=1 to avoid rebuilding after strip
-# 4. Inject TS plugins into VSIX (vsce's file walk skips the root node_modules/
-#    with --no-dependencies, so `files` cannot name them; we add them post-packaging)
+# 4. Inject TS plugins and the extension's server manifest into the VSIX
 # 5. Restore server/node_modules via pnpm install
 
 set -eu -o pipefail
@@ -103,7 +102,7 @@ version=${ARTIFACT_VERSION:-$(node -p "require('./package.json').version")}
 # env, or lowering npm's loglevel, which would hide npm's real warnings too.
 SKIP_PREPUBLISH=1 pnpm vsce package --no-dependencies --out "dist/${name}-${version}.vsix" "$@"
 
-# Step 4: Inject TS plugins into VSIX.
+# Step 4: Inject TS plugins and the extension's server manifest into the VSIX.
 # vsce skips the root node_modules/ entirely with --no-dependencies, so no `files`
 # entry reaches it. Inject the built plugin bundles into the VSIX post-packaging.
 # tsserver requires plugins in node_modules/.
@@ -114,7 +113,7 @@ if [ ! -f "$vsix_file" ]; then
     exit 1
 fi
 
-echo "Injecting TS plugins into $vsix_file"
+echo "Injecting TS plugins and the extension's server manifest into $vsix_file"
 
 plugin_files=(
     "node_modules/bgforge-tssl-plugin/package.json"
@@ -134,12 +133,23 @@ inject_dir=".pkg-inject"
 rm -rf "$inject_dir"
 mkdir -p "$inject_dir/extension/node_modules/bgforge-tssl-plugin"
 mkdir -p "$inject_dir/extension/node_modules/bgforge-td-plugin"
+mkdir -p "$inject_dir/extension/server"
 cp node_modules/bgforge-tssl-plugin/package.json node_modules/bgforge-tssl-plugin/index.js \
     "$inject_dir/extension/node_modules/bgforge-tssl-plugin/"
 cp node_modules/bgforge-td-plugin/package.json node_modules/bgforge-td-plugin/index.js \
     "$inject_dir/extension/node_modules/bgforge-td-plugin/"
 
+# VS Code starts its own tsserver. The standalone launcher and its dependencies are supplied by the server package.
+node --input-type=commonjs - > "$inject_dir/extension/server/package.json" <<'JS'
+const manifest = require("./server/package.json");
+delete manifest.bin["bgforge-typescript-server"];
+delete manifest.dependencies.typescript;
+delete manifest.dependencies["typescript-language-server"];
+console.log(JSON.stringify(manifest, null, 4));
+JS
+
 (cd "$inject_dir" && zip -gX "../$vsix_file" \
+    extension/server/package.json \
     extension/node_modules/bgforge-tssl-plugin/package.json \
     extension/node_modules/bgforge-tssl-plugin/index.js \
     extension/node_modules/bgforge-td-plugin/package.json \

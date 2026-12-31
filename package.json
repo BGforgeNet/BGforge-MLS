@@ -39,7 +39,6 @@
         "client/src/*/webview/*.html",
         "client/src/*/webview/*.css",
         "client/src/webview-ui/*.css",
-        "server/package.json",
         "server/LICENSE.txt",
         "server/out/**",
         "server/node_modules/esbuild-wasm/package.json",
