@@ -140,7 +140,7 @@ cp node_modules/bgforge-td-plugin/package.json node_modules/bgforge-td-plugin/in
     "$inject_dir/extension/node_modules/bgforge-td-plugin/"
 
 # VS Code starts its own tsserver. The standalone launcher and its dependencies are supplied by the server package.
-node --input-type=commonjs - > "$inject_dir/extension/server/package.json" <<'JS'
+node --input-type=commonjs - >"$inject_dir/extension/server/package.json" <<'JS'
 const manifest = require("./server/package.json");
 delete manifest.bin["bgforge-typescript-server"];
 delete manifest.dependencies.typescript;
