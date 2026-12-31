@@ -40,7 +40,7 @@
     "dependencies": {
         "esbuild-wasm": "catalog:",
         "typescript": "catalog:",
-        "typescript-language-server": "^5.3.0"
+        "typescript-language-server": "catalog:"
     },
     "devDependencies": {
         "@bgforge/bcs": "workspace:*",

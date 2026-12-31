@@ -23,8 +23,9 @@ already has their types.
 VS Code loads them automatically.
 
 The standalone server package provides `bgforge-typescript-server --stdio` for clients that can launch a
-custom language server. Route `.td` and `.tssl` to it with language ID `typescript`. The launcher loads its bundled
-plugins and the package's TypeScript version. For Fallout SSL and WeiDU, use `bgforge-mls-server --stdio`.
+custom language server. Route `.td` and `.tssl` to it with language ID `typescript`. The launcher sets the `tsserver`
+and `plugins` initialization options to use its bundled plugins and the package's TypeScript version. It replaces
+client-supplied values for those two options. For Fallout SSL and WeiDU, use `bgforge-mls-server --stdio`.
 
 In other editors, the TypeScript language server starts tsserver with the plugins. This is set once in the editor
 configuration, with nothing to add to your projects; the "TypeScript plugins (TSSL/TD)" section of each editor guide
