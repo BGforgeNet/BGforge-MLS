@@ -12,6 +12,7 @@ const child = spawn(
 );
 const reader = new StreamMessageReader(process.stdin);
 const writer = new StreamMessageWriter(child.stdin!);
+let lastWrite = Promise.resolve();
 
 reader.listen((message) => {
     if ("method" in message && message.method === "initialize" && "params" in message) {
@@ -26,7 +27,7 @@ reader.listen((message) => {
             })),
         };
     }
-    void writer.write(message).catch((error: unknown) => {
+    lastWrite = writer.write(message).catch((error: unknown) => {
         console.error(error);
         child.kill();
         process.exitCode = 1;
@@ -44,7 +45,8 @@ child.on("exit", (code, signal) => {
     process.exitCode ||= code ?? (signal ? 1 : 0);
 });
 process.stdin.on("end", () => {
-    child.stdin!.end();
+    // The writer serializes messages. Drain them before forwarding EOF.
+    void lastWrite.then(() => writer.end());
 });
 process.on("SIGTERM", () => {
     child.kill("SIGTERM");

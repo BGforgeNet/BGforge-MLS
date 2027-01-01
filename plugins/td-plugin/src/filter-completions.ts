@@ -1,8 +1,10 @@
 /**
  * Pure completion filtering for the TD TypeScript plugin.
  * Filters ES2020 lib names from .td file completions, and filters
- * TD runtime names from non-.td file completions.
+ * TD runtime declarations from non-.td file completions.
  */
+
+import type ts from "typescript";
 
 /**
  * Completion entry kinds that are always kept regardless of name.
@@ -252,12 +254,15 @@ export function filterEsLibCompletions<T extends CompletionEntryLike>(entries: r
 }
 
 /**
- * Filter TD runtime names from non-.td file completions.
- * Returns a new array (immutable -- does not modify the input).
+ * Hide only symbols declared exclusively by the TD runtime. Workspace symbols
+ * can have the same names or merge with runtime declarations.
  */
-export function filterTdRuntimeCompletions<T extends CompletionEntryLike>(
-    entries: readonly T[],
-    tdNames: ReadonlySet<string>,
-): T[] {
-    return entries.filter((e) => !tdNames.has(e.name));
+export function filterTdRuntimeCompletions(
+    entries: readonly ts.CompletionEntry[],
+    runtimeFile: ts.SourceFile,
+): ts.CompletionEntry[] {
+    return entries.filter(({ symbol }) => {
+        const declarations = symbol?.declarations;
+        return !declarations?.length || declarations.some((declaration) => declaration.getSourceFile() !== runtimeFile);
+    });
 }

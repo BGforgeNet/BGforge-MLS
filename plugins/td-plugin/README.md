@@ -7,7 +7,7 @@ TypeScript Language Service Plugin for `.td` (TypeScript-to-D dialog transpiler)
 - **Injects `td-runtime.d.ts`** into the project file list so TD API functions (`begin`, `say`, `reply`, `goTo`, etc.) are available without manual declarations.
 - **Overrides compiler settings** to use ES2020 target and exclude DOM lib, preventing browser types from cluttering completions.
 - **Filters completions** in `.td` files by blocking ES2020 lib names (`Array`, `Map`, `Promise`, etc.) while keeping keywords, members, and locals.
-- **Filters TD names** out of non-`.td` file completions (e.g., `.tbaf` files in the same project).
+- **Filters TD runtime declarations** out of non-`.td` file completions and keeps workspace symbols with the same names.
 
 ## How it works
 
@@ -16,17 +16,17 @@ Overrides the `LanguageServiceHost` and intercepts `LanguageService` via a `Prox
 - `getScriptFileNames` - appends `td-runtime.d.ts` when the project contains `.td` files
 - `getCompilationSettings` - sets `target: ES2020` and `lib: ["lib.es2020.d.ts"]` for `.td` projects, from
   `shared/td-project-settings.ts`, which the `fgtp` type check applies too
-- `getCompletionsAtPosition` - applies blocklist filtering per file type
+- `getCompletionsAtPosition` - filters ES2020 lib names in `.td` files and checks symbol declarations in other files
 
 Uses the current `host.getScriptFileNames()` (not a stale pre-override reference) so files added by other plugins or tsserver are seen.
 
 ## Source files
 
-| File                        | Purpose                                                                                        |
-| --------------------------- | ---------------------------------------------------------------------------------------------- |
-| `src/index.ts`              | Plugin entry point, host overrides, completion proxy                                           |
-| `src/inject-runtime.ts`     | Resolves and injects `td-runtime.d.ts`, overrides compiler settings, extracts TD runtime names |
-| `src/filter-completions.ts` | Pure completion filtering: blocks ES2020 lib names in `.td` files, TD runtime names elsewhere  |
+| File                        | Purpose                                                                       |
+| --------------------------- | ----------------------------------------------------------------------------- |
+| `src/index.ts`              | Plugin entry point, host overrides, completion proxy                          |
+| `src/inject-runtime.ts`     | Resolves and injects `td-runtime.d.ts` and overrides compiler settings        |
+| `src/filter-completions.ts` | Filters ES2020 lib names in `.td` files and TD runtime declarations elsewhere |
 
 ## Build
 

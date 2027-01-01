@@ -1,8 +1,7 @@
 /**
  * TD runtime injection and host overrides for the TD TypeScript plugin.
  * Resolves the td-runtime.d.ts path, injects it into the project file list,
- * overrides compilation settings to exclude DOM types, and provides
- * TD runtime name extraction for completion filtering.
+ * and overrides compilation settings to exclude DOM types.
  */
 
 import type ts from "typescript";
@@ -31,45 +30,6 @@ export function resolveRuntimePath(pluginDir: string = __dirname): RuntimeResolu
         return { path: npmPath, exists: true };
     }
     return { path: vsixPath, exists: false };
-}
-
-/**
- * Extract top-level declared identifier names from a .d.ts source text.
- * Walks the TypeScript AST so multi-declarator `var` statements and
- * nested-generic `type` aliases are handled correctly.
- */
-function extractDeclaredNames(content: string, tsModule: typeof ts): ReadonlySet<string> {
-    const sourceFile = tsModule.createSourceFile(
-        "td-runtime.d.ts",
-        content,
-        tsModule.ScriptTarget.ES2020,
-        false,
-        tsModule.ScriptKind.TS,
-    );
-    const names = new Set<string>();
-    for (const stmt of sourceFile.statements) {
-        if (
-            tsModule.isFunctionDeclaration(stmt) ||
-            tsModule.isInterfaceDeclaration(stmt) ||
-            tsModule.isTypeAliasDeclaration(stmt) ||
-            tsModule.isClassDeclaration(stmt) ||
-            tsModule.isEnumDeclaration(stmt)
-        ) {
-            if (stmt.name) names.add(stmt.name.text);
-        } else if (tsModule.isVariableStatement(stmt)) {
-            for (const decl of stmt.declarationList.declarations) {
-                if (tsModule.isIdentifier(decl.name)) {
-                    names.add(decl.name.text);
-                }
-            }
-        }
-    }
-    return names;
-}
-
-/** Load TD runtime names from the resolved runtime file. A read error propagates to the caller, which logs it. */
-export function loadTdNames(runtimePath: string, tsModule: typeof ts): ReadonlySet<string> {
-    return extractDeclaredNames(fs.readFileSync(runtimePath, "utf-8"), tsModule);
 }
 
 /**

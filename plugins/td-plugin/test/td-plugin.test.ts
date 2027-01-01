@@ -7,17 +7,9 @@ import { describe, expect, it, vi, beforeEach } from "vitest";
 import tsModule, { type default as ts } from "typescript";
 
 const FAKE_RUNTIME_PATH = "/ext/server/out/td-runtime.d.ts";
-const FAKE_RUNTIME_CONTENT = [
-    "declare function begin(dialog: string, ...states: Function[]): void",
-    "declare function state(name: string, fn: () => void): Function",
-    "declare function say(...text: number[]): void",
-    "interface Action { readonly __brand: 'Action' }",
-    "type StrRef = number & { __brand: 'StrRef' }",
-].join("\n");
 
 vi.mock("fs", () => ({
     existsSync: vi.fn(() => true),
-    readFileSync: vi.fn(() => FAKE_RUNTIME_CONTENT),
 }));
 
 vi.mock("path", async () => {
@@ -35,9 +27,7 @@ import init from "../src/index";
 // Helpers
 // ---------------------------------------------------------------------------
 
-// Real TypeScript module: inject-runtime uses createSourceFile / SyntaxKind /
-// isFunctionDeclaration / etc. to parse the runtime .d.ts, and the host
-// override reads ScriptTarget.ES2020 for the compilation settings.
+// The host override reads ScriptTarget.ES2020 for the compilation settings.
 const MOCK_TS_MODULES = {
     typescript: tsModule,
 };
@@ -50,6 +40,7 @@ interface MockHost {
 interface MockCompletionEntry {
     name: string;
     kind: string;
+    symbol?: Pick<ts.Symbol, "declarations">;
 }
 
 function makeCompletionResult(entries: MockCompletionEntry[]) {
@@ -60,6 +51,7 @@ function createMockInfo(
     files: string[],
     settings: ts.CompilerOptions = {},
     completionResult?: ts.WithMetadata<ts.CompletionInfo>,
+    runtimeFile?: ts.SourceFile,
 ): ts.server.PluginCreateInfo {
     const host: MockHost = {
         getScriptFileNames: () => [...files],
@@ -68,6 +60,7 @@ function createMockInfo(
 
     const languageService = {
         getCompletionsAtPosition: vi.fn(() => completionResult),
+        getProgram: () => ({ getSourceFile: (file: string) => (file === FAKE_RUNTIME_PATH ? runtimeFile : undefined) }),
     } as unknown as ts.LanguageService;
 
     return {
@@ -88,7 +81,6 @@ describe("TD plugin", () => {
 
     beforeEach(() => {
         vi.clearAllMocks();
-        // Re-initialize to reset memoized state
         plugin = init(MOCK_TS_MODULES);
     });
 
@@ -225,22 +217,50 @@ describe("TD plugin", () => {
     });
 
     describe("completion filtering in non-.td files", () => {
-        it("filters TD runtime names from non-.td file completions", () => {
-            const entries: MockCompletionEntry[] = [
-                { name: "myFunction", kind: "function" },
-                { name: "begin", kind: "function" },
-                { name: "state", kind: "function" },
-                { name: "say", kind: "function" },
-            ];
-            const info = createMockInfo(["/project/script.tssl"], {}, makeCompletionResult(entries));
+        it("returns the original result for projects without the TD runtime", () => {
+            const result = makeCompletionResult([{ name: "say", kind: "function" }]);
+            const info = createMockInfo(["/project/ordinary.ts"], {}, result);
+            const service = plugin.create(info);
+            expect(service.getCompletionsAtPosition("/project/ordinary.ts", 0, undefined)).toBe(result);
+        });
+
+        it("hides runtime-only symbols and preserves workspace declarations in mixed projects", () => {
+            const runtime = tsModule.createSourceFile(
+                FAKE_RUNTIME_PATH,
+                "declare function begin(): void; declare function reply(): void;",
+                tsModule.ScriptTarget.ES2020,
+                true,
+            );
+            const workspace = tsModule.createSourceFile(
+                "/project/script.ts",
+                "function say() {} function reply() {}",
+                tsModule.ScriptTarget.ES2020,
+                true,
+            );
+            const entries = makeCompletionResult([
+                { name: "begin", kind: "function", symbol: { declarations: [runtime.statements[0]!] } },
+                { name: "say", kind: "function", symbol: { declarations: [workspace.statements[0]!] } },
+                {
+                    name: "reply",
+                    kind: "function",
+                    symbol: { declarations: [runtime.statements[1]!, workspace.statements[1]!] },
+                },
+                { name: "return", kind: "keyword" },
+            ]);
+            const info = createMockInfo(["/project/dialog.td", workspace.fileName], {}, entries, runtime);
             const service = plugin.create(info);
 
-            const result = service.getCompletionsAtPosition("/project/script.tssl", 0, undefined);
-            const names = result!.entries.map((e: { name: string }) => e.name);
-            expect(names).toContain("myFunction");
-            expect(names).not.toContain("begin");
-            expect(names).not.toContain("state");
-            expect(names).not.toContain("say");
+            const result = service.getCompletionsAtPosition(workspace.fileName, 0, undefined);
+            expect(result?.entries.map((entry) => entry.name)).toEqual(["say", "reply", "return"]);
+            expect(result?.entries.every((entry) => !("symbol" in entry))).toBe(true);
+            expect(info.languageService.getCompletionsAtPosition).toHaveBeenCalledWith(
+                workspace.fileName,
+                0,
+                { includeSymbol: true },
+                undefined,
+            );
+            const withSymbols = service.getCompletionsAtPosition(workspace.fileName, 0, { includeSymbol: true });
+            expect(withSymbols?.entries[0]?.symbol).toEqual({ declarations: [workspace.statements[0]!] });
         });
     });
 
@@ -293,35 +313,6 @@ describe("TD plugin", () => {
         });
     });
 
-    describe("TD names filtering with empty runtime", () => {
-        it("skips filtering in non-.td files when runtime names set is empty", async () => {
-            const { readFileSync } = await import("fs");
-            // readFileSync throws, so the plugin logs why and works on with no names to filter
-            vi.mocked(readFileSync).mockImplementationOnce(() => {
-                throw new Error("read error");
-            });
-
-            const freshPlugin = init(MOCK_TS_MODULES);
-            const entries: MockCompletionEntry[] = [
-                { name: "myFunction", kind: "function" },
-                { name: "begin", kind: "function" },
-            ];
-            const info = createMockInfo(["/project/script.tssl"], {}, makeCompletionResult(entries));
-            const logged: string[] = [];
-            info.project = {
-                projectService: { logger: { info: (message: string) => logged.push(message) } },
-            } as unknown as ts.server.Project;
-            const service = freshPlugin.create(info);
-
-            // With an empty names set, filtering is skipped and result is returned as-is
-            const result = service.getCompletionsAtPosition("/project/script.tssl", 0, undefined);
-            expect(result!.entries).toHaveLength(2);
-            // Why the TD names are not filtered out is in tsserver's log rather than nowhere.
-            expect(logged).toContainEqual(expect.stringContaining("cannot read TD runtime names from"));
-            expect(logged).toContainEqual(expect.stringContaining("read error"));
-        });
-    });
-
     describe("getCompletionsAtPosition undefined passthrough", () => {
         it("returns undefined unchanged when the underlying service returns undefined", () => {
             const info = createMockInfo(["/project/dialog.td"], {}, undefined);
@@ -329,51 +320,6 @@ describe("TD plugin", () => {
 
             const result = service.getCompletionsAtPosition("/project/dialog.td", 0, undefined);
             expect(result).toBeUndefined();
-        });
-    });
-
-    describe("TD names memoization", () => {
-        it("loads the runtime file only once across multiple completion calls", async () => {
-            const { readFileSync } = await import("fs");
-            vi.mocked(readFileSync).mockClear();
-
-            const freshPlugin = init(MOCK_TS_MODULES);
-            const entries: MockCompletionEntry[] = [{ name: "myFunction", kind: "function" }];
-            const info = createMockInfo(["/project/script.tssl"], {}, makeCompletionResult(entries));
-            const service = freshPlugin.create(info);
-
-            service.getCompletionsAtPosition("/project/script.tssl", 0, undefined);
-            service.getCompletionsAtPosition("/project/script.tssl", 0, undefined);
-
-            // First call reads the file; second call hits the memoized set without re-reading.
-            expect(vi.mocked(readFileSync)).toHaveBeenCalledTimes(1);
-        });
-    });
-
-    describe("runtime declaration shapes", () => {
-        it("extracts names from `declare var` statements (variable declarations)", async () => {
-            const { readFileSync } = await import("fs");
-            // Runtime content using `declare var` - exercises the VariableStatement branch
-            // in extractDeclaredNames. Multiple declarators in one statement are also covered.
-            vi.mocked(readFileSync).mockImplementationOnce(
-                () => "declare var declaredVarOne: number, declaredVarTwo: string",
-            );
-
-            const freshPlugin = init(MOCK_TS_MODULES);
-            const entries: MockCompletionEntry[] = [
-                { name: "myFunction", kind: "function" },
-                { name: "declaredVarOne", kind: "var" },
-                { name: "declaredVarTwo", kind: "var" },
-            ];
-            const info = createMockInfo(["/project/script.tssl"], {}, makeCompletionResult(entries));
-            const service = freshPlugin.create(info);
-
-            const result = service.getCompletionsAtPosition("/project/script.tssl", 0, undefined);
-            const names = result!.entries.map((e: { name: string }) => e.name);
-            // declared var names must be filtered out of non-.td completions
-            expect(names).toContain("myFunction");
-            expect(names).not.toContain("declaredVarOne");
-            expect(names).not.toContain("declaredVarTwo");
         });
     });
 });

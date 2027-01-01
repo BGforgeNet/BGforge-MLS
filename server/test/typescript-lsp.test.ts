@@ -108,6 +108,13 @@ it("serves TD and TSSL through the standalone TypeScript launcher", async ({ onT
         expect(labels).not.toContain("begin");
         expect(labels).not.toContain("reply");
 
+        const plainTs = await openDocument("own-symbol.ts", "export function say() {}\nsa\n");
+        const plainCompletions = await connection.sendRequest<CompletionList>("textDocument/completion", {
+            textDocument: plainTs,
+            position: { line: 1, character: 2 },
+        });
+        expect(plainCompletions.items.map((item) => item.label)).toContain("say");
+
         const script = await openDocument("script.tssl", "function start() {}");
         const tsslHover = await connection.sendRequest<Hover>("textDocument/hover", {
             textDocument: script,
@@ -117,7 +124,8 @@ it("serves TD and TSSL through the standalone TypeScript launcher", async ({ onT
 
         await connection.sendRequest("shutdown");
         const exited = once(child, "exit");
-        await connection.sendNotification("exit");
+        const exit = JSON.stringify({ jsonrpc: "2.0", method: "exit" });
+        child.stdin.end(`Content-Length: ${Buffer.byteLength(exit)}\r\n\r\n${exit}`);
         await expect(exited).resolves.toEqual([0, null]);
         expect(stderr).toBe("");
     } finally {
