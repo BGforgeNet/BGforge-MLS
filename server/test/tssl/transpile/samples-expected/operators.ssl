@@ -13,7 +13,7 @@ procedure start() begin
     if (not (hp >= 100)) then begin
         mode = 2;
     end
-    mode = (hp > 50) ? 10 : 20;
+    mode = ((10) if (hp > 50) else (20));
     debug_msg("classified");
 end
 /* ===== end main body ===== */

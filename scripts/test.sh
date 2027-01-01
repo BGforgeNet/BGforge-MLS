@@ -178,7 +178,7 @@ fi
 step "Phase 3: Smoke + Samples + CLI + Grammars + Integration + Corpus canary"
 parallel \
     "Smoke test" "(cd server && vitest run --config vitest.smoke.config.mts)" \
-    "Sample + CLI tests" "./server/test/td/test.sh && ./server/test/tbaf/test.sh && pnpm test:cli" \
+    "Sample + CLI tests" "./server/test/td/test.sh && ./server/test/tbaf/test.sh && ./server/test/tssl/transpile/test.sh && pnpm test:cli" \
     "Grammar tests" "SKIP_FORMAT_BUILD=1 ./scripts/test-grammars.sh" \
     "Server integration" "(cd server && vitest run --config vitest.integration.config.mts)" \
     "Corpus canary" "vitest run --config compilers/ssl/vitest.integration.config.ts corpus-smoke"

@@ -100,7 +100,7 @@ export WEIDU_BIN
 step "Phase 3 + Extended: All remaining tests"
 parallel \
     "Smoke test" "(cd server && vitest run --config vitest.smoke.config.mts)" \
-    "Sample + CLI tests" "./server/test/td/test.sh && ./server/test/tbaf/test.sh && pnpm test:cli:external" \
+    "Sample + CLI tests" "./server/test/td/test.sh && ./server/test/tbaf/test.sh && ./server/test/tssl/transpile/test.sh && pnpm test:cli:external" \
     "Corpus chain (format + binary, SSL, server integration)" "$SCRIPT_DIR/test-external.sh && vitest run --config compilers/ssl/vitest.integration.config.ts --maxWorkers=80% && (cd server && vitest run --config vitest.integration.config.mts --maxWorkers=80%)" \
     "Grammar tests" "SKIP_FORMAT_BUILD=1 ./scripts/test-grammars.sh"
 
