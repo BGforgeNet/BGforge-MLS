@@ -11,6 +11,10 @@ inputs:
     description: 'npm version specifier for @bgforge/transpile. Defaults to the release this Action version was tested with; "latest" opts into the newest.'
     required: false
     default: "0.6.0"
+  typecheck:
+    description: 'If "false", transpile without type-checking each script. Needs @bgforge/transpile 0.6.0 or later.'
+    required: false
+    default: "true"
   commit-message:
     description: "Commit subject when transpiled output changes."
     required: false
@@ -79,6 +83,7 @@ runs:
       env:
         CLI: fgtp
         CHECK_MODE: ${{ inputs.check }}
+        TYPECHECK: ${{ inputs.typecheck }}
         LIST: ${{ steps.list.outputs.list }}
         COUNT: ${{ steps.list.outputs.count }}
       run: ${{ github.action_path }}/../_shared/run-cli.sh

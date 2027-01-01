@@ -85,10 +85,14 @@ release on every run, so output can change with no change on your side.
 | --------------------- | ------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
 | `paths`               | `.`                                                     | Path passed to the transpile CLI (single path; recursive scan).                               |
 | `version`             | the tested release                                      | npm version specifier for `@bgforge/transpile`; `latest` opts into the newest.                |
+| `typecheck`           | `true`                                                  | Set to `false` to skip type checking. Requires `@bgforge/transpile` 0.6.0 or later.           |
 | `commit-message`      | `chore: update transpiled output`                       | Commit subject when transpiled output changes.                                                |
 | `commit-author-name`  | `github-actions[bot]`                                   | git author name.                                                                              |
 | `commit-author-email` | `41898282+github-actions[bot]@users.noreply.github.com` | git author email - the numeric prefix links the commit to the bot account.                    |
 | `check`               | `false`                                                 | If `true`, verify each output is up to date (exit 1 on diff or missing output) and skip push. |
+
+`typecheck: false` works in both save and check modes. With `check: true`, the Action still verifies that the
+generated output exists and matches the source.
 
 ## Outputs
 
