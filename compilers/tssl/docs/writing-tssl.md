@@ -402,9 +402,22 @@ const cd = gcd(divisor, mult);
 divisor = divisor / cd;
 ```
 
-The alias is a promise the type check does not enforce: TypeScript accepts `1.5` as an `int`. The warning still
-applies when either operand lacks the contract, and to a sum, because integer addition can overflow to a float.
-Declare the sum itself as `int` when it cannot overflow.
+The alias is a promise the type check does not enforce: TypeScript accepts `1.5` as an `int`. The contract matters
+only where the check cannot classify an operand otherwise; `8 / 2` needs none. A sum of two `int` values still
+warns, because integer addition can overflow to a float. Declare the sum itself as `int` when it cannot overflow.
+
+Alternatively, when a variable already holds an SSL integer, or a function always returns one, add `@tsslInteger` to
+its JSDoc if the checker needs that information. This tells the warning how to classify the value and
+adds no runtime conversion. Use one binding per annotated declaration. For mutable bindings,
+the contract applies to every assignment, including arithmetic that could overflow to a float.
+
+```typescript
+/** @tsslInteger */
+let divisor = 100;
+/** @tsslInteger */
+const commonDivisor = readCommonDivisor();
+divisor = divisor / commonDivisor;
+```
 
 ### Engine Procedures
 

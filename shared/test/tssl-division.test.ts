@@ -191,3 +191,69 @@ const floatWins = fractional / readNumber();
         "const roundedMember = round(contracted) / 2;",
     ]);
 });
+
+it("accepts exact division with explicit integer contracts on operands and a function return", () => {
+    const text = `
+declare function readAmmoResistance(): number;
+/** @tsslInteger */
+function gcd(x: number, y: number): number {
+    while (y != 0) {
+        const next = x % y;
+        x = y;
+        y = next;
+    }
+    return x;
+}
+/** @tsslInteger */
+let divisor: number;
+/** @tsslInteger */
+let mult: number;
+divisor = 100;
+mult = 100 + readAmmoResistance();
+const cd = gcd(divisor, mult);
+divisor = divisor / cd;
+mult = mult / cd;
+const ambiguous = readAmmoResistance() / cd;
+`;
+    expect(warningLines(text)).toEqual(["const ambiguous = readAmmoResistance() / cd;"]);
+});
+
+it("uses an integer contract only on the declaration it annotates", () => {
+    const text = `
+/** @tsslInteger Ammo resistance is an integer field. */
+declare function readAmmoResistance(): number;
+declare function readNumber(): number;
+const known = readAmmoResistance() / 2;
+const unknown = readNumber() / 2;
+/** @tsslIntegerExample */
+const similarTag = readNumber();
+const stillUnknown = similarTag / 2;
+/** @tsslInteger */
+let first = readNumber(), second = readNumber();
+const firstUnknown = first / 2;
+const secondUnknown = second / 2;
+`;
+    expect(warningLines(text)).toEqual([
+        "const unknown = readNumber() / 2;",
+        "const stillUnknown = similarTag / 2;",
+        "const firstUnknown = first / 2;",
+        "const secondUnknown = second / 2;",
+    ]);
+});
+
+it("requires every member of a callable union to state an integer result", () => {
+    const text = `
+import type { int } from "./folib";
+/** @tsslInteger */
+declare function taggedA(): number;
+/** @tsslInteger */
+declare function taggedB(): number;
+declare function aliased(): int;
+declare function plain(): number;
+declare const contracted: typeof taggedA | typeof taggedB | typeof aliased;
+declare const mixed: typeof taggedA | typeof plain;
+const allMembers = contracted() / 2;
+const oneMember = mixed() / 2;
+`;
+    expect(warningLines(text)).toEqual(["const oneMember = mixed() / 2;"]);
+});

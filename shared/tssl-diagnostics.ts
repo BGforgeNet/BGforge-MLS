@@ -101,8 +101,9 @@ type OperandChecker = Pick<
 /**
  * TypeScript's `number` does not distinguish the two numeric types used by Fallout SSL.
  * An author states that a value holds an integer with a type alias named `int` for `number`
- * (`type int = number`), directly or through further aliases, on a variable, a parameter or a return type.
- * The alias is erased at compile time, so the contract emits no conversion.
+ * (`type int = number`), directly or through further aliases, on a variable, a parameter or a return type,
+ * or with a `@tsslInteger` JSDoc tag on a single-binding variable or a function declaration.
+ * Neither emits code, so the contract adds no conversion.
  */
 export function tsslDivisionWarnings(
     typescript: SyntaxApi,
@@ -112,6 +113,10 @@ export function tsslDivisionWarnings(
     const kinds = new Map<ts.Expression, NumericKind | undefined>();
     const warnings: ts.DiagnosticWithLocation[] = [];
     const syntax = typescript.SyntaxKind;
+
+    function hasTag(declaration: ts.Declaration, name: string): boolean {
+        return typescript.getJSDocTags(declaration).some((tag) => tag.tagName.text === name);
+    }
 
     function numericKind(node: ts.Expression): NumericKind | undefined {
         if (kinds.has(node)) return kinds.get(node);
@@ -145,6 +150,14 @@ export function tsslDivisionWarnings(
         return isIntegerContract(alias.type, visited);
     }
 
+    /** Whether a signature states an integer result, by the `int` alias or the `@tsslInteger` tag. */
+    function returnsInteger(declaration: ts.SignatureDeclaration | ts.JSDocSignature | undefined): boolean {
+        if (!declaration) return false;
+        // A JSDoc signature's type is a return tag, never a type reference.
+        if (isIntegerContract(declaration.type)) return true;
+        return typescript.isFunctionDeclaration(declaration) && hasTag(declaration, "tsslInteger");
+    }
+
     function classify(node: ts.Expression): NumericKind | undefined {
         if (typescript.isNumericLiteral(node)) {
             // The token spelling distinguishes 1.0 from 1. Hexadecimal digits can contain an e.
@@ -175,13 +188,20 @@ export function tsslDivisionWarnings(
             if (
                 declaration &&
                 typescript.isVariableDeclaration(declaration) &&
-                typescript.isVariableDeclarationList(declaration.parent) &&
-                declaration.parent.flags & typescript.NodeFlags.Const &&
-                declaration.initializer
+                typescript.isVariableDeclarationList(declaration.parent)
             ) {
-                // A constant's initializer states what it holds; the contract covers what the compiler cannot see.
-                const kind = numericKind(declaration.initializer);
-                if (kind) return kind;
+                if (
+                    declaration.parent.declarations.length === 1 &&
+                    typescript.isIdentifier(declaration.name) &&
+                    hasTag(declaration, "tsslInteger")
+                ) {
+                    return "integer";
+                }
+                if (declaration.parent.flags & typescript.NodeFlags.Const && declaration.initializer) {
+                    // A constant's initializer states what it holds; the alias covers what the compiler cannot see.
+                    const kind = numericKind(declaration.initializer);
+                    if (kind) return kind;
+                }
             }
             if (
                 declaration &&
@@ -197,13 +217,12 @@ export function tsslDivisionWarnings(
                 // The resolved signature names one member's declaration, yet any member may run.
                 const signatures = callee.types.flatMap((member) => member.getCallSignatures());
                 return signatures.length > 0 &&
-                    signatures.every((signature) => isIntegerContract(signature.getDeclaration()?.type))
+                    signatures.every((signature) => returnsInteger(signature.getDeclaration()))
                     ? "integer"
                     : undefined;
             }
             const declaration = checker.getResolvedSignature(node)?.getDeclaration();
-            // A JSDoc signature's type is a return tag, never a type reference.
-            if (isIntegerContract(declaration?.type)) return "integer";
+            if (returnsInteger(declaration)) return "integer";
             if (!declaration || !typescript.isFunctionDeclaration(declaration)) return undefined;
             if (!declaration.body && declaration.name?.text === "floor") return "integer";
             // Resolve the inline body itself so aliases and re-exports of folib's float work.
@@ -214,7 +233,7 @@ export function tsslDivisionWarnings(
                 statement &&
                 typescript.isReturnStatement(statement) &&
                 statement.expression &&
-                typescript.getJSDocTags(declaration).some((tag) => tag.tagName.text === "inline")
+                hasTag(declaration, "inline")
             ) {
                 return numericKind(statement.expression);
             }
