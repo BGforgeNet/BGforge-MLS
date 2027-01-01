@@ -242,6 +242,22 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      - name: Verify release versions
+        run: |
+          version="$(node -p "require('./server/package.json').version")"
+          extension_version="$(node -p "require('./package.json').version")"
+          if [[ "$GITHUB_REF_NAME" != "v$version" || "$extension_version" != "$version" ]]; then
+            echo "::error::The tag, extension version and server version must agree."
+            exit 1
+          fi
+          pnpm view @bgforge/mls-server versions --json | node -e '
+            const versions = JSON.parse(require("node:fs").readFileSync(0, "utf8"));
+            const version = process.argv[1];
+            if (versions.includes(version)) {
+              console.error("::error::@bgforge/mls-server@" + version + " is already published.");
+              process.exit(1);
+            }' "$version"
+
       - name: Locate the VSIX
         run: echo "VSIX_PATH=$(ls dist/*.vsix)" >> "$GITHUB_ENV"
 
@@ -356,7 +372,12 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      - name: Build and test the server
+        run: |
+          ./scripts/publish-server.sh --build-only
+          pnpm exec vitest run --config server/vitest.smoke.config.mts server/test/typescript-lsp.test.ts server/test/smoke-stdio.test.ts
+
       - name: Publish server to npm
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
-        run: ./scripts/publish-server.sh
+        run: SKIP_BUILD=1 ./scripts/publish-server.sh

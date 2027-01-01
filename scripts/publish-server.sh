@@ -1,7 +1,7 @@
 #!/bin/bash
 
 # Build and publish the standalone LSP server package to npm.
-# Usage: ./scripts/publish-server.sh [--dry-run]
+# Usage: ./scripts/publish-server.sh [--dry-run | --build-only]
 # Set SKIP_BUILD=1 to skip grammar/data/server build (CI uses this).
 #
 # Prerequisites:
@@ -40,5 +40,9 @@ fi
 
 echo "=== Building the TypeScript language server launcher ==="
 bash "$SCRIPT_DIR/build-typescript-server.sh" --minify
+
+if [[ "${1:-}" == "--build-only" ]]; then
+    exit 0
+fi
 
 do_publish "@bgforge/mls-server" server "$@"
