@@ -72,3 +72,41 @@ const unrelated = float(a) / 2;
 `;
     expect(warningLines(text)).toEqual(["const castTooLate = asFloat(a / 2);", "const unrelated = float(a) / 2;"]);
 });
+
+it("keeps the numeric type of a quotient, floor, or explicit float expression", () => {
+    const text = `
+declare function readNumber(): number;
+declare function floor(n: number): number;
+enum Stat { Fraction = 0.5 }
+const a = readNumber();
+const bitwise = (~a) / 2;
+const rounded = floor(a) / 2;
+const whole = (8 / 2) / 3;
+const fractional = (a * 1.0) / 2;
+const added = (2 + 0.5) / a;
+const enumDivision = Stat.Fraction / a;
+`;
+    expect(warningLines(text)).toEqual([]);
+});
+
+it("handles an incomplete call and arithmetic that does not establish a numeric type", () => {
+    const text = `
+declare function readNumber(): number;
+enum Stat { Name = "name" }
+let a = readNumber();
+const unresolved = incomplete(a) / 2;
+const increment = (++a) / 2;
+const assigned = (a = readNumber()) / 3;
+const leftUnknown = (a * 2) / 3;
+const rightUnknown = (2 * a) / 3;
+const nonNumeric = Stat.Name / 3;
+`;
+    expect(warningLines(text)).toEqual([
+        "const unresolved = incomplete(a) / 2;",
+        "const increment = (++a) / 2;",
+        "const assigned = (a = readNumber()) / 3;",
+        "const leftUnknown = (a * 2) / 3;",
+        "const rightUnknown = (2 * a) / 3;",
+        "const nonNumeric = Stat.Name / 3;",
+    ]);
+});
