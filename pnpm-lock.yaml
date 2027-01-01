@@ -252,7 +252,6 @@ catalogs:
 overrides:
   mocha>diff: '>=8.0.3'
   mocha>serialize-javascript: '>=7.1.3'
-  '@azure/identity>@azure/msal-node': '>=7.1.0'
   qs: '>=6.16.0'
   minimatch@>=11 <11.0.25: ^11.0.25
 
