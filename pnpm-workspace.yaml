@@ -171,7 +171,7 @@ minimumReleaseAge: 10080
 minimumReleaseAgeExclude:
   - sslc-emscripten-noderawfs
   - minimatch@11.0.25
-  - '@isaacs/nonrecursive-glob-match@1.1.13'
+  - "@isaacs/nonrecursive-glob-match@1.1.13"
 
 # `pnpm outdated` then reports the SHA-pinned GitHub Actions in .github/workflows beside the npm deps,
 # and `pnpm update` re-pins them to the new commit SHA, so the CI pins share the npm sweep instead of a
