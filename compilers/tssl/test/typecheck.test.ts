@@ -45,6 +45,7 @@ describe("TsslTypechecker", () => {
         });
         expect(checker.check(path.join(dir, "a.tssl"))).toEqual({
             config: path.join(dir, "tsconfig.json"),
+            warnings: [],
             errors: [
                 {
                     file: path.join(dir, "a.tssl"),
@@ -72,6 +73,7 @@ describe("TsslTypechecker", () => {
         });
         expect(checker.check(path.join(dir, "a.tssl"))).toEqual({
             config: undefined,
+            warnings: [],
             errors: [
                 {
                     file: path.join(dir, "a.tssl"),

@@ -374,7 +374,7 @@ Fallout SSL truncates division toward zero when both operands are integers. The 
 editor plugin warn when they cannot determine whether a division uses integer or float operands. The warning
 allows compilation to continue.
 
-For fractional division, convert an operand before dividing:
+Convert an operand before dividing to get a fractional result.
 
 ```typescript
 import { float } from "folib";
