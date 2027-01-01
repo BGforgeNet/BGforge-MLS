@@ -8,6 +8,7 @@ import {
     createProtocolConnection,
     StreamMessageReader,
     StreamMessageWriter,
+    DiagnosticSeverity,
     type CompletionList,
     type Diagnostic,
     type Hover,
@@ -115,12 +116,26 @@ it("serves TD and TSSL through the standalone TypeScript launcher", async ({ onT
         });
         expect(plainCompletions.items.map((item) => item.label)).toContain("say");
 
-        const script = await openDocument("script.tssl", "function start() {}");
+        const script = await openDocument(
+            "script.tssl",
+            "function start() {}\nfunction ratio(n: number) { return n / 2; }",
+        );
         const tsslHover = await connection.sendRequest<Hover>("textDocument/hover", {
             textDocument: script,
             position: { line: 0, character: 10 },
         });
         expect(JSON.stringify(tsslHover)).toContain("Called by the engine");
+        await expect
+            .poll(() => diagnostics.get(script.uri), { timeout: 20000 })
+            .toEqual(
+                expect.arrayContaining([
+                    expect.objectContaining({
+                        code: 91001,
+                        severity: DiagnosticSeverity.Warning,
+                        message: expect.stringContaining("Division may truncate in Fallout SSL"),
+                    }),
+                ]),
+            );
 
         await connection.sendRequest("shutdown");
         const exited = once(child, "exit");

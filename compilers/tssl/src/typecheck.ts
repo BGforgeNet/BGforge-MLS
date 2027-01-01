@@ -11,8 +11,13 @@
 import * as fs from "fs";
 import * as path from "path";
 import { Project, ts } from "ts-morph";
-import { filterEngineProcedureDiagnostics } from "@bgforge/shared/tssl-diagnostics";
-import { ScriptConfigs, scriptTypeError, type ScriptTypecheckResult } from "@bgforge/transpile/internal";
+import { filterEngineProcedureDiagnostics, tsslDivisionWarnings } from "@bgforge/shared/tssl-diagnostics";
+import {
+    ScriptConfigs,
+    scriptTypeError,
+    type ScriptTypecheckResult,
+    type ScriptTypeError,
+} from "@bgforge/transpile/internal";
 import { realEntryPath, shadowEntryPath, TSSL_COMPILER_OPTIONS } from "./program-model";
 
 /** Lets a tsconfig's `include` match `.tssl` files, as the editor's TypeScript server does. */
@@ -22,6 +27,10 @@ const TSSL_FILE_EXTENSIONS: readonly ts.FileExtensionInfo[] = [
 
 /** For a script no tsconfig.json includes: the compiler's own options, strict, as a fresh project gets. */
 const DEFAULT_OPTIONS: ts.CompilerOptions = { ...TSSL_COMPILER_OPTIONS, strict: true, noEmit: true };
+
+interface TsslTypecheckResult extends ScriptTypecheckResult {
+    warnings: ScriptTypeError[];
+}
 
 /**
  * Adds a script under its shadow `.tssl.ts` name, as the compile does: TypeScript does not take a root with an
@@ -41,7 +50,7 @@ export class TsslTypechecker {
     /** One project for every script no tsconfig includes, so the libraries parse once. */
     private fallback: Project | undefined;
 
-    check(file: string): ScriptTypecheckResult {
+    check(file: string): TsslTypecheckResult {
         const script = path.resolve(file);
         const config = this.configs.including(script);
         const program = config === undefined ? this.fallbackProgram(script) : this.programFor(config);
@@ -60,6 +69,7 @@ export class TsslTypechecker {
             errors: filterEngineProcedureDiagnostics(diagnostics).map((d) =>
                 scriptTypeError(d, config ?? script, realEntryPath),
             ),
+            warnings: tsslDivisionWarnings(ts, program, source).map((d) => scriptTypeError(d, script, realEntryPath)),
         };
     }
 

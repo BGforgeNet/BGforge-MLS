@@ -61,6 +61,7 @@ function typecheckFails(filePath: string): boolean {
         console.warn(`No tsconfig.json includes ${filePath}; type-checking with strict defaults`);
     }
     for (const error of result.errors) console.error(formatTypeError(error));
+    for (const warning of result.warnings) console.warn(formatTypeError(warning, "warning"));
     return result.errors.length > 0;
 }
 

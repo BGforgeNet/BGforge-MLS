@@ -1,0 +1,65 @@
+import ts from "typescript";
+import { expect, it } from "vitest";
+import { tsslDivisionWarnings } from "../tssl-diagnostics";
+
+const script = "/division.tssl.ts";
+
+function warningLines(text: string): string[] {
+    const files = new Map([
+        [script, text],
+        [
+            "/folib.ts",
+            "export const FLOAT1 = 1.0;\n/** @inline */\nexport function float(n: number) { return 1.0 * n; }",
+        ],
+    ]);
+    const options: ts.CompilerOptions = {
+        noLib: true,
+        module: ts.ModuleKind.ESNext,
+        moduleResolution: ts.ModuleResolutionKind.Bundler,
+    };
+    const host = ts.createCompilerHost(options);
+    host.fileExists = (name) => files.has(name);
+    host.readFile = (name) => files.get(name);
+    host.getSourceFile = (name, languageVersion) => {
+        const content = files.get(name);
+        return content === undefined ? undefined : ts.createSourceFile(name, content, languageVersion, true);
+    };
+    const program = ts.createProgram([...files.keys()], options, host);
+    const source = program.getSourceFile(script)!;
+    return tsslDivisionWarnings(ts, program, source).map((diagnostic) => {
+        expect(diagnostic.category).toBe(ts.DiagnosticCategory.Warning);
+        const { line } = source.getLineAndCharacterOfPosition(diagnostic.start);
+        return text.split("\n")[line]!.trim();
+    });
+}
+
+it("warns at divisions with unclear operand types, including division assignments", () => {
+    const text = `
+declare function readNumber(): number;
+let a = readNumber();
+const knownInt = -0xFE;
+const unknown = a / 2;
+a /= 3;
+const whole = knownInt / 2;
+const alsoWhole = (a & 0xFF) / 2;
+const fractional = 1e1 / a;
+const explicit = (1.0 * a) / 2;
+a /= 2.0;
+`;
+    expect(warningLines(text)).toEqual(["const unknown = a / 2;", "a /= 3;"]);
+});
+
+it("recognizes float promotion through imports and still checks division inside a conversion", () => {
+    const text = `
+import { float as asFloat, FLOAT1 as one } from "./folib";
+declare function readNumber(): number;
+const a = readNumber();
+const promoted = asFloat(a);
+const fractional = promoted / 2;
+const legacy = one * a / 2;
+const castTooLate = asFloat(a / 2);
+function float(n: number) { return n; }
+const unrelated = float(a) / 2;
+`;
+    expect(warningLines(text)).toEqual(["const castTooLate = asFloat(a / 2);", "const unrelated = float(a) / 2;"]);
+});

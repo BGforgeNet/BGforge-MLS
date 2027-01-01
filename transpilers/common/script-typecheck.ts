@@ -25,9 +25,9 @@ export interface ScriptTypecheckResult {
 }
 
 /** `file:line:col: error TS1234: message`, the shape editors' problem matchers read. */
-export function formatTypeError(error: ScriptTypeError): string {
+export function formatTypeError(error: ScriptTypeError, severity: "error" | "warning" = "error"): string {
     const position = error.line === undefined ? "" : `:${error.line}:${error.column ?? 1}`;
-    return `${error.file}${position}: error TS${error.code}: ${error.message}`;
+    return `${error.file}${position}: ${severity} TS${error.code}: ${error.message}`;
 }
 
 /**

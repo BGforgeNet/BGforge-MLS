@@ -101,6 +101,21 @@ describe("tssl CLI integration", () => {
             expect(outputsIn(tmpDir)).toStrictEqual(["unchecked.int"]);
         });
 
+        it("warns about ambiguous division while compiling the script", () => {
+            const file = path.join(tmpDir, "division.tssl");
+            fs.writeFileSync(
+                file,
+                "function ratio(n: number) {\n    return n / 2;\n}\nfunction start() { display_msg(ratio(3)); }\n",
+            );
+
+            const { code, stderr } = run(file, "--ssl");
+            expect(code).toBe(0);
+            expect(stderr).toContain(`${file}:2:14: warning TS91001: Division may truncate in Fallout SSL`);
+            expect(outputsIn(tmpDir)).toContain("division.int");
+            expect(fs.readFileSync(path.join(tmpDir, "division.ssl"), "utf-8")).toContain("return n / 2;");
+            expect(run(file, "--no-typecheck").stderr).not.toContain("TS91001");
+        });
+
         it("says when no tsconfig.json includes a script, and checks it with strict defaults", () => {
             const dir = path.join(tmpDir, "unconfigured");
             fs.mkdirSync(dir);

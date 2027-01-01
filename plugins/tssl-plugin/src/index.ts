@@ -1,6 +1,7 @@
 /**
  * TypeScript Language Service Plugin for TSSL files.
  * - Suppresses TS6133 ("declared but never read") for engine procedure names.
+ * - Warns when the compiler cannot determine whether a division uses integer or float operands.
  * - Injects hover documentation for engine procedures from YAML-generated data.
  *
  * Loaded by tsserver via contributes.typescriptServerPlugins in package.json
@@ -12,7 +13,7 @@
 
 import type ts from "typescript";
 import { appendEngineProcDoc } from "./engine-proc-hover";
-import { filterEngineProcedureDiagnostics } from "@bgforge/shared/tssl-diagnostics";
+import { filterEngineProcedureDiagnostics, tsslDivisionWarnings } from "@bgforge/shared/tssl-diagnostics";
 
 const TSSL_EXTENSION = ".tssl";
 
@@ -20,7 +21,7 @@ function isTsslFile(fileName: string): boolean {
     return fileName.endsWith(TSSL_EXTENSION);
 }
 
-function init(_modules: { typescript: typeof ts }): ts.server.PluginModule {
+function init({ typescript }: { typescript: typeof ts }): ts.server.PluginModule {
     function create(info: ts.server.PluginCreateInfo): ts.LanguageService {
         const proxy = new Proxy(info.languageService, {
             get(target, prop, receiver) {
@@ -30,7 +31,11 @@ function init(_modules: { typescript: typeof ts }): ts.server.PluginModule {
                         if (!isTsslFile(fileName)) {
                             return diagnostics;
                         }
-                        return filterEngineProcedureDiagnostics(diagnostics);
+                        const filtered = filterEngineProcedureDiagnostics(diagnostics);
+                        const program = target.getProgram();
+                        const source = program?.getSourceFile(fileName);
+                        if (program && source) filtered.push(...tsslDivisionWarnings(typescript, program, source));
+                        return filtered;
                     };
                 }
                 if (prop === "getSuggestionDiagnostics") {

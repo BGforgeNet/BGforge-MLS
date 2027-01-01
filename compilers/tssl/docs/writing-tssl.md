@@ -368,16 +368,22 @@ if (sfall_typeof(x) == 2) {
 The compiler renders the name as `typeof` wherever an identifier is emitted. A `sfall_typeof` occurring
 inside a string literal is left alone.
 
-### FLOAT1 Constant
+### Integer and fractional division
 
-Float literals reach the output exactly as written: `1.0` stays `1.0`, so writing the literal is enough to
-force float division. `FLOAT1` predates this (an earlier pipeline normalised `1.0` to `1`) and is still
-supported for existing sources - it is replaced with `1.0` in the output:
+Fallout SSL truncates division toward zero when both operands are integers. The TSSL type check and the
+editor plugin warn when they cannot determine whether a division uses integer or float operands. The warning
+allows compilation to continue.
+
+For fractional division, convert an operand before dividing:
 
 ```typescript
-const ratio = (FLOAT1 * a) / b;
-// -> #define ratio (1.0 * a) / b
+import { float } from "folib";
+
+const ratio = float(a) / b;
 ```
+
+Writing `(1.0 * a) / b` also works. Float literals keep their spelling in the output. Existing sources can
+use `(FLOAT1 * a) / b`, which emits the same `1.0` literal.
 
 ### Engine Procedures
 

@@ -1,8 +1,8 @@
 /**
- * Pure diagnostic filtering for .tssl files, shared by the TSSL TypeScript plugin and the tssl CLI's type
- * check so the editor and the command line report the same errors.
- * Filters out TS6133 ("declared but never read") for Fallout engine procedure names.
+ * Diagnostics shared by the TSSL TypeScript plugin and the tssl CLI's type check.
  */
+
+import type ts from "typescript";
 
 // Generated from server/data/fallout-ssl-base.yml by generate-data.sh; inlined by each consumer's bundler.
 import engineProcedureNames from "./data/fallout-ssl-engine-procedures.json";
@@ -58,4 +58,128 @@ export function filterEngineProcedureDiagnostics<T extends DiagnosticLike>(diagn
         const identifier = extractIdentifierFromTS6133(d.messageText);
         return identifier === undefined || !ENGINE_PROCEDURES.has(identifier);
     });
+}
+
+type NumericKind = "integer" | "float";
+
+/** TypeScript's `number` does not distinguish the two numeric types used by Fallout SSL. */
+export function tsslDivisionWarnings(
+    typescript: typeof ts,
+    program: ts.Program,
+    source: ts.SourceFile,
+): ts.DiagnosticWithLocation[] {
+    const checker = program.getTypeChecker();
+    const kinds = new Map<ts.Expression, NumericKind | undefined>();
+    const warnings: ts.DiagnosticWithLocation[] = [];
+    const syntax = typescript.SyntaxKind;
+
+    function numericKind(node: ts.Expression): NumericKind | undefined {
+        if (kinds.has(node)) return kinds.get(node);
+        // A recursive inline helper or circular const chain cannot establish an operand type.
+        kinds.set(node, undefined);
+        const kind = classify(node);
+        kinds.set(node, kind);
+        return kind;
+    }
+
+    function classify(node: ts.Expression): NumericKind | undefined {
+        if (typescript.isNumericLiteral(node)) {
+            // The token spelling distinguishes 1.0 from 1. Hexadecimal digits can contain an e.
+            const text = node.getText();
+            return !/^0[xbo]/i.test(text) && /[.e]/i.test(text) ? "float" : "integer";
+        }
+        if (
+            typescript.isParenthesizedExpression(node) ||
+            typescript.isAsExpression(node) ||
+            typescript.isTypeAssertionExpression(node) ||
+            typescript.isSatisfiesExpression(node) ||
+            typescript.isNonNullExpression(node)
+        ) {
+            return numericKind(node.expression);
+        }
+        if (typescript.isPrefixUnaryExpression(node)) {
+            if (node.operator === syntax.TildeToken) return "integer";
+            if (node.operator === syntax.PlusToken || node.operator === syntax.MinusToken) {
+                return numericKind(node.operand);
+            }
+        }
+        if (typescript.isIdentifier(node) || typescript.isPropertyAccessExpression(node)) {
+            let symbol = checker.getSymbolAtLocation(node);
+            if (symbol && symbol.flags & typescript.SymbolFlags.Alias) symbol = checker.getAliasedSymbol(symbol);
+            const declaration = symbol?.valueDeclaration;
+            if (
+                declaration &&
+                typescript.isVariableDeclaration(declaration) &&
+                typescript.isVariableDeclarationList(declaration.parent) &&
+                declaration.parent.flags & typescript.NodeFlags.Const &&
+                declaration.initializer
+            ) {
+                return numericKind(declaration.initializer);
+            }
+        }
+        if (typescript.isCallExpression(node)) {
+            const declaration = checker.getResolvedSignature(node)?.getDeclaration();
+            if (!declaration || !typescript.isFunctionDeclaration(declaration)) return undefined;
+            if (!declaration.body && declaration.name?.text === "floor") return "integer";
+            // Resolve the inline body itself so aliases and re-exports of folib's float work.
+            const statements = declaration.body?.statements;
+            const statement = statements?.[0];
+            if (
+                statements?.length === 1 &&
+                statement &&
+                typescript.isReturnStatement(statement) &&
+                statement.expression &&
+                typescript.getJSDocTags(declaration).some((tag) => tag.tagName.text === "inline")
+            ) {
+                return numericKind(statement.expression);
+            }
+        }
+        if (typescript.isBinaryExpression(node)) {
+            const operator = node.operatorToken.kind;
+            if (operator === syntax.AmpersandToken || operator === syntax.BarToken || operator === syntax.CaretToken) {
+                return "integer";
+            }
+            if (
+                operator === syntax.PlusToken ||
+                operator === syntax.MinusToken ||
+                operator === syntax.AsteriskToken ||
+                operator === syntax.SlashToken
+            ) {
+                const left = numericKind(node.left);
+                const right = numericKind(node.right);
+                // Addition can concatenate strings when an operand's type is unknown.
+                if (operator === syntax.PlusToken && (left === undefined || right === undefined)) return undefined;
+                if (left === "float" || right === "float") return "float";
+                if (left === "integer" && right === "integer") return "integer";
+            }
+        }
+        return undefined;
+    }
+
+    function visit(node: ts.Node): void {
+        if (typescript.isBinaryExpression(node)) {
+            const operator = node.operatorToken;
+            if (operator.kind === syntax.SlashToken || operator.kind === syntax.SlashEqualsToken) {
+                const left = numericKind(node.left);
+                const right = numericKind(node.right);
+                if ((left === undefined || right === undefined) && left !== "float" && right !== "float") {
+                    warnings.push({
+                        file: source,
+                        start: operator.getStart(source),
+                        length: operator.getWidth(source),
+                        category: typescript.DiagnosticCategory.Warning,
+                        code: 91001,
+                        source: "tssl",
+                        messageText:
+                            "Division may truncate in Fallout SSL when both operands are integers. " +
+                            "For fractional division, convert an operand with folib's float() or multiply it by 1.0 before dividing.",
+                    });
+                }
+            }
+        }
+        typescript.forEachChild(node, visit);
+    }
+
+    visit(source);
+    return warnings;
 }
