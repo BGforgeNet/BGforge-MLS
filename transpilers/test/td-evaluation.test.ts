@@ -24,6 +24,12 @@ function stateBlock(lines: readonly string[], trigger = "", label = "start"): st
 /** The emitted text after the one-line generated header. */
 const body = (out: string) => out.split("\n").slice(1).join("\n").trim();
 
+it("requires a value when Global is used as a dialog trigger", async () => {
+    await expect(state('if (Global("X", "GLOBAL")) { reply(tra(2)).exit(); }')).rejects.toThrow(
+        /a Global\(\) trigger needs a name, scope and value/,
+    );
+});
+
 describe("values", () => {
     it("resolves a constant built from another constant", async () => {
         const out = await state(

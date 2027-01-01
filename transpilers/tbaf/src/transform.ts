@@ -146,6 +146,9 @@ export class TBAFTransformer {
                     "Only function call expressions (like Global()) are supported in switch statements.",
             );
         }
+        if (subject.name.toLowerCase() === "global" && subject.args.length !== 2) {
+            throw TranspileError.fromNode(subjectExpr, "a Global() switch subject takes only the name and scope");
+        }
         const clauses = statement.getCaseBlock().getClauses();
         let pending: Value[] = [];
         clauses.forEach((clause, index) => {

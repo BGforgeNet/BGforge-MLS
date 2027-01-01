@@ -701,8 +701,13 @@ export function evaluateCondition(expr: Expression, scope: Scope): Condition {
                 const { body, result } = bindCall(bound, node, scope);
                 return evaluateCondition(result, body);
             }
-            if (bound === undefined)
-                return { kind: "atom", negated: false, name, args: engineArguments(node, scope), node };
+            if (bound === undefined) {
+                const args = engineArguments(node, scope);
+                if (name.toLowerCase() === "global" && args.length !== 3) {
+                    throw refuse(node, "a Global() trigger needs a name, scope and value");
+                }
+                return { kind: "atom", negated: false, name, args, node };
+            }
         }
     }
     const value = evaluate(node, scope);

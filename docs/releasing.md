@@ -77,8 +77,9 @@ The library packages version independently of the extension and of each other. E
 
 1. Bump the version in the library's `package.json` (`binary/package.json`, `format/package.json`, `transpilers/package.json` for `@bgforge/transpile`, `compilers/tssl/package.json`, or `compilers/ssl/package.json`). For a library a reusable Action installs, set the same version as the `version` default in `actions/<name>/action.yml`; the test suite fails until the two match.
 2. Add a `## X.Y.Z` section to the library's `CHANGELOG.md` covering its consumer-facing changes since the last tag - the CLI, parser/serializer output, and public API. Editor UI changes belong in the extension changelog (`docs/changelog.md`), not here. Each library's `CHANGELOG.md` is in its `files` allowlist, so it ships in the npm tarball.
-3. Commit.
-4. Tag `<lib>/vX.Y.Z`, matching the new version exactly, and push the tag.
+3. If TSSL syntax or engine procedures changed, compare [folib's lint config](https://github.com/BGforgeNet/folib/blob/master/eslint-config/index.js) with the compiler and run `FOLIB_TSSL_BIN=/path/to/compilers/tssl/out/cli.js pnpm test` in folib. Update the folib test pin once the new compiler is on npm. If TD or TBAF syntax or engine signatures changed, check [IETS](https://github.com/BGforgeNet/iets) and compile [tbaf-example](https://github.com/BGforgeNet/tbaf-example) with the candidate `fgtp`.
+4. Commit.
+5. Tag `<lib>/vX.Y.Z`, matching the new version exactly, and push the tag.
 
 `publish-library.yml` resolves the tag prefix to the package, verifies the tag version matches the package's `package.json`, runs the package's build and tests, then publishes to npm with provenance. How that publish authenticates - and how a package moves to trusted publishing - is described in _npm authentication_ below.
 

@@ -102,6 +102,20 @@ describe("user-function inlining", () => {
 });
 
 describe("switch conditions", () => {
+    it("requires a value when Global is used as a trigger", async () => {
+        await expect(t('if (Global("X", "GLOBAL")) { Attack(Player1); }')).rejects.toThrow(
+            /a Global\(\) trigger needs a name, scope and value/,
+        );
+        const out = await t('if (Global("X", "GLOBAL", 1)) { Attack(Player1); }');
+        expect(out).toContain('Global("X", "GLOBAL", 1)');
+    });
+
+    it("rejects a value supplied to a Global switch subject", async () => {
+        await expect(t('switch (Global("X", "GLOBAL", 1)) { case 2: Attack(Player1); break; }')).rejects.toThrow(
+            /a Global\(\) switch subject takes only the name and scope/,
+        );
+    });
+
     it("appends the case value to the switch call's arguments", async () => {
         const src = [
             'switch (Global("X","GLOBAL")) {',

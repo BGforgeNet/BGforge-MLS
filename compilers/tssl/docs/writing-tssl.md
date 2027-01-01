@@ -390,7 +390,7 @@ These 27 function names are recognized as engine entry points and preserved from
 Functions passed to `register_hook_proc` or `register_hook_proc_spec` are also preserved from tree-shaking:
 
 ```typescript
-function on_combat_turn(event: number) {
+function on_combat_turn() {
   /* ... */
 }
 register_hook_proc(HOOK_COMBATTURN, on_combat_turn);
