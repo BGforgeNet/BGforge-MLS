@@ -385,6 +385,19 @@ const ratio = float(a) / b;
 Writing `(1.0 * a) / b` also works. Float literals keep their spelling in the output. Existing sources can
 use `(FLOAT1 * a) / b`, which emits the same `1.0` literal.
 
+When a variable already holds an SSL integer, or a function always returns one, add `@tsslInteger` to
+its JSDoc if the checker needs that information. This tells the warning how to classify the value and
+adds no runtime conversion. Use one binding per annotated declaration. For mutable bindings,
+the contract applies to every assignment, including arithmetic that could overflow to a float.
+
+```typescript
+/** @tsslInteger */
+let divisor = 100;
+/** @tsslInteger */
+const commonDivisor = readCommonDivisor();
+divisor = divisor / commonDivisor;
+```
+
 ### Engine Procedures
 
 These 27 function names are recognized as engine entry points and preserved from tree-shaking. You do not need to export them or call them -- just defining them is enough:

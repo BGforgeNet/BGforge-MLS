@@ -104,6 +104,10 @@ export function tsslDivisionWarnings(
     const warnings: ts.DiagnosticWithLocation[] = [];
     const syntax = typescript.SyntaxKind;
 
+    function hasTag(declaration: ts.Declaration, name: string): boolean {
+        return typescript.getJSDocTags(declaration).some((tag) => tag.tagName.text === name);
+    }
+
     function numericKind(node: ts.Expression): NumericKind | undefined {
         if (kinds.has(node)) return kinds.get(node);
         // A recursive inline helper or circular const chain cannot establish an operand type.
@@ -145,16 +149,24 @@ export function tsslDivisionWarnings(
             if (
                 declaration &&
                 typescript.isVariableDeclaration(declaration) &&
-                typescript.isVariableDeclarationList(declaration.parent) &&
-                declaration.parent.flags & typescript.NodeFlags.Const &&
-                declaration.initializer
+                typescript.isVariableDeclarationList(declaration.parent)
             ) {
-                return numericKind(declaration.initializer);
+                if (
+                    declaration.parent.declarations.length === 1 &&
+                    typescript.isIdentifier(declaration.name) &&
+                    hasTag(declaration, "tsslInteger")
+                ) {
+                    return "integer";
+                }
+                if (declaration.parent.flags & typescript.NodeFlags.Const && declaration.initializer) {
+                    return numericKind(declaration.initializer);
+                }
             }
         }
         if (typescript.isCallExpression(node)) {
             const declaration = checker.getResolvedSignature(node)?.getDeclaration();
             if (!declaration || !typescript.isFunctionDeclaration(declaration)) return undefined;
+            if (hasTag(declaration, "tsslInteger")) return "integer";
             if (!declaration.body && declaration.name?.text === "floor") return "integer";
             // Resolve the inline body itself so aliases and re-exports of folib's float work.
             const statements = declaration.body?.statements;
@@ -164,7 +176,7 @@ export function tsslDivisionWarnings(
                 statement &&
                 typescript.isReturnStatement(statement) &&
                 statement.expression &&
-                typescript.getJSDocTags(declaration).some((tag) => tag.tagName.text === "inline")
+                hasTag(declaration, "inline")
             ) {
                 return numericKind(statement.expression);
             }
