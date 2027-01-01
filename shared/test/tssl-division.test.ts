@@ -9,7 +9,8 @@ function warningLines(text: string): string[] {
         [script, text],
         [
             "/folib.ts",
-            "export const FLOAT1 = 1.0;\n/** @inline */\nexport function float(n: number) { return 1.0 * n; }",
+            "export const FLOAT1 = 1.0;\n/** @inline */\nexport function float(n: number) { return 1.0 * n; }\n" +
+                "export type int = number;",
         ],
     ]);
     const options: ts.CompilerOptions = {
@@ -108,5 +109,85 @@ const nonNumeric = Stat.Name / 3;
         "const leftUnknown = (a * 2) / 3;",
         "const rightUnknown = (2 * a) / 3;",
         "const nonNumeric = Stat.Name / 3;",
+    ]);
+});
+
+it("accepts an int contract on bindings and return types", () => {
+    const text = `
+import type { int as Whole } from "./folib";
+declare function readNumber(): number;
+declare function readWhole(): Whole;
+type Count = Whole;
+function gcd(x: number, y: number): Count {
+    return y;
+}
+const half = (n: Whole) => n / 2;
+const quarter = (n: number): Whole => n;
+let divisor: Whole;
+let mult: Count;
+divisor = 100;
+mult = 100 + readNumber();
+const cd = gcd(divisor, mult);
+divisor = divisor / cd;
+mult /= cd;
+const fromDeclared = readWhole() / quarter(8);
+const contracted: Whole = readNumber() + 1;
+const sum = contracted / 2;
+type Wrapped = (Whole);
+function wrapped(): ((Whole)) {
+    return 1;
+}
+let inParentheses: Wrapped = readNumber();
+const parenthesized = inParentheses / wrapped();
+declare const either: (() => Whole) | (() => Count);
+const eitherContracted = either() / 2;
+type int = (number);
+let local: int = readNumber();
+const parenthesizedTarget = local / 2;
+`;
+    expect(warningLines(text)).toEqual([]);
+});
+
+it("keeps warning without a complete int contract", () => {
+    const text = `
+declare function readNumber(): number;
+type int = number;
+type Whole = number;
+type Text = string;
+type Generic<T> = number;
+type First = Second;
+type Second = First;
+let contracted: int = readNumber();
+let plain: Whole = readNumber();
+let text: Text = "";
+let generic: Generic<string> = readNumber();
+let circular: First = readNumber();
+function half(n: number): Whole {
+    return n / contracted;
+}
+const oneSided = contracted / readNumber();
+const otherAlias = plain / contracted;
+const textAlias = text / contracted;
+const genericAlias = generic / contracted;
+const circularAlias = circular / contracted;
+const sum = (contracted + contracted) / 2;
+declare const pick: (() => int) | (() => number);
+const pickedMember = pick() / 2;
+declare function floor(n: number): number;
+declare const round: typeof floor | ((n: number) => number);
+const roundedMember = round(contracted) / 2;
+const fractional: int = 1.5;
+const floatWins = fractional / readNumber();
+`;
+    expect(warningLines(text)).toEqual([
+        "return n / contracted;",
+        "const oneSided = contracted / readNumber();",
+        "const otherAlias = plain / contracted;",
+        "const textAlias = text / contracted;",
+        "const genericAlias = generic / contracted;",
+        "const circularAlias = circular / contracted;",
+        "const sum = (contracted + contracted) / 2;",
+        "const pickedMember = pick() / 2;",
+        "const roundedMember = round(contracted) / 2;",
     ]);
 });

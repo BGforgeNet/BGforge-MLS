@@ -118,7 +118,8 @@ it("serves TD and TSSL through the standalone TypeScript launcher", async ({ onT
 
         const script = await openDocument(
             "script.tssl",
-            "function start() {}\nfunction ratio(n: number) { return n / 2; }",
+            "function start() {}\nfunction ratio(n: number) { return n / 2; }\n" +
+                "type int = number;\nfunction half(n: int) { return n / 2; }",
         );
         const tsslHover = await connection.sendRequest<Hover>("textDocument/hover", {
             textDocument: script,
@@ -136,6 +137,13 @@ it("serves TD and TSSL through the standalone TypeScript launcher", async ({ onT
                     }),
                 ]),
             );
+        // The int contract clears the warning on the last line through the editor plugin too.
+        expect(
+            diagnostics
+                .get(script.uri)
+                ?.filter((diagnostic) => diagnostic.code === 91001)
+                .map((diagnostic) => diagnostic.range.start.line),
+        ).toEqual([1]);
 
         await connection.sendRequest("shutdown");
         const exited = once(child, "exit");

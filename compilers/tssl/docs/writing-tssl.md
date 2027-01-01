@@ -385,6 +385,27 @@ const ratio = float(a) / b;
 Writing `(1.0 * a) / b` also works. Float literals keep their spelling in the output. Existing sources can
 use `(FLOAT1 * a) / b`, which emits the same `1.0` literal.
 
+For integer division of values that already hold integers, declare them with a type alias named `int` for
+`number`. The check accepts the alias on a variable, a parameter or a function's return type, directly or through
+another alias. The alias is erased at compile time, so the division emits no conversion.
+
+```typescript
+type int = number;
+
+function gcd(x: int, y: int): int {
+    // ...
+}
+
+let divisor: int = 100;
+let mult: int = 100 + dr_mod;
+const cd = gcd(divisor, mult);
+divisor = divisor / cd;
+```
+
+The alias is a promise the type check does not enforce: TypeScript accepts `1.5` as an `int`. The warning still
+applies when either operand lacks the contract, and to a sum, because integer addition can overflow to a float.
+Declare the sum itself as `int` when it cannot overflow.
+
 ### Engine Procedures
 
 These 27 function names are recognized as engine entry points and preserved from tree-shaking. You do not need to export them or call them -- just defining them is enough:

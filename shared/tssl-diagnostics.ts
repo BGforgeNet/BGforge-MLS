@@ -79,22 +79,31 @@ type SyntaxApi = Pick<
     | "isIdentifier"
     | "isNonNullExpression"
     | "isNumericLiteral"
+    | "isParameter"
     | "isParenthesizedExpression"
+    | "isParenthesizedTypeNode"
     | "isPrefixUnaryExpression"
     | "isPropertyAccessExpression"
     | "isReturnStatement"
     | "isSatisfiesExpression"
+    | "isTypeAliasDeclaration"
     | "isTypeAssertionExpression"
+    | "isTypeReferenceNode"
     | "isVariableDeclaration"
     | "isVariableDeclarationList"
 >;
 
 type OperandChecker = Pick<
     ts.TypeChecker,
-    "getAliasedSymbol" | "getConstantValue" | "getResolvedSignature" | "getSymbolAtLocation"
+    "getAliasedSymbol" | "getConstantValue" | "getResolvedSignature" | "getSymbolAtLocation" | "getTypeAtLocation"
 >;
 
-/** TypeScript's `number` does not distinguish the two numeric types used by Fallout SSL. */
+/**
+ * TypeScript's `number` does not distinguish the two numeric types used by Fallout SSL.
+ * An author states that a value holds an integer with a type alias named `int` for `number`
+ * (`type int = number`), directly or through further aliases, on a variable, a parameter or a return type.
+ * The alias is erased at compile time, so the contract emits no conversion.
+ */
 export function tsslDivisionWarnings(
     typescript: SyntaxApi,
     checker: OperandChecker,
@@ -111,6 +120,29 @@ export function tsslDivisionWarnings(
         const kind = classify(node);
         kinds.set(node, kind);
         return kind;
+    }
+
+    function resolveSymbol(node: ts.Node): ts.Symbol | undefined {
+        const symbol = checker.getSymbolAtLocation(node);
+        return symbol && symbol.flags & typescript.SymbolFlags.Alias ? checker.getAliasedSymbol(symbol) : symbol;
+    }
+
+    function unwrapType(type: ts.Node | undefined): ts.Node | undefined {
+        while (type && typescript.isParenthesizedTypeNode(type)) type = type.type;
+        return type;
+    }
+
+    /** Whether an annotation names the `int` alias. The visited set stops a circular alias chain. */
+    function isIntegerContract(annotation: ts.Node | undefined, visited = new Set<ts.Symbol>()): boolean {
+        const type = unwrapType(annotation);
+        if (!type || !typescript.isTypeReferenceNode(type) || type.typeArguments) return false;
+        const symbol = resolveSymbol(type.typeName);
+        if (!symbol || visited.has(symbol)) return false;
+        visited.add(symbol);
+        const alias = symbol.declarations?.find(typescript.isTypeAliasDeclaration);
+        if (!alias || alias.typeParameters) return false;
+        if (alias.name.text === "int" && unwrapType(alias.type)?.kind === syntax.NumberKeyword) return true;
+        return isIntegerContract(alias.type, visited);
     }
 
     function classify(node: ts.Expression): NumericKind | undefined {
@@ -135,9 +167,7 @@ export function tsslDivisionWarnings(
             }
         }
         if (typescript.isIdentifier(node) || typescript.isPropertyAccessExpression(node)) {
-            let symbol = checker.getSymbolAtLocation(node);
-            if (symbol && symbol.flags & typescript.SymbolFlags.Alias) symbol = checker.getAliasedSymbol(symbol);
-            const declaration = symbol?.valueDeclaration;
+            const declaration = resolveSymbol(node)?.valueDeclaration;
             if (declaration && typescript.isEnumMember(declaration)) {
                 const value = checker.getConstantValue(declaration);
                 if (typeof value === "number") return Number.isInteger(value) ? "integer" : "float";
@@ -149,11 +179,31 @@ export function tsslDivisionWarnings(
                 declaration.parent.flags & typescript.NodeFlags.Const &&
                 declaration.initializer
             ) {
-                return numericKind(declaration.initializer);
+                // A constant's initializer states what it holds; the contract covers what the compiler cannot see.
+                const kind = numericKind(declaration.initializer);
+                if (kind) return kind;
+            }
+            if (
+                declaration &&
+                (typescript.isVariableDeclaration(declaration) || typescript.isParameter(declaration)) &&
+                isIntegerContract(declaration.type)
+            ) {
+                return "integer";
             }
         }
         if (typescript.isCallExpression(node)) {
+            const callee = checker.getTypeAtLocation(node.expression);
+            if (callee.isUnion()) {
+                // The resolved signature names one member's declaration, yet any member may run.
+                const signatures = callee.types.flatMap((member) => member.getCallSignatures());
+                return signatures.length > 0 &&
+                    signatures.every((signature) => isIntegerContract(signature.getDeclaration()?.type))
+                    ? "integer"
+                    : undefined;
+            }
             const declaration = checker.getResolvedSignature(node)?.getDeclaration();
+            // A JSDoc signature's type is a return tag, never a type reference.
+            if (isIntegerContract(declaration?.type)) return "integer";
             if (!declaration || !typescript.isFunctionDeclaration(declaration)) return undefined;
             if (!declaration.body && declaration.name?.text === "floor") return "integer";
             // Resolve the inline body itself so aliases and re-exports of folib's float work.
@@ -218,7 +268,8 @@ export function tsslDivisionWarnings(
                         source: "tssl",
                         messageText:
                             "Division may truncate in Fallout SSL when both operands are integers. " +
-                            "For fractional division, convert an operand with folib's float() or multiply it by 1.0 before dividing.",
+                            "For fractional division, convert an operand with folib's float() or multiply it by 1.0 before dividing. " +
+                            "For integer division, declare both operands with an int type alias (type int = number).",
                     });
                 }
             }
