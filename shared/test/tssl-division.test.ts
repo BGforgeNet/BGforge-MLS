@@ -44,9 +44,14 @@ const whole = knownInt / 2;
 const alsoWhole = (a & 0xFF) / 2;
 const fractional = 1e1 / a;
 const explicit = (1.0 * a) / 2;
+const overflowingSum = (0x7FFFFFFF + 2) / 2;
 a /= 2.0;
 `;
-    expect(warningLines(text)).toEqual(["const unknown = a / 2;", "a /= 3;"]);
+    expect(warningLines(text)).toEqual([
+        "const unknown = a / 2;",
+        "a /= 3;",
+        "const overflowingSum = (0x7FFFFFFF + 2) / 2;",
+    ]);
 });
 
 it("recognizes float promotion through imports and still checks division inside a conversion", () => {

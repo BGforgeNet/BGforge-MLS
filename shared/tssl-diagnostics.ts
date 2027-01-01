@@ -147,8 +147,10 @@ export function tsslDivisionWarnings(
             ) {
                 const left = numericKind(node.left);
                 const right = numericKind(node.right);
-                // Addition can concatenate strings when an operand's type is unknown.
-                if (operator === syntax.PlusToken && (left === undefined || right === undefined)) return undefined;
+                if (operator === syntax.PlusToken) {
+                    // Addition can concatenate strings, and integer addition can promote on overflow.
+                    return left && right && (left === "float" || right === "float") ? "float" : undefined;
+                }
                 if (left === "float" || right === "float") return "float";
                 if (left === "integer" && right === "integer") return "integer";
             }
