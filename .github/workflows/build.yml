@@ -3,14 +3,12 @@ name: "Build"
 on:
   pull_request:
   push:
-    # Only vX.Y.Z tags drive the release job; the internal release steps gate on
-    # startsWith(github.ref, 'refs/tags/'), which matches any tag, so non-release
-    # tags (e.g. the actions/binary/* action tag) must be filtered out here before
-    # they can reach those steps. branches: "**" preserves branch-push CI.
+    # Extension and npm-only server releases use separate tags.
     branches:
       - "**"
     tags:
       - "v[0-9]+.[0-9]+.[0-9]+"
+      - "mls-server/v[0-9]+.[0-9]+.[0-9]+"
 
 # Cancel superseded runs on the same ref. Release-tag runs use distinct refs
 # (refs/tags/vX.Y.Z) and are not affected; PR pushes and branch pushes get the
@@ -25,6 +23,7 @@ permissions:
 jobs:
   build:
     name: build
+    if: "!startsWith(github.ref, 'refs/tags/mls-server/')"
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     # Runs pull request and branch code, so it holds a read-only token; the write scopes live in the
@@ -319,3 +318,45 @@ jobs:
     uses: slsa-framework/slsa-github-generator/.github/workflows/generator_generic_slsa3.yml@v2.1.0
     with:
       base64-subjects: ${{ needs.build.outputs.artifact-subjects }}
+
+  server-release:
+    name: Publish standalone server to npm
+    if: startsWith(github.ref, 'refs/tags/mls-server/v')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          run_install: false
+
+      - name: Install Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+          registry-url: https://registry.npmjs.org
+
+      - name: Verify the tag matches the server package version
+        run: |
+          version="$(node -p "require('./server/package.json').version")"
+          if [[ "$GITHUB_REF_NAME" != "mls-server/v$version" ]]; then
+            echo "::error::The tag must match the server package version ($version)."
+            exit 1
+          fi
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Publish server to npm
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: ./scripts/publish-server.sh

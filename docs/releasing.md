@@ -11,6 +11,7 @@ The extension is the repository's primary product, so it uses the bare, GitHub-s
 | Tag form                | Workflow              | Result                                                                                                                                                                    |
 | ----------------------- | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `vX.Y.Z`                | `build.yml`           | Builds the VSIX, publishes it to the VS Marketplace and Open VSX, publishes `@bgforge/mls-server` to npm, and creates the GitHub Release (with SBOM and SLSA provenance). |
+| `mls-server/vX.Y.Z`     | `build.yml`           | Publishes `@bgforge/mls-server` to npm with provenance.                                                                                                                   |
 | `binary/vX.Y.Z`         | `publish-library.yml` | Publishes `@bgforge/binary` to npm.                                                                                                                                       |
 | `format/vX.Y.Z`         | `publish-library.yml` | Publishes `@bgforge/format` to npm.                                                                                                                                       |
 | `transpile/vX.Y.Z`      | `publish-library.yml` | Publishes `@bgforge/transpile` to npm.                                                                                                                                    |
@@ -19,7 +20,7 @@ The extension is the repository's primary product, so it uses the bare, GitHub-s
 | `actions/<name>/vX.Y.Z` | none                  | Immutable release ref for a reusable Action (`<name>` is `binary`, `format`, `transpile`, or `tssl`).                                                                     |
 | `actions/<name>/v1`     | none                  | Moving major alias, re-pointed to the latest `actions/<name>/v1.x`.                                                                                                       |
 
-`build.yml` filters its push trigger to `v[0-9]+.[0-9]+.[0-9]+`, and `publish-library.yml` to the `<lib>/v...` patterns. Any tag matching neither - including every `actions/*` tag - starts no workflow. An Action needs none: it is consumed directly from its source at the pinned git ref, not built or published.
+`build.yml` filters its push trigger to the extension and standalone server tags, and `publish-library.yml` to the `<lib>/v...` patterns. Any tag matching neither - including every `actions/*` tag - starts no workflow. An Action needs none: it is consumed directly from its source at the pinned git ref, not built or published.
 
 ### Release assets
 
@@ -53,12 +54,16 @@ Walk this before tagging a `vX.Y.Z` extension release. The detailed procedures a
 
 ## Releasing the extension (`vX.Y.Z`)
 
-Root `package.json` and `server/package.json` must carry identical versions; they ship together as the VSIX and the `@bgforge/mls-server` npm package (check the current value with `node -p "require('./package.json').version"`).
+For a joint release, set the same new version in root `package.json` and `server/package.json`. Check that it is newer than both the last extension tag and the current npm version of `@bgforge/mls-server`.
 
 1. Bump the version in both `package.json` and `server/package.json`.
 2. Update `docs/changelog.md` with the user-facing changes.
 3. Commit as `Update changelog, bump version: X.Y.Z`.
 4. Tag `vX.Y.Z` and push the tag.
+
+### Releasing the standalone server to npm
+
+Set the new version in `server/package.json` and record user-facing changes in `server/CHANGELOG.md`. Run the server checks and rehearse packaging with `./scripts/publish-server.sh --dry-run`. Commit, then push a matching `mls-server/vX.Y.Z` tag. The tag starts the npm-only job in `build.yml`, using the same npm authentication and provenance as a joint release.
 
 ### Recovering from a partial release
 
