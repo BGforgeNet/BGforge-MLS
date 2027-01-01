@@ -2,6 +2,13 @@
 
 Notable changes to `@bgforge/transpile` (the library and the `fgtp` CLI).
 
+## 0.6.1
+
+### Fixed
+
+- Require the value argument when `Global()` is used as a TD or TBAF trigger. A TBAF switch still takes
+  `Global(name, scope)` and supplies the value from each case.
+
 ## 0.6.0
 
 ### Changed

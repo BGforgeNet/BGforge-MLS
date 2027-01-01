@@ -10,7 +10,7 @@ inputs:
   version:
     description: 'npm version specifier for @bgforge/transpile. Defaults to the release this Action version was tested with; "latest" opts into the newest.'
     required: false
-    default: "0.6.0"
+    default: "0.6.1"
   typecheck:
     description: 'If "false", transpile without type-checking each script. Needs @bgforge/transpile 0.6.0 or later.'
     required: false

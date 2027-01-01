@@ -2,6 +2,11 @@
 
 Notable changes to the `actions/transpile` Action. CLI changes: `transpilers/CHANGELOG.md`.
 
+## 1.2.1
+
+- `version` defaults to `@bgforge/transpile` 0.6.1, which validates the argument count for `Global()`.
+- Set `typecheck: false` to skip TypeScript checks with compiler version 0.6.0 or later.
+
 ## 1.2.0
 
 - `version` defaults to `@bgforge/transpile` 0.6.0. It type-checks each script and refuses one with type errors, so a
