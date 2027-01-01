@@ -62,13 +62,44 @@ export function filterEngineProcedureDiagnostics<T extends DiagnosticLike>(diagn
 
 type NumericKind = "integer" | "float";
 
+// The CLI supplies the TypeScript bundled by ts-morph, while the plugin receives its host's TypeScript.
+type SyntaxApi = Pick<
+    typeof ts,
+    | "DiagnosticCategory"
+    | "NodeFlags"
+    | "SymbolFlags"
+    | "SyntaxKind"
+    | "forEachChild"
+    | "getJSDocTags"
+    | "isAsExpression"
+    | "isBinaryExpression"
+    | "isCallExpression"
+    | "isEnumMember"
+    | "isFunctionDeclaration"
+    | "isIdentifier"
+    | "isNonNullExpression"
+    | "isNumericLiteral"
+    | "isParenthesizedExpression"
+    | "isPrefixUnaryExpression"
+    | "isPropertyAccessExpression"
+    | "isReturnStatement"
+    | "isSatisfiesExpression"
+    | "isTypeAssertionExpression"
+    | "isVariableDeclaration"
+    | "isVariableDeclarationList"
+>;
+
+type OperandChecker = Pick<
+    ts.TypeChecker,
+    "getAliasedSymbol" | "getConstantValue" | "getResolvedSignature" | "getSymbolAtLocation"
+>;
+
 /** TypeScript's `number` does not distinguish the two numeric types used by Fallout SSL. */
 export function tsslDivisionWarnings(
-    typescript: typeof ts,
-    program: ts.Program,
+    typescript: SyntaxApi,
+    checker: OperandChecker,
     source: ts.SourceFile,
 ): ts.DiagnosticWithLocation[] {
-    const checker = program.getTypeChecker();
     const kinds = new Map<ts.Expression, NumericKind | undefined>();
     const warnings: ts.DiagnosticWithLocation[] = [];
     const syntax = typescript.SyntaxKind;
@@ -107,6 +138,10 @@ export function tsslDivisionWarnings(
             let symbol = checker.getSymbolAtLocation(node);
             if (symbol && symbol.flags & typescript.SymbolFlags.Alias) symbol = checker.getAliasedSymbol(symbol);
             const declaration = symbol?.valueDeclaration;
+            if (declaration && typescript.isEnumMember(declaration)) {
+                const value = checker.getConstantValue(declaration);
+                if (typeof value === "number") return Number.isInteger(value) ? "integer" : "float";
+            }
             if (
                 declaration &&
                 typescript.isVariableDeclaration(declaration) &&
@@ -136,8 +171,17 @@ export function tsslDivisionWarnings(
         }
         if (typescript.isBinaryExpression(node)) {
             const operator = node.operatorToken.kind;
-            if (operator === syntax.AmpersandToken || operator === syntax.BarToken || operator === syntax.CaretToken) {
+            if (
+                operator === syntax.AmpersandToken ||
+                operator === syntax.BarToken ||
+                operator === syntax.CaretToken ||
+                operator === syntax.PercentToken
+            ) {
                 return "integer";
+            }
+            if (operator === syntax.LessThanLessThanToken) {
+                // TSSL emits multiplication by a power of two for a left shift.
+                return numericKind(node.left);
             }
             if (
                 operator === syntax.PlusToken ||

@@ -69,7 +69,9 @@ export class TsslTypechecker {
             errors: filterEngineProcedureDiagnostics(diagnostics).map((d) =>
                 scriptTypeError(d, config ?? script, realEntryPath),
             ),
-            warnings: tsslDivisionWarnings(ts, program, source).map((d) => scriptTypeError(d, script, realEntryPath)),
+            warnings: tsslDivisionWarnings(ts, program.getTypeChecker(), source).map((d) =>
+                scriptTypeError(d, script, realEntryPath),
+            ),
         };
     }
 

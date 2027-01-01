@@ -34,7 +34,9 @@ function init({ typescript }: { typescript: typeof ts }): ts.server.PluginModule
                         const filtered = filterEngineProcedureDiagnostics(diagnostics);
                         const program = target.getProgram();
                         const source = program?.getSourceFile(fileName);
-                        if (program && source) filtered.push(...tsslDivisionWarnings(typescript, program, source));
+                        if (program && source) {
+                            filtered.push(...tsslDivisionWarnings(typescript, program.getTypeChecker(), source));
+                        }
                         return filtered;
                     };
                 }

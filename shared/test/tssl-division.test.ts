@@ -26,7 +26,7 @@ function warningLines(text: string): string[] {
     };
     const program = ts.createProgram([...files.keys()], options, host);
     const source = program.getSourceFile(script)!;
-    return tsslDivisionWarnings(ts, program, source).map((diagnostic) => {
+    return tsslDivisionWarnings(ts, program.getTypeChecker(), source).map((diagnostic) => {
         expect(diagnostic.category).toBe(ts.DiagnosticCategory.Warning);
         const { line } = source.getLineAndCharacterOfPosition(diagnostic.start);
         return text.split("\n")[line]!.trim();
@@ -38,10 +38,14 @@ it("warns at divisions with unclear operand types, including division assignment
 declare function readNumber(): number;
 let a = readNumber();
 const knownInt = -0xFE;
+enum Stat { Four = 4 }
 const unknown = a / 2;
 a /= 3;
 const whole = knownInt / 2;
 const alsoWhole = (a & 0xFF) / 2;
+const enumDivision = Stat.Four / 2;
+const remainderDivision = (a % 3) / 2;
+const shiftDivision = (knownInt << 1) / 2;
 const fractional = 1e1 / a;
 const explicit = (1.0 * a) / 2;
 const overflowingSum = (0x7FFFFFFF + 2) / 2;
