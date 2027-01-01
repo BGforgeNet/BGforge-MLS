@@ -142,6 +142,8 @@ overrides:
   mocha>serialize-javascript: ">=7.1.3"
   "@azure/identity>@azure/msal-node": ">=7.1.0"
   qs: ">=6.16.0"
+  # Keep the matcher bundled through ts-morph on the patched 11.x line.
+  "minimatch@>=11 <11.0.25": "^11.0.25"
 
 # eslint-plugin-regexp runs under oxlint's jsPlugins, not ESLint. It and eslint-utils declare `eslint` as a
 # peer only for its types (neither imports it at run time), so marking the peer optional keeps
@@ -168,6 +170,8 @@ minimumReleaseAge: 10080
 # the age window adds nothing here; exclude it so `pnpm install`/`update` resolve.
 minimumReleaseAgeExclude:
   - sslc-emscripten-noderawfs
+  - minimatch@11.0.25
+  - '@isaacs/nonrecursive-glob-match@1.1.13'
 
 # `pnpm outdated` then reports the SHA-pinned GitHub Actions in .github/workflows beside the npm deps,
 # and `pnpm update` re-pins them to the new commit SHA, so the CI pins share the npm sweep instead of a
