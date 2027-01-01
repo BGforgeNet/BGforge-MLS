@@ -3181,14 +3181,14 @@ sfall_functions:
           type: int
       type: void
     - name: fs_write_float
-      detail: void fs_write_float(int id, int data)
+      detail: void fs_write_float(int id, float data)
       doc: |-
         The `fs_*` functions are used to manipulate a virtual file system. Files saved here should have paths relative to the data folder, and use backslashes as the directory separator. They will take precedence over files stored in the normal data folder. They will also be saved into save games if you set a flag for them using `fs_resize(fileId, -1)`, so be avoid creating large files. Using `fs_copy` followed by `fs_read_xxx`, you can read the contents of existing files.
       args:
         - name: id
           type: int
         - name: data
-          type: int
+          type: float
       type: void
     - name: fs_write_int
       detail: void fs_write_int(int id, int data)
@@ -3339,7 +3339,7 @@ sfall_functions:
     - name: get_window_attribute
       detail: |-
         int sfall_func1("get_window_attribute", int winType)
-        int sfall_func2("get_window_attribute", int winType, int attrType)
+        int sfall_func2("get_window_attribute", int winType, int attrType = 0)
       doc: |
         Returns the attribute of the specified interface window by the `attrType` argument.
         - returns -1 if the specified attribute cannot be obtained
@@ -3356,6 +3356,7 @@ sfall_functions:
             `5` - window ID (to compare with the `get_window_under_mouse` function)
             `-1` - returns an associative array of keys (left, top, right, bottom) and values that define the position of the window rectangle
             (use standard syntax to access array values, e.g. `winRect.top`, `winRect.bottom`)
+          default: "0"
       type: int
     - name: get_window_under_mouse
       detail: int get_window_under_mouse
@@ -3364,8 +3365,8 @@ sfall_functions:
     - name: interface_art_draw
       detail: |-
         int sfall_func4("interface_art_draw", int winType, string/int artFile, int x, int y)
-        int sfall_func5("interface_art_draw", int winType, string/int artFile, int x, int y, int frame)
-        int sfall_func6("interface_art_draw", int winType, string/int artFile, int x, int y, int frame, array param)
+        int sfall_func5("interface_art_draw", int winType, string/int artFile, int x, int y, int frame = 0)
+        int sfall_func6("interface_art_draw", int winType, string/int artFile, int x, int y, int frame = 0, array param = 0)
       doc: |
         - draws the specified PCX or FRM image in the game interface window, returns -1 on any error
       args:
@@ -3386,12 +3387,14 @@ sfall_functions:
         - name: frame
           type: int
           doc: frame number, the first frame starts at zero
+          default: "0"
         - name: param
           type: array
           doc: |-
             an array which specifies additional parameters, where:
             index 0 - sprite direction for multi-directional FRM
             index 1/index 2 - the new width/height to scale the image to. Pass -1 to use the original width/height
+          default: "0"
       type: int
     - name: interface_overlay
       detail: void sfall_func2("interface_overlay", int winType, int mode)
@@ -3413,7 +3416,7 @@ sfall_functions:
     - name: interface_print
       detail: |-
         int sfall_func5("interface_print", string text, int winType, int x, int y, int color)
-        int sfall_func6("interface_print", string text, int winType, int x, int y, int color, int width)
+        int sfall_func6("interface_print", string text, int winType, int x, int y, int color, int width = 0)
       doc: |
         - displays the text in the specified interface window with the current font. Use vanilla `SetFont` function to set the font
         - returns the count of lines printed, or -1 on any error
@@ -3441,13 +3444,14 @@ sfall_functions:
         - name: width
           type: int
           doc: the maximum width of the text. The text will be wrapped to fit within the specified width
+          default: "0"
       type: int
     - name: message_box
       detail: |-
         int sfall_func1("message_box", string message)
-        int sfall_func2("message_box", string message, int flags)
-        int sfall_func3("message_box", string message, int flags, int color1)
-        int sfall_func4("message_box", string message, int flags, int color1, int color2)
+        int sfall_func2("message_box", string message, int flags = -1)
+        int sfall_func3("message_box", string message, int flags = -1, int color1 = 145)
+        int sfall_func4("message_box", string message, int flags = -1, int color1 = 145, int color2 = 145)
       doc: |
         Creates a dialog box with text and returns the result of pressing the button: 0 - No (Escape), 1 - Yes/Done (Enter). Returns -1 if for some reason the dialog box cannot be created.
       args:
@@ -3457,12 +3461,15 @@ sfall_functions:
         - name: flags
           type: int
           doc: mode flags (see `MSGBOX_*` constants in define_extra.h). Pass -1 to skip setting the flags (default flags are NORMAL and YESNO)
+          default: "-1"
         - name: color1
           type: int
           doc: the color index in the game palette for the text of the first line (default color is 145)
+          default: "145"
         - name: color2
           type: int
           doc: the color index in the game palette for all subsequent lines of text (default color is 145)
+          default: "145"
       type: int
     - name: set_window_flag
       detail: void set_window_flag(string/int window, int flag, bool value)

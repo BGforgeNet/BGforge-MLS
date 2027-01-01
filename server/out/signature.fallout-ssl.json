@@ -7282,7 +7282,7 @@
         ]
     },
     "fs_write_float": {
-        "label": "void fs_write_float(int id, int data)",
+        "label": "void fs_write_float(int id, float data)",
         "documentation": {
             "kind": "markdown",
             "value": "---\nThe `fs_*` functions are used to manipulate a virtual file system. Files saved here should have paths relative to the data folder, and use backslashes as the directory separator. They will take precedence over files stored in the normal data folder. They will also be saved into save games if you set a flag for them using `fs_resize(fileId, -1)`, so be avoid creating large files. Using `fs_copy` followed by `fs_read_xxx`, you can read the contents of existing files."
@@ -7301,11 +7301,11 @@
             {
                 "label": [
                     28,
-                    36
+                    38
                 ],
                 "documentation": {
                     "kind": "markdown",
-                    "value": "```fallout-ssl-tooltip\nint data\n```\n"
+                    "value": "```fallout-ssl-tooltip\nfloat data\n```\n"
                 }
             }
         ]
@@ -8395,7 +8395,7 @@
         ]
     },
     "get_window_attribute": {
-        "label": "int sfall_func2(\"get_window_attribute\", int winType, int attrType)",
+        "label": "int sfall_func2(\"get_window_attribute\", int winType, int attrType = 0)",
         "documentation": {
             "kind": "markdown",
             "value": "---\nReturns the attribute of the specified interface window by the `attrType` argument.\n- returns -1 if the specified attribute cannot be obtained\n"
@@ -8414,7 +8414,7 @@
             {
                 "label": [
                     53,
-                    65
+                    69
                 ],
                 "documentation": {
                     "kind": "markdown",
@@ -8596,7 +8596,7 @@
         ]
     },
     "interface_art_draw": {
-        "label": "int sfall_func6(\"interface_art_draw\", int winType, string/int artFile, int x, int y, int frame, array param)",
+        "label": "int sfall_func6(\"interface_art_draw\", int winType, string/int artFile, int x, int y, int frame = 0, array param = 0)",
         "documentation": {
             "kind": "markdown",
             "value": "---\n- draws the specified PCX or FRM image in the game interface window, returns -1 on any error\n"
@@ -8645,7 +8645,7 @@
             {
                 "label": [
                     85,
-                    94
+                    98
                 ],
                 "documentation": {
                     "kind": "markdown",
@@ -8654,8 +8654,8 @@
             },
             {
                 "label": [
-                    96,
-                    107
+                    100,
+                    115
                 ],
                 "documentation": {
                     "kind": "markdown",
@@ -8694,7 +8694,7 @@
         ]
     },
     "interface_print": {
-        "label": "int sfall_func6(\"interface_print\", string text, int winType, int x, int y, int color, int width)",
+        "label": "int sfall_func6(\"interface_print\", string text, int winType, int x, int y, int color, int width = 0)",
         "documentation": {
             "kind": "markdown",
             "value": "---\n- displays the text in the specified interface window with the current font. Use vanilla `SetFont` function to set the font\n- returns the count of lines printed, or -1 on any error\n"
@@ -8753,7 +8753,7 @@
             {
                 "label": [
                     86,
-                    95
+                    99
                 ],
                 "documentation": {
                     "kind": "markdown",
@@ -9097,7 +9097,7 @@
         ]
     },
     "message_box": {
-        "label": "int sfall_func4(\"message_box\", string message, int flags, int color1, int color2)",
+        "label": "int sfall_func4(\"message_box\", string message, int flags = -1, int color1 = 145, int color2 = 145)",
         "documentation": {
             "kind": "markdown",
             "value": "---\nCreates a dialog box with text and returns the result of pressing the button: 0 - No (Escape), 1 - Yes/Done (Enter). Returns -1 if for some reason the dialog box cannot be created.\n"
@@ -9116,7 +9116,7 @@
             {
                 "label": [
                     47,
-                    56
+                    61
                 ],
                 "documentation": {
                     "kind": "markdown",
@@ -9125,8 +9125,8 @@
             },
             {
                 "label": [
-                    58,
-                    68
+                    63,
+                    79
                 ],
                 "documentation": {
                     "kind": "markdown",
@@ -9135,8 +9135,8 @@
             },
             {
                 "label": [
-                    70,
-                    80
+                    81,
+                    97
                 ],
                 "documentation": {
                     "kind": "markdown",
