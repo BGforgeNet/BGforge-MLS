@@ -12,10 +12,8 @@ sfall_repo="https://github.com/sfall-team/sfall.git"
 # commit: the two pins move for different reasons, and moving the corpus pin forces the
 # committed compiler oracles to be regenerated.
 sfall_dir="external/sfall-data"
-# Pinned so a regeneration of the tracked sfall data is reproducible; bump it deliberately,
-# normally to the commit of an sfall release tag. This one is a master commit past v4.5.1: no
-# release yet carries the per-argument documentation (type, args, metarule) functions.yml now has.
-sfall_commit="3c4e24f294a13d38d77ba23842cf376c913ead40" # sfall master, 2026-11-02
+# Pin the release commit so regeneration of the tracked sfall data is reproducible.
+sfall_commit="82f6b04e3b9f3bbaa177fc66b1231dd8f7c25377" # sfall v4.5.2
 sfall_file="server/data/fallout-ssl-sfall.yml"
 
 checkout_pinned_repo "$sfall_repo" "$sfall_commit" "$sfall_dir"
